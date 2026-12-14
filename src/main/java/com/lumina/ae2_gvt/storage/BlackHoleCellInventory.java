@@ -28,12 +28,14 @@ final class BlackHoleCellInventory implements StorageCell, IBigStorage {
     private static final double IDLE_DRAIN = 10;
 
     private final ItemStack stack;
+    private final boolean recovery;
     private final BlackHoleDisks disks;
     private final Map<AEKey, BigInteger> contents;
     private final ISaveProvider host;
 
     BlackHoleCellInventory(ItemStack stack, BlackHoleDisks disks, Map<AEKey, BigInteger> contents, ISaveProvider host) {
         this.stack = stack;
+        this.recovery = stack.getItem() instanceof BlackHoleCell cell && cell.recovery;
         this.disks = disks;
         this.contents = contents;
         this.host = host;
@@ -108,7 +110,8 @@ final class BlackHoleCellInventory implements StorageCell, IBigStorage {
 
     private BigInteger add(AEKey key, BigInteger amount, boolean simulate) {
         // not into itself, nor any other: the contents would be out of reach
-        if (amount.signum() <= 0 || key instanceof AEItemKey item && item.getItem() instanceof BlackHoleCell)
+        if (recovery || amount.signum() <= 0
+                || key instanceof AEItemKey item && item.getItem() instanceof BlackHoleCell)
             return BigInteger.ZERO;
         if (!simulate) {
             contents.merge(key, amount, BigInteger::add);

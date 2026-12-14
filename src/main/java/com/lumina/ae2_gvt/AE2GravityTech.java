@@ -138,6 +138,8 @@ public class AE2GravityTech {
         modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.BlackHoleCell::registerHandler));
         modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
+                com.lumina.ae2_gvt.storage.RecoveryDrain::register));
+        modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.FeEnergy::registerStrategies));
         modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.graviton.InfiniteGravitonCell::registerHandler));

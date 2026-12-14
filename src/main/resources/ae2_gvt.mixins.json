@@ -14,11 +14,16 @@
     "PlayerPhaseMixin",
     "EcoMountMixin",
     "PatternEncodingTermMenuMixin",
-    "EcoStatusScreenMixin"
+    "EcoStatusScreenMixin",
+    "VariantCounterMixin"
   ],
   "client": [
     "NetworkStatusScreenMixin",
-    "GuideDefaultExtensionsMixin"
+    "AEKeyAmountMixin",
+    "NumberEntryWidgetMixin",
+    "StackSizeRendererMixin",
+    "GuideDefaultExtensionsMixin",
+    "CraftingTreeLoopMixin"
   ],
   "injectors": {
     "defaultRequire": 1

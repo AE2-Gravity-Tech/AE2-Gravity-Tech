@@ -85,6 +85,8 @@ public final class GravitonClient {
                     new ResourceLocation("ae2", "block/drive/cells/256k_item_cell"));
             StorageCellModels.registerModel(com.lumina.ae2_gvt.items.Items.BLACK_HOLE_STORAGE_CELL.get(),
                     new ResourceLocation("ae2", "block/drive/cells/256k_item_cell"));
+            StorageCellModels.registerModel(com.lumina.ae2_gvt.items.Items.RECOVERY_CELL.get(),
+                    new ResourceLocation("ae2", "block/drive/cells/256k_item_cell"));
         });
     }
 }

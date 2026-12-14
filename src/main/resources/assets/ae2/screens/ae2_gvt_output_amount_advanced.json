@@ -31,6 +31,12 @@
     }
   },
   "widgets": {
+    "guiSlotField": {
+      "left": 117,
+      "top": 100,
+      "width": 22,
+      "height": 10
+    },
     "save": {
       "left": 120,
       "top": 51,

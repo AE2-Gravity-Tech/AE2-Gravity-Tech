@@ -19,7 +19,7 @@ The black hole is the most basic block of Gravity Tech. It is the host rock of t
 
 ## Finding a black hole
 
-Use the Gravity Wave Detector. Like AE2's meteorite compass, it leads you to the black holes in the world.
+Use the Gravity Wave Detector. Like AE2's meteorite compass, it leads you to the black holes in the world. Black holes that have been destroyed are skipped.
 
 <ItemImage id="ae2_gvt:gravity_wave_detector" scale="4" /> <RecipeFor id="ae2_gvt:gravity_wave_detector" />
 

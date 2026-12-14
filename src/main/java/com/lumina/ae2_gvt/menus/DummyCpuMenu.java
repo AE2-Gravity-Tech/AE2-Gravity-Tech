@@ -2,7 +2,6 @@ package com.lumina.ae2_gvt.menus;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import java.math.RoundingMode;
 import java.util.List;
 
 import appeng.api.inventories.InternalInventory;
@@ -146,7 +145,7 @@ public class DummyCpuMenu extends AEBaseMenu {
             // synced to the screen as a decimal string, which AE2 caps at 32767 characters
             if ((long) d.precision() - d.scale() > MAX_SYNC_DIGITS)
                 return null;
-            return d.setScale(0, RoundingMode.DOWN).toBigInteger().max(BigInteger.ZERO);
+            return d.signum() < 0 || d.stripTrailingZeros().scale() > 0 ? null : d.toBigIntegerExact();
         } catch (NumberFormatException | ArithmeticException e) {
             return null;
         }

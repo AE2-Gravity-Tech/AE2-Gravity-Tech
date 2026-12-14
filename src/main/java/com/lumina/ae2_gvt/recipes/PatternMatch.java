@@ -72,7 +72,7 @@ public final class PatternMatch {
         long runs = first.getValue() / once;
         for (var want : wanted.entrySet()) {
             Long each = made.get(want.getKey());
-            if (each == null || each * runs != want.getValue())
+            if (each == null || !RecipeAmounts.fits(each, runs) || each * runs != want.getValue())
                 return 0;
         }
         return runs;

@@ -43,5 +43,7 @@ public final class ModNet {
                 LinkAllPayload::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++, HoleBurstPayload.class, HoleBurstPayload::write, HoleBurstPayload::read,
                 HoleBurstPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, BigAmountsPayload.class, BigAmountsPayload::write, BigAmountsPayload::read,
+                BigAmountsPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

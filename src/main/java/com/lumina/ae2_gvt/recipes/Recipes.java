@@ -41,6 +41,9 @@ public final class Recipes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FactoryBorrowRecipe>> FACTORY_BORROW_SERIALIZER =
             SERIALIZERS.register("factory_borrow", FactoryBorrowRecipe.Serializer::new);
 
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<CellUpgradeRecipe>> CELL_UPGRADE_SERIALIZER =
+            SERIALIZERS.register("cell_upgrade", CellUpgradeRecipe.Serializer::new);
+
     /** The input of a recipe that no crafting grid or machine feeds: what happens in the world. */
     public static final Container NO_INPUT = new SimpleContainer(0);
 

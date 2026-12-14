@@ -92,6 +92,20 @@ public class GravityHoleBlock extends Block implements EntityBlock {
         return true;
     }
 
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!white && level instanceof ServerLevel server)
+            GoneHoles.of(server).set(pos, false);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (!white && !newState.is(this) && level instanceof ServerLevel server)
+            GoneHoles.of(server).set(pos, true);
+    }
+
     /** Blown up: everyone near sees a big ripple run out from it, and its gravitons go as on growing. */
     @Override
     public void wasExploded(Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {

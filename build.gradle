@@ -174,6 +174,8 @@ dependencies {
     }.map { it.destinationDir })
 
     // MixinExtras: the lib mods' mixins use it; carried in the jar, and loaded in the dev runs
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.5'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.5'
     runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.5'
     jarJar('io.github.llamalad7:mixinextras-forge:[0.5.5,)')
 
@@ -231,8 +233,11 @@ dependencies {
     // modRuntimeOnly "maven.modrinth:extended-ae:${extendedae_version}"
     // 1.20.1 dev run: needs more libraries (mezz_config / curios / architectury / cloth_config); left out for now
     // modRuntimeOnly "maven.modrinth:glodium:${glodium_version}"
-    // 1.20.1 dev run: needs more libraries (mezz_config / curios / architectury / cloth_config); left out for now
-    // modRuntimeOnly "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+    // ae2wtlib: the quantum terminal (compat/wtlib) only exists with it, so the dev client runs it too
+    modRuntimeOnly "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+    modRuntimeOnly "maven.modrinth:curios:${curios_version}"
+    modRuntimeOnly "maven.modrinth:architectury-api:${architectury_version}"
+    modRuntimeOnly "maven.modrinth:cloth-config:${cloth_config_version}"
 
     // dev client only: building helpers (megastructures get big)
     // 1.20.1 dev run: needs more libraries (mezz_config / curios / architectury / cloth_config); left out for now

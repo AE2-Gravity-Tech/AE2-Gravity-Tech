@@ -1,0 +1,26 @@
+{
+  "type": "ae2_gvt:fusion",
+  "ingredients": [
+    {
+      "item": "ae2:sky_dust",
+      "count": 256
+    },
+    {
+      "item": "minecraft:quartz",
+      "count": 256
+    },
+    {
+      "item": "ae2:certus_quartz_dust",
+      "count": 64
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2:certus_quartz_crystal",
+      "count": 1024
+    }
+  ],
+  "temperature": 15000,
+  "time": 40,
+  "power": 1.5
+}

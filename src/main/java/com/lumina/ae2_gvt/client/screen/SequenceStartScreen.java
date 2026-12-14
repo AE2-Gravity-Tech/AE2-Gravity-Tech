@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt.client.screen;
 import org.jetbrains.annotations.Nullable;
 
 import com.lumina.ae2_gvt.client.SequencePattern;
+import com.lumina.corelib.util.AmountParser;
 import com.lumina.twinstar.algorithm.ae2.PatternInputGuiSlots;
 
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,8 +37,8 @@ public class SequenceStartScreen extends Screen {
     protected void init() {
         int left = (width - WIDTH) / 2, top = (height - HEIGHT) / 2;
         box = new EditBox(font, left + 60, top + 36, 56, 14, Component.empty());
-        box.setMaxLength(2);
-        box.setFilter(s -> s.chars().allMatch(Character::isDigit));
+        box.setMaxLength(200);
+        box.setResponder(text -> box.setTextColor(typed() < 1 ? 0xFF6060 : 0xE0E0E0));
         box.setValue(String.valueOf(start));
         box.setTooltip(Tooltip.create(Component.translatable("ae2_gvt.sequence_start.hint")));
         addRenderableWidget(box);
@@ -51,20 +52,18 @@ public class SequenceStartScreen extends Screen {
     }
 
     private int typed() {
-        try {
-            return Math.max(1, Math.min(PatternInputGuiSlots.MAX, Integer.parseInt(box.getValue())));
-        } catch (NumberFormatException e) {
-            return start;
-        }
+        return (int) AmountParser.parseUnits(box.getValue(), 1, 1, PatternInputGuiSlots.MAX).orElse(0);
     }
 
     private void move(int by) {
-        start = Math.max(1, Math.min(PatternInputGuiSlots.MAX, typed() + by));
+        int current = typed();
+        start = Math.max(1, Math.min(PatternInputGuiSlots.MAX, (current > 0 ? current : start) + by));
         box.setValue(String.valueOf(start));
     }
 
     private void confirm() {
-        if (!SequencePattern.fill(request, typed())) {
+        int current = typed();
+        if (current > 0 && !SequencePattern.fill(request, current)) {
             onClose();
         }
     }

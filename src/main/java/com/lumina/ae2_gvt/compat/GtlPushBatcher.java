@@ -35,9 +35,19 @@ public final class GtlPushBatcher implements PushBatcher {
     static void register() {
         try {
             ClassLoader loader = GtlPushBatcher.class.getClassLoader();
-            PushBatchers.register(new GtlPushBatcher(Class.forName(POLICY, false, loader),
-                    Class.forName(BUFFER, false, loader)));
-        } catch (ReflectiveOperationException | RuntimeException e) {
+            Class<?> policy;
+            try {
+                policy = Class.forName(POLICY, false, loader);
+            } catch (ClassNotFoundException missing) {
+                String version = net.minecraftforge.fml.ModList.get().getModContainerById("gtlcore")
+                        .orElseThrow().getModInfo().getVersion().toString();
+                if (!"1.2.3.0-fix8".equals(version))
+                    throw missing;
+                GtlLegacyBuffer.register(loader);
+                return;
+            }
+            PushBatchers.register(new GtlPushBatcher(policy, Class.forName(BUFFER, false, loader)));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             LogUtils.getLogger().warn("GTLCore is here but not as expected; patterns are pushed one run at a time", e);
         }
     }

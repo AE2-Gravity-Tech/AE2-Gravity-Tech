@@ -55,8 +55,14 @@
     }
   },
   "widgets": {
+    "startField": {
+      "left": 127,
+      "top": 100,
+      "width": 24,
+      "height": 10
+    },
     "startLess": {
-      "left": 124,
+      "left": 112,
       "top": 97,
       "width": 14,
       "height": 14

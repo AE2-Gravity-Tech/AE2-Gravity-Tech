@@ -49,6 +49,18 @@
     }
   },
   "widgets": {
+    "distanceField": {
+      "left": 66,
+      "top": 188,
+      "width": 32,
+      "height": 10
+    },
+    "guiSlotField": {
+      "left": 41,
+      "top": 120,
+      "width": 20,
+      "height": 10
+    },
     "save": {
       "left": 120,
       "top": 51,

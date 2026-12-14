@@ -22,5 +22,7 @@ public final class ModCompat {
         }
         if (ModList.get().isLoaded("neoecoae"))
             StorageAdapters.register(new EcoStorageAdapter());
+        if (ModList.get().isLoaded("molecularmanipulator"))
+            OmniBatchAdapter.register();
     }
 }

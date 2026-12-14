@@ -3,11 +3,32 @@ package com.lumina.corelib.util;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class AmountParserTest {
+    @Test
+    void settingsUseOrderSyntaxAndKeepExactUnits() {
+        assertEquals(1_000_000_000L, AmountParser.parseUnits("1G", 1, 1, Long.MAX_VALUE / 4).orElseThrow());
+        assertEquals(7500L, AmountParser.parseUnits("(2+3)*1.5K", 1, 0, 999999).orElseThrow());
+        assertEquals(1500L, AmountParser.parseUnits("1.5", 1000, 0, 2000).orElseThrow());
+        assertEquals(64L, AmountParser.parseUnits("2^6", 1, 1, 99).orElseThrow());
+        assertEquals(0L, AmountParser.parseUnits("=2e3-2K", 1, 0, 99).orElseThrow());
+        assertEquals(Long.MAX_VALUE, AmountParser.parseUnits("9,223,372,036,854,775.807", 1000, 0, Long.MAX_VALUE).orElseThrow());
+    }
+
+    @Test
+    void settingsRejectOverflowFractionalItemsAndIncompleteEdits() {
+        for (String text : new String[]{"", "1+", "2/0", "-1", "0.5", "10E", "2^64", "1Q"})
+            assertEquals(OptionalLong.empty(), AmountParser.parseUnits(text, 1, 0, Long.MAX_VALUE), text);
+        assertNull(AmountParser.parseDisplay("0.0001", 1000));
+        assertNull(AmountParser.parseDisplay("9,223,372,036,854,775.808", 1000));
+        assertEquals(OptionalLong.empty(), AmountParser.parseUnits("1G", 1, 0, 999999));
+        assertEquals(OptionalLong.empty(), AmountParser.parseUnits("0", 1, 1, 99));
+    }
+
     private static void is(String expected, String input) {
         assertEquals(new BigDecimal(expected), AmountParser.parse(input), input);
     }

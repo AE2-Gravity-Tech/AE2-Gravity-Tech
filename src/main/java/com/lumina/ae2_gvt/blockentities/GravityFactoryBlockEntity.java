@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.blockentities;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -13,8 +14,6 @@ import appeng.api.implementations.blockentities.ICraftingMachine;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
 import appeng.api.inventories.InternalInventory;
 import appeng.api.networking.security.IActionSource;
-import appeng.api.stacks.AEFluidKey;
-import appeng.api.stacks.AEFluidKey;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AEKeyType;
@@ -34,15 +33,15 @@ import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import appeng.blockentity.grid.AENetworkBlockEntity;
 import com.lumina.ae2_gvt.graviton.GravitonKey;
+import com.lumina.ae2_gvt.storage.BlackHoleCell;
+import com.lumina.ae2_gvt.recipes.RecipeAmounts;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.items.Items;
 import com.lumina.ae2_gvt.recipes.BorrowedRecipes;
 import com.lumina.ae2_gvt.recipes.GravityProcessingRecipe;
 import com.lumina.ae2_gvt.recipes.PatternMatch;
-import com.lumina.ae2_gvt.recipes.Recipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -51,16 +50,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import com.lumina.twinstar.algorithm.ae2.RecipeHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -107,7 +105,10 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     private final IUpgradeInventory upgrades = UpgradeInventories.forMachine(Blocks.GRAVITY_FACTORY.get(), MAX_SPEED_CARDS, this::setChanged);
 
     /** ticks run of the current recipe */
+    private final GravitonPayment payment = new GravitonPayment();
     private int progress;
+    /** the recipe half done when the factory was saved, to be taken up again with its progress */
+    private @Nullable ResourceLocation resume;
     /** copies of the recipe in this run */
     private long runs = 1;
     private @Nullable RecipeHolder<GravityProcessingRecipe> recipe;
@@ -115,11 +116,9 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     private final List<Order> orders = new ArrayList<>();
     /** look for a recipe again (the inputs or outputs changed) */
     private boolean recheck = true;
-    /** Pushes the outputs into the blocks around it (items and fluids). */
+    /** Moves the outputs into the ME network as they come. */
     private boolean ejecting;
     private static final int EJECT_EVERY_TICKS = 10;
-    /** Items one block takes from one slot in one pass; fluids go as far as the tank takes them. */
-    private static final int EJECT_ITEMS = 4096;
 
     public GravityFactoryBlockEntity(BlockPos pos, BlockState state) {
         super(BlockEntities.GRAVITY_FACTORY.get(), pos, state);
@@ -298,10 +297,26 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     }
 
     private void tick(Level level) {
+        if (payment.pending() && getMainNode().isActive() && getMainNode().getGrid() != null) {
+            var storage = getMainNode().getGrid().getStorageService().getInventory();
+            var source = IActionSource.ofMachine(this);
+            long before = payment.gravity, beforeAnti = payment.anti;
+            payment.refund((index, amount) -> storage.insert(graviton(index), amount, Actionable.MODULATE, source));
+            if (before != payment.gravity || beforeAnti != payment.anti)
+                setChanged();
+        }
         if (ejecting && level.getGameTime() % EJECT_EVERY_TICKS == 0)
-            eject(level);
+            store(outputs);
+        if (level.getGameTime() % EJECT_EVERY_TICKS == 0)
+            pullCatalyst();
         if (recheck) {
             recheck = false;
+            if (resume != null) {
+                recipe = new Order(resume).holder(level);
+                resume = null;
+                if (recipe == null)
+                    progress = 0;
+            }
             RecipeHolder<GravityProcessingRecipe> found = find(level);
             if (found != recipe) {
                 recipe = found;
@@ -320,16 +335,22 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
 
     /** The return button: whatever the input slots hold goes back into the network, as far as it takes it. */
     public void returnInputs() {
+        store(inputs);
+    }
+
+    /** Moves what {@code slots} hold into the ME network; what it does not take stays. */
+    private void store(ConfigInventory slots) {
         if (!getMainNode().isActive() || getMainNode().getGrid() == null)
             return;
         var storage = getMainNode().getGrid().getStorageService().getInventory();
-        for (int i = 0; i < inputs.size(); i++) {
-            AEKey key = inputs.getKey(i);
+        var source = IActionSource.ofMachine(this);
+        for (int i = 0; i < slots.size(); i++) {
+            AEKey key = slots.getKey(i);
             if (key == null)
                 continue;
-            long back = storage.insert(key, inputs.getAmount(i), Actionable.MODULATE, IActionSource.ofMachine(this));
-            if (back > 0)
-                inputs.extract(i, key, back, Actionable.MODULATE);
+            long stored = storage.insert(key, slots.getAmount(i), Actionable.MODULATE, source);
+            if (stored > 0)
+                slots.extract(i, key, stored, Actionable.MODULATE);
         }
     }
 
@@ -344,46 +365,16 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         }
     }
 
-    /** Pushes what the outputs hold into the items and tanks of the blocks next to it. */
-    private void eject(Level level) {
-        for (Direction side : Direction.values()) {
-            BlockPos at = worldPosition.relative(side);
-            var neighbour = level.getBlockEntity(at);
-            if (neighbour == null)
-                continue;
-            IItemHandler items = neighbour.getCapability(ForgeCapabilities.ITEM_HANDLER, side.getOpposite()).orElse(null);
-            IFluidHandler fluids = neighbour.getCapability(ForgeCapabilities.FLUID_HANDLER, side.getOpposite()).orElse(null);
-            if (items == null && fluids == null)
-                continue;
-            for (int slot = 0; slot < outputs.size(); slot++) {
-                AEKey key = outputs.getKey(slot);
-                if (key instanceof AEItemKey item && items != null)
-                    ejectItems(items, slot, item);
-                else if (key instanceof AEFluidKey fluid && fluids != null)
-                    ejectFluid(fluids, slot, fluid);
-            }
-        }
-    }
-
-    private void ejectItems(IItemHandler to, int slot, AEItemKey key) {
-        int max = key.toStack().getMaxStackSize();
-        long left = outputs.getAmount(slot);
-        for (int sent = 0; sent < EJECT_ITEMS && left > 0; ) {
-            int n = (int) Math.min(max, left);
-            ItemStack rest = ItemHandlerHelper.insertItemStacked(to, key.toStack(n), false);
-            int moved = n - rest.getCount();
-            if (moved <= 0)
-                return;
-            outputs.extract(slot, key, moved, Actionable.MODULATE);
-            left -= moved;
-            sent += moved;
-        }
-    }
-
-    private void ejectFluid(IFluidHandler to, int slot, AEFluidKey key) {
-        int filled = to.fill(key.toStack((int) Math.min(Integer.MAX_VALUE, outputs.getAmount(slot))), IFluidHandler.FluidAction.EXECUTE);
-        if (filled > 0)
-            outputs.extract(slot, key, filled, Actionable.MODULATE);
+    /** Tops the catalyst slot up with chaos matter from the ME network. */
+    private void pullCatalyst() {
+        int held = catalyst.getStackInSlot(0).getCount();
+        if (held >= MAX_CHAOS_MATTER || !getMainNode().isActive() || getMainNode().getGrid() == null)
+            return;
+        var storage = getMainNode().getGrid().getStorageService().getInventory();
+        int got = (int) storage.extract(AEItemKey.of(Items.CHAOS_MATTER.get()), MAX_CHAOS_MATTER - held, Actionable.MODULATE,
+                IActionSource.ofMachine(this));
+        if (got > 0)
+            catalyst.setItemDirect(0, new ItemStack(Items.CHAOS_MATTER.get(), held + got));
     }
 
     /** The most copies of a recipe the chaos matter allows at once. */
@@ -415,28 +406,38 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
             }
         }
         // energy for this step: the recipe's share, the rest on the last step
-        boolean last = progress == time - 1;
+        boolean last = progress >= time - 1;
         long total = r.energy() * runs;
         long perStep = total / time + (last ? total % time : 0);
         // gravitons are taken on finishing, but a run only starts when they are there
         if (energy.stored < perStep || last && (!resultsFit(r, runs) || !gravitons(r, runs, Actionable.SIMULATE)))
             return false;
-        energy.use(perStep);
-        progress++;
-        setChanged();
-        if (progress < time)
+        if (!last) {
+            energy.use(perStep);
+            progress++;
+            setChanged();
             return true;
+        }
         long[] taken = r.take(input(), runs);
-        progress = 0;
         Order order = runningOrder();
         if (taken == null) {
+            setChanged();
+            progress = 0;
             recheck = true;
             return false;
         }
+        // paid first: nothing is used or made unless the network really hands over what the run costs; else it waits at its end
+        if (!gravitons(r, runs, Actionable.MODULATE)) {
+            if (payment.pending())
+                setChanged();
+            return false;
+        }
+        energy.use(perStep);
+        setChanged();
+        progress = 0;
         for (int i = 0; i < taken.length; i++)
             if (taken[i] > 0)
                 inputs.extract(i, inputs.getKey(i), taken[i], Actionable.MODULATE);
-        gravitons(r, runs, Actionable.MODULATE);
         for (GenericStack out : r.outputs())
             add(outputs, out, runs);
         if (order != null) {
@@ -484,22 +485,24 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         return r.take(input(), n) != null && resultsFit(r, n) && gravitons(r, n, Actionable.SIMULATE);
     }
 
-    /** Takes (or, simulated, checks for) the gravitons of that many runs from the network; true if all are there. */
+    private static GravitonKey graviton(long index) {
+        return index == 0 ? GravitonKey.GRAVITON : GravitonKey.ANTIGRAVITON;
+    }
+
     private boolean gravitons(GravityProcessingRecipe r, long runs, Actionable mode) {
-        if (r.gravitons() <= 0 && r.antigravitons() <= 0)
+        if (r.gravitons() == 0 && r.antigravitons() == 0)
             return true;
+        if (r.gravitons() != 0 && !RecipeAmounts.fits(r.gravitons(), runs)
+                || r.antigravitons() != 0 && !RecipeAmounts.fits(r.antigravitons(), runs))
+            return false;
         var grid = getMainNode().getGrid();
         if (grid == null || !getMainNode().isActive())
             return false;
         var storage = grid.getStorageService().getInventory();
         var source = IActionSource.ofMachine(this);
-        long gravitons = r.gravitons() * runs, antigravitons = r.antigravitons() * runs;
-        if (mode == Actionable.SIMULATE)
-            return storage.extract(GravitonKey.GRAVITON, gravitons, mode, source) >= gravitons
-                    && storage.extract(GravitonKey.ANTIGRAVITON, antigravitons, mode, source) >= antigravitons;
-        storage.extract(GravitonKey.GRAVITON, gravitons, mode, source);
-        storage.extract(GravitonKey.ANTIGRAVITON, antigravitons, mode, source);
-        return true;
+        return payment.pay(r.gravitons() * runs, r.antigravitons() * runs, mode == Actionable.SIMULATE,
+                (index, amount) -> storage.extract(graviton(index), amount, mode, source),
+                (index, amount) -> storage.insert(graviton(index), amount, Actionable.MODULATE, source));
     }
 
     private @Nullable RecipeHolder<GravityProcessingRecipe> find(Level level) {
@@ -561,6 +564,8 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     @Override
     public void saveAdditional(CompoundTag output) {
         super.saveAdditional(output);
+        output.putLong("refundGravity", payment.gravity);
+        output.putLong("refundAnti", payment.anti);
         inputs.writeToChildTag(output, "input_stacks");
         outputs.writeToChildTag(output, "output_stacks");
         catalyst.writeToNBT(output, "catalyst");
@@ -568,6 +573,9 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         output.putLong("energy", energy.stored);
         output.putBoolean("eject", ejecting);
         output.putInt("progress", progress);
+        ResourceLocation current = recipe != null ? recipe.id() : resume;
+        if (current != null)
+            output.putString("current", current.toString());
         output.putLong("runs", runs);
         ListTag queue = new ListTag();
         for (Order order : orders) {
@@ -582,6 +590,8 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     @Override
     public void loadTag(CompoundTag input) {
         super.loadTag(input);
+        payment.gravity = Math.max(0, input.getLong("refundGravity"));
+        payment.anti = Math.max(0, input.getLong("refundAnti"));
         inputs.readFromChildTag(input, "input_stacks");
         outputs.readFromChildTag(input, "output_stacks");
         // factories saved with plain item slots
@@ -592,6 +602,8 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         energy.stored = input.getLong("energy");
         ejecting = input.getBoolean("eject");
         progress = input.getInt("progress");
+        resume = input.contains("current") ? ResourceLocation.tryParse(input.getString("current")) : null;
+        recipe = null;
         runs = Math.max(1, input.getLong("runs"));
         orders.clear();
         for (Tag entry : input.getList("orders", Tag.TAG_COMPOUND)) {
@@ -619,6 +631,15 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     }
 
     public void dropContents(Level level, BlockPos pos) {
+        if (payment.pending() && level instanceof ServerLevel server) {
+            Map<AEKey, BigInteger> recovery = new java.util.HashMap<>();
+            if (payment.gravity > 0)
+                recovery.put(GravitonKey.GRAVITON, BigInteger.valueOf(payment.gravity));
+            if (payment.anti > 0)
+                recovery.put(GravitonKey.ANTIGRAVITON, BigInteger.valueOf(payment.anti));
+            Block.popResource(server, pos, BlackHoleCell.recover(server.getServer(), recovery));
+            payment.gravity = payment.anti = 0;
+        }
         for (ConfigInventory slots : new ConfigInventory[] {inputs, outputs}) {
             List<ItemStack> drops = new ArrayList<>();
             for (int i = 0; i < slots.size(); i++)
