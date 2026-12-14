@@ -116,6 +116,8 @@ public class Items {
 
     public static final DeferredItem<com.lumina.ae2_gvt.storage.BlackHoleCell> BLACK_HOLE_STORAGE_CELL =
             ITEMS.registerItem("black_hole_storage_cell", com.lumina.ae2_gvt.storage.BlackHoleCell::new);
+    public static final DeferredItem<com.lumina.ae2_gvt.storage.BlackHoleCell> RECOVERY_CELL =
+            ITEMS.registerItem("recovery_cell", properties -> new com.lumina.ae2_gvt.storage.BlackHoleCell(properties, true));
 
     public static final DeferredItem<BlockItem> WHITE_HOLE_ENERGY_CELL = ITEMS.registerSimpleBlockItem("white_hole_energy_cell", Blocks.WHITE_HOLE_ENERGY_CELL);
 

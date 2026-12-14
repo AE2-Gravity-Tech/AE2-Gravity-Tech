@@ -26,7 +26,7 @@ import net.minecraft.world.inventory.Slot;
  * Dummy CPU GUI. Background: assets/ae2_gvt/textures/gui/dummy_twinstar_cpu.png (made by
  * tools/dummy_cpu_gui_texture.py); positions: assets/ae2/screens/dummy_twinstar_cpu.json.
  * <ul>
- *   <li>capacity / parallel: digits only, empty (or 0) = unlimited, shown as the ∞ placeholder</li>
+ *   <li>capacity / parallel: amount expressions, empty (or 0) = unlimited, shown as the ∞ placeholder</li>
  *   <li>patterns: up to 50,000; the stored ones plus one empty slot are shown, four rows at a time.
  *       The menu has only the visible slots; scrolling moves them over the patterns (server side)</li>
  * </ul>
@@ -56,12 +56,14 @@ public class DummyCpuScreen extends AEBaseScreen<DummyCpuMenu> {
     /** Any size: plain digits, or units (K…Q) and scientific notation (3E, 2e18, 5K); empty = unlimited. */
     private AETextField numberField(String id, Consumer<String> onChange) {
         AETextField field = widgets.addTextField(id);
-        field.setMaxLength(1024);
-        field.setFilter(s -> s.matches("[0-9.eEkKmMgGtTpPzZyYrRqQ_]*"));
+        field.setMaxLength(30_000);
         field.setPlaceholder(Component.literal("∞"));
         field.setTooltipMessage(List.of(Component.translatable("gui.ae2_gvt.dummy_cpu." + id),
                 Component.translatable("gui.ae2_gvt.dummy_cpu.unlimited_hint")));
-        field.setResponder(onChange);
+        field.setResponder(text -> {
+            if (field.isFocused())
+                onChange.accept(text);
+        });
         return field;
     }
 

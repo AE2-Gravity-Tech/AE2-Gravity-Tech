@@ -37,6 +37,7 @@ public class SetStockAmountScreen extends AESubScreen<MachineAccessMenu, Machine
         widgets.add("back", new TabButton(Icon.BACK, Component.translatable("item.ae2_gvt.machine_access_interface"),
                 btn -> returnToParent()));
         amount = widgets.addNumberEntryWidget("amountToStock", NumberEntryType.of(currentStack.what()));
+        ((AmountEntry) amount).ae2_gvt$enableAmounts();
         amount.setLongValue(currentStack.amount());
         amount.setMaxValue(getMaxAmount());
         amount.setTextFieldStyle(style.getWidget("amountToStockInput"));

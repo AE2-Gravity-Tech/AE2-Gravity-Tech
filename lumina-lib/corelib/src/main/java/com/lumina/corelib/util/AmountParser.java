@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
+import java.util.OptionalLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,6 +67,24 @@ public final class AmountParser {
         } catch (ArithmeticException | NumberFormatException | IllegalStateException ex) {
             return null;
         }
+    }
+
+    /** Display units accepted by a non-negative long field. Never round or wrap a partial base unit. */
+    public static @Nullable BigDecimal parseDisplay(String text, long perUnit) {
+        BigDecimal value = parse(text);
+        if (value == null || value.signum() < 0 || perUnit <= 0)
+            return null;
+        BigDecimal base = value.multiply(BigDecimal.valueOf(perUnit)).stripTrailingZeros();
+        return base.scale() <= 0 && base.compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) <= 0 ? value : null;
+    }
+
+    /** Base units for bounded settings. Invalid or unfinished expressions have no value. */
+    public static OptionalLong parseUnits(String text, long perUnit, long min, long max) {
+        BigDecimal value = parseDisplay(text, perUnit);
+        if (value == null)
+            return OptionalLong.empty();
+        long base = value.multiply(BigDecimal.valueOf(perUnit)).longValueExact();
+        return base >= min && base <= max ? OptionalLong.of(base) : OptionalLong.empty();
     }
 
     private static @Nullable BigDecimal number(Matcher m) {

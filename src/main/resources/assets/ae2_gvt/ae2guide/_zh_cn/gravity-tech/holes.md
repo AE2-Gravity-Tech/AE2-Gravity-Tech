@@ -19,7 +19,7 @@ item_ids:
 
 ## 寻找黑洞
 
-使用引力波探测器，它会像AE原版的陨石罗盘一样带你找到世界上的黑洞。
+使用引力波探测器，它会像AE原版的陨石罗盘一样带你找到世界上的黑洞。已经被破坏的黑洞不会再指向。
 
 <ItemImage id="ae2_gvt:gravity_wave_detector" scale="4" /> <RecipeFor id="ae2_gvt:gravity_wave_detector" />
 

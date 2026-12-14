@@ -1,0 +1,13 @@
+{
+  "values": [
+    "ae2_gvt:gravity_crystal",
+    "ae2_gvt:pure_gravity_crystal",
+    "ae2_gvt:gravity_dust",
+    "ae2_gvt:antigravity_crystal",
+    "ae2_gvt:pure_antigravity_crystal",
+    "ae2_gvt:antigravity_dust",
+    "ae2_gvt:paradox_crystal",
+    "ae2_gvt:pure_paradox_crystal",
+    "ae2_gvt:paradox_dust"
+  ]
+}

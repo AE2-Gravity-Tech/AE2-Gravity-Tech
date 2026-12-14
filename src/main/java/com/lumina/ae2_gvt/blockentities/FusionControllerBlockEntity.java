@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.blockentities;
 
+import java.math.BigInteger;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -16,7 +17,6 @@ import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.implementations.blockentities.ICraftingMachine;
 import appeng.api.implementations.blockentities.PatternContainerGroup;
-import appeng.api.inventories.InternalInventory;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.api.upgrades.UpgradeInventories;
@@ -45,7 +45,9 @@ import com.lumina.ae2_gvt.config.Config;
 import com.lumina.ae2_gvt.blocks.FusionController;
 import com.lumina.ae2_gvt.hub.HexagramHub;
 import com.lumina.ae2_gvt.hub.HubPortBlockEntity;
+import com.lumina.ae2_gvt.storage.BlackHoleCell;
 import com.lumina.ae2_gvt.recipes.FusionRecipe;
+import com.lumina.ae2_gvt.recipes.RecipeAmounts;
 import com.lumina.ae2_gvt.recipes.FusionPatternMatch;
 import com.lumina.ae2_gvt.recipes.PatternMatch;
 import com.lumina.ae2_gvt.recipes.Recipes;
@@ -62,10 +64,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.minecraft.world.level.block.Block;
@@ -117,7 +118,7 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
     /** Fraction of the gap to the equilibrium closed per tick (heating / cooling rate). */
     private static final double RATE = 0.01;
 
-    /** More reactions than any inputs hold, and few enough that amounts times this stay within a long. */
+    /** Search ceiling. Each recipe checks its own input and output products for overflow. */
     private static final long MAX_RUNS = Long.MAX_VALUE >>> 24;
     /** What an output slot holds: items. */
     private static final long OUTPUT_SLOT_UNITS = 16_384;
@@ -200,6 +201,8 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
     /** What pattern providers ordered and is still to do, first come first. */
     private final List<Order> orders = new ArrayList<>();
     private int progress;
+    /** the reaction half done when the controller was saved, to be taken up again with its progress */
+    private @Nullable ResourceLocation resume;
     private boolean recheck = true;
     /** Test only ({@code /gvt fusion free}): all the energy the cap lets it burn, for nothing; not saved. */
     private boolean free;
@@ -418,6 +421,12 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
     private void react(Level level) {
         if (recheck) {
             recheck = false;
+            if (resume != null) {
+                reaction = new Order(resume).holder(level);
+                resume = null;
+                if (reaction == null)
+                    progress = 0;
+            }
             dropEmptyOrders(level);
             FusionRecipe.Input input = new FusionRecipe.Input(inputs);
             if (!orders.isEmpty()) {
@@ -585,6 +594,8 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
             test.setStack(i, outputs.getStack(i));
         for (ItemStack out : r.results()) {
             AEItemKey key = AEItemKey.of(out);
+            if (!RecipeAmounts.fits(out.getCount(), runs))
+                return false;
             long left = out.getCount() * runs;
             // several results would each count the same free room of the network: only a single one relies on it
             if (r.results().size() == 1)
@@ -737,29 +748,41 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
     }
 
     public void dropContents() {
-        if (level == null)
+        if (!(level instanceof ServerLevel server))
             return;
-        for (InternalInventory inv : new InternalInventory[] {upgrades}) {
-            for (ItemStack stack : inv)
-                if (!stack.isEmpty())
-                    drop(stack);
-            inv.clear();
+        for (ItemStack stack : upgrades)
+            if (!stack.isEmpty())
+                Block.popResource(server, worldPosition, stack.copy());
+        upgrades.clear();
+
+        // Bound loose drops across both inventories. Keep each oversized stack together.
+        FusionDrops drops = new FusionDrops();
+        Map<AEKey, BigInteger> recovery = new java.util.LinkedHashMap<>();
+        for (ConfigInventory slots : new ConfigInventory[] {outputs, inputs}) {
+            for (int i = 0; i < slots.size(); i++) {
+                AEKey key = slots.getKey(i);
+                long amount = slots.getAmount(i);
+                if (key == null || amount <= 0)
+                    continue;
+                if (key instanceof AEItemKey item) {
+                    int size = item.toStack().getMaxStackSize();
+                    if (drops.reserve(amount, size)) {
+                        while (amount > 0) {
+                            int count = (int) Math.min(amount, size);
+                            Block.popResource(server, worldPosition, item.toStack(count));
+                            amount -= count;
+                        }
+                        continue;
+                    }
+                }
+                recovery.merge(key, BigInteger.valueOf(amount), BigInteger::add);
+            }
         }
-        for (int i = 0; i < outputs.size(); i++)
-            if (outputs.getKey(i) instanceof AEItemKey item)
-                drop(item.toStack((int) Math.min(outputs.getAmount(i), Integer.MAX_VALUE)));
-        // what isn't an item (fluids, gravitons) has nothing to fall as, and is lost, as from an ME interface
-        for (int i = 0; i < inputs.size(); i++)
-            if (inputs.getKey(i) instanceof AEItemKey item)
-                drop(item.toStack((int) Math.min(inputs.getAmount(i), Integer.MAX_VALUE)));
+        if (!recovery.isEmpty())
+            Block.popResource(server, worldPosition, BlackHoleCell.recover(server.getServer(), recovery));
+        inputs.clear();
+        outputs.clear();
     }
-
-    private void drop(ItemStack stack) {
-        while (!stack.isEmpty())
-            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
-                    stack.split(stack.getMaxStackSize()));
-    }
-
 
     @Override
     public void onLoad() {
@@ -919,6 +942,9 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
         marks.writeToChildTag(tag, "marks", registries);
         outputs.writeToChildTag(tag, "output_stacks", registries);
         tag.putInt("progress", progress);
+        ResourceLocation current = reaction != null ? reaction.id() : resume;
+        if (current != null)
+            tag.putString("current", current.toString());
         tag.putLong("runs", runs);
         ListTag queue = new ListTag();
         for (Order order : orders) {
@@ -951,6 +977,8 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
                     add(outputs, stack);
         }
         progress = tag.getInt("progress");
+        resume = tag.contains("current") ? ResourceLocation.tryParse(tag.getString("current")) : null;
+        reaction = null;
         runs = Math.max(1, tag.getLong("runs"));
         orders.clear();
         for (Tag entry : tag.getList("orders", Tag.TAG_COMPOUND)) {

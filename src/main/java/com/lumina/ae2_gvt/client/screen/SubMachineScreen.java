@@ -24,17 +24,13 @@ public class SubMachineScreen extends AESubScreen<TwinStarPatternTermMenu, TwinS
         ItemStack icon = getMenu().getHost().getMainMenuIcon();
         widgets.add("back", new TabButton(Icon.BACK, icon.getHoverName(), btn -> returnToParent()));
         var tip = net.minecraft.client.gui.components.Tooltip.create(Component.translatable("ae2_gvt.sequence_start.hint"));
-        var less = widgets.addButton("startLess", Component.literal("-"), () -> moveStart(-1));
-        var more = widgets.addButton("startMore", Component.literal("+"), () -> moveStart(1));
+        ItemStack machine = getMenu().getMachineSlot().getItem();
+        var start = new SmallAmountField(widgets.addTextField("startField"), getMenu().getSequenceStart(machine),
+                1, PatternInputGuiSlots.MAX, value -> getMenu().setSequenceStart(machine, value));
+        var less = widgets.addButton("startLess", Component.literal("-"), () -> start.move(-1));
+        var more = widgets.addButton("startMore", Component.literal("+"), () -> start.move(1));
         less.setTooltip(tip);
         more.setTooltip(tip);
-    }
-
-    /** The first GUI slot of the machine in the machine slot that a sequence pattern fills. */
-    private void moveStart(int by) {
-        ItemStack machine = getMenu().getMachineSlot().getItem();
-        int start = Math.max(1, Math.min(PatternInputGuiSlots.MAX, getMenu().getSequenceStart(machine) + by));
-        getMenu().setSequenceStart(machine, start);
     }
 
     @Override
@@ -49,7 +45,7 @@ public class SubMachineScreen extends AESubScreen<TwinStarPatternTermMenu, TwinS
     @Override
     public void drawFG(GuiGraphics guiGraphics, int offsetX, int offsetY, int mouseX, int mouseY) {
         super.drawFG(guiGraphics, offsetX, offsetY, mouseX, mouseY);
-        Component label = Component.translatable("ae2_gvt.sequence_start", getMenu().getSequenceStart(getMenu().getMachineSlot().getItem()));
+        Component label = Component.translatable("ae2_gvt.sequence_start", "");
         guiGraphics.drawString(font, label, 8, 100, 0x404040, false);
         var slots = getMenu().getSubMachineSlots();
         for (int i = 0; i < slots.size(); i++) {

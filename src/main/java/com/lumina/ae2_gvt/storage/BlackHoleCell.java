@@ -1,8 +1,11 @@
 package com.lumina.ae2_gvt.storage;
 
+import java.math.BigInteger;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import appeng.api.stacks.AEKey;
 import appeng.api.storage.StorageCells;
 import appeng.api.storage.cells.ICellHandler;
 import appeng.api.storage.cells.ISaveProvider;
@@ -18,13 +21,36 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /** 黑洞存儲磁盤: goes in an ME drive; holds anything, without limit. The item has an id, the world has the contents. */
 public final class BlackHoleCell extends AEBaseItem {
+    final boolean recovery;
+
     public BlackHoleCell(Properties properties) {
+        this(properties, false);
+    }
+
+    public BlackHoleCell(Properties properties, boolean recovery) {
         super(properties.stacksTo(1));
+        this.recovery = recovery;
+    }
+
+    /** Where the disk's contents are kept, or null for a disk never used. */
+    static UUID diskId(ItemStack stack) {
+        return stack.get(DataComponents.BLACK_HOLE_DISK.get());
+    }
+
+    /** A single extraction-only disk for the contents left when a machine is removed. */
+    public static ItemStack recover(MinecraftServer server, Map<AEKey, BigInteger> contents) {
+        ItemStack stack = new ItemStack(com.lumina.ae2_gvt.items.Items.RECOVERY_CELL.get());
+        UUID id = UUID.randomUUID();
+        stack.set(DataComponents.BLACK_HOLE_DISK.get(), id);
+        BlackHoleDisks disks = BlackHoleDisks.of(server);
+        disks.contents(id).putAll(contents);
+        disks.setDirty();
+        return stack;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.ae2_gvt.black_hole_storage_cell.tooltip").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
     }
 
     /** Lets AE2 open the disks (during common setup). */

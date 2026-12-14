@@ -1,6 +1,5 @@
 package com.lumina.ae2_gvt.menus;
 
-import appeng.menu.AEBaseMenu;
 import appeng.menu.SlotSemantic;
 import appeng.menu.SlotSemantics;
 import appeng.menu.interfaces.IProgressProvider;
@@ -13,7 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 
 /** The fusion controller's GUI: its slots; temperature, status and energy to show; the energy-input cap to set. */
-public class FusionControllerMenu extends AEBaseMenu implements IProgressProvider {
+public class FusionControllerMenu extends OversizedSlotMenu implements IProgressProvider {
     /** AE2's toolbox: the cards of a carried Network Tool, put into the machine from here. */
     private final appeng.menu.ToolboxMenu toolbox;
     private static final SlotSemantic[] MARK_ROWS = rows("FUSION_MARK_ROW_"), INPUT_ROWS = rows("FUSION_INPUT_ROW_"),
@@ -56,11 +55,11 @@ public class FusionControllerMenu extends AEBaseMenu implements IProgressProvide
         }
         var inputs = controller.getInputs().createMenuWrapper();
         for (int i = 0; i < inputs.size(); i++) {
-            addSlot(new AppEngSlot(inputs, i), INPUT_ROWS[i / 3]);
+            addOversizedSlot(new AppEngSlot(inputs, i), INPUT_ROWS[i / 3], controller.getInputs(), i);
         }
         var outputs = controller.getOutputs().createMenuWrapper();
         for (int i = 0; i < outputs.size(); i++) {
-            addSlot(new OutputSlot(outputs, i, null), OUTPUT_ROWS[i / 5]);
+            addOversizedSlot(new OutputSlot(outputs, i, null), OUTPUT_ROWS[i / 5], controller.getOutputs(), i);
         }
         setupUpgrades(controller.getUpgrades());
         toolbox = new appeng.menu.ToolboxMenu(this);

@@ -138,9 +138,13 @@ public class AE2GravityTech {
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.BlackHoleCell::registerHandler));
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
+                com.lumina.ae2_gvt.storage.RecoveryDrain::register));
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.FeEnergy::registerStrategies));
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.graviton.InfiniteGravitonCell::registerHandler));
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> e.enqueueWork(
+                com.lumina.ae2_gvt.storage.GenericInventoryStrategy::registerMissing));
         // the wireless terminal: what AE2 does for its own (energy card slots, linking to a network, charging)
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             var wireless = com.lumina.ae2_gvt.terminal.TwinStarTerminal.WIRELESS_ITEM.get();
@@ -214,6 +218,8 @@ public class AE2GravityTech {
                 .playToServer(com.lumina.ae2_gvt.payload.LinkAllPayload.TYPE, com.lumina.ae2_gvt.payload.LinkAllPayload.STREAM_CODEC,
                         com.lumina.ae2_gvt.payload.LinkAllPayload::handle)
                 .playToClient(com.lumina.ae2_gvt.payload.HoleBurstPayload.TYPE, com.lumina.ae2_gvt.payload.HoleBurstPayload.STREAM_CODEC,
-                        com.lumina.ae2_gvt.payload.HoleBurstPayload::handle);
+                        com.lumina.ae2_gvt.payload.HoleBurstPayload::handle)
+                .playToClient(com.lumina.ae2_gvt.payload.BigAmountsPayload.TYPE, com.lumina.ae2_gvt.payload.BigAmountsPayload.STREAM_CODEC,
+                        com.lumina.ae2_gvt.payload.BigAmountsPayload::handle);
     }
 }

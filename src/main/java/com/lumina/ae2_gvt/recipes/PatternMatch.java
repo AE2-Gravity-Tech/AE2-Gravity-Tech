@@ -55,7 +55,7 @@ public final class PatternMatch {
     }
 
     /** The runs of the recipe that make exactly those outputs (by-products may be left out), or 0. */
-    private static long outputRuns(GravityProcessingRecipe recipe, List<GenericStack> patternOutputs) {
+    static long outputRuns(GravityProcessingRecipe recipe, List<GenericStack> patternOutputs) {
         Map<AEKey, Long> made = new LinkedHashMap<>();
         for (GenericStack out : recipe.outputs())
             made.merge(out.what(), out.amount(), Long::sum);
@@ -71,7 +71,7 @@ public final class PatternMatch {
         long runs = first.getValue() / once;
         for (var want : wanted.entrySet()) {
             Long each = made.get(want.getKey());
-            if (each == null || each * runs != want.getValue())
+            if (each == null || !RecipeAmounts.fits(each, runs) || each * runs != want.getValue())
                 return 0;
         }
         return runs;
@@ -114,12 +114,24 @@ public final class PatternMatch {
         long[] taken = recipe.take(new GravityProcessingRecipe.Input(test), runs);
         if (taken == null)
             return 0;
-        // nothing pushed may be left over, except catalysts
+        // the costs of the recipe (lightning, data streams) come with the pattern or are in the machine already; a recipe that
+        // lacks them would be taken for a pattern of the same materials that has none, and then wait for ever
+        for (GenericStack cost : recipe.networkCosts()) {
+            long have = pushed.getOrDefault(cost.what(), 0L);
+            for (int s = 0; s < present.size(); s++)
+                if (cost.what().equals(present.getKey(s)))
+                    have += present.getAmount(s);
+            if (!RecipeAmounts.fits(cost.amount(), runs) || have < cost.amount() * runs)
+                return 0;
+        }
+        // nothing pushed may be left over, except catalysts and the recipe's network costs (lightning, data streams: the
+        // factory uses those up from its own inputs, so a pattern carries them, and take() does not count them)
         int i = 0;
         for (var entry : pushed.entrySet()) {
             if (taken[i++] < entry.getValue()
                     && !(entry.getKey() instanceof AEItemKey item
-                    && recipe.catalysts().stream().anyMatch(c -> c.test(item.toStack()))))
+                    && recipe.catalysts().stream().anyMatch(c -> c.test(item.toStack())))
+                    && recipe.networkCosts().stream().noneMatch(cost -> cost.what().equals(entry.getKey())))
                 return 0;
         }
         return runs;

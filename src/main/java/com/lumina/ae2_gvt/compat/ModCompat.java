@@ -20,5 +20,9 @@ public final class ModCompat {
             StorageAdapters.register(new EcoStorageAdapter());
             EcoBatchAdapter.register();
         }
+        if (ModList.get().isLoaded("useless_mod"))
+            UselessFurnaceBatchAdapter.register();
+        if (ModList.get().isLoaded("molecularmanipulator"))
+            OmniBatchAdapter.register();
     }
 }

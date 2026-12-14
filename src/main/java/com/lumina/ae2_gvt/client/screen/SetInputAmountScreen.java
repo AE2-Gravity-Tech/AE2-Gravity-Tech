@@ -65,6 +65,7 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
     private int role;
     /** the slot of the machine's GUI the material goes into (0 = the first that takes it) */
     private int guiSlot;
+    private SmallAmountField distanceField;
     private final @Nullable AE2Button guiLess, guiMore;
     private final @Nullable AE2Button targetButton, distanceLess, distanceMore, roleButton;
     private final List<FaceToggle> toggles = new ArrayList<>();
@@ -86,6 +87,7 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
         ItemStack icon = getMenu().getHost().getMainMenuIcon();
         widgets.add("back", new TabButton(Icon.BACK, icon.getHoverName(), btn -> returnToParent()));
         amount = widgets.addNumberEntryWidget("amountToStock", NumberEntryType.of(currentStack.what()));
+        ((AmountEntry) amount).ae2_gvt$enableAmounts();
         amount.setLongValue(currentStack.amount());
         amount.setMaxValue(getMaxAmount());
         amount.setTextFieldStyle(style.getWidget("amountToStockInput"));
@@ -100,14 +102,24 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
         widgets.addButton("advanced", Component.translatable(advanced ? "ae2_gvt.pattern.advanced.hide" : "ae2_gvt.pattern.advanced.show"),
                 this::toggleAdvanced);
         if (advanced) {
+            distanceField = new SmallAmountField(widgets.addTextField("distanceField"), PatternInputTargets.distance(target),
+                    1, PatternInputTargets.MAX_DISTANCE, value -> {
+                        this.target = PatternInputTargets.of(PatternInputTargets.kind(this.target), value);
+                        sendTarget();
+                    });
             targetButton = widgets.addButton("target", Component.empty(), this::nextTarget);
-            distanceLess = widgets.addButton("distanceLess", Component.literal("-"), () -> moveDistance(-1));
-            distanceMore = widgets.addButton("distanceMore", Component.literal("+"), () -> moveDistance(1));
+            distanceLess = widgets.addButton("distanceLess", Component.literal("-"), () -> distanceField.move(-1));
+            distanceMore = widgets.addButton("distanceMore", Component.literal("+"), () -> distanceField.move(1));
             showTarget();
             roleButton = widgets.addButton("role", Component.empty(), this::nextRole);
             showRole();
-            guiLess = widgets.addButton("guiSlotLess", Component.literal("-"), () -> moveGuiSlot(-1));
-            guiMore = widgets.addButton("guiSlotMore", Component.literal("+"), () -> moveGuiSlot(1));
+            var guiField = new SmallAmountField(widgets.addTextField("guiSlotField"), guiSlot, 0,
+                    PatternInputGuiSlots.MAX, value -> {
+                        this.guiSlot = value;
+                        getMenu().setInputGuiSlot(inputIndex, value);
+                    });
+            guiLess = widgets.addButton("guiSlotLess", Component.literal("-"), () -> guiField.move(-1));
+            guiMore = widgets.addButton("guiSlotMore", Component.literal("+"), () -> guiField.move(1));
             Tooltip guiHint = Tooltip.create(Component.translatable("ae2_gvt.pattern.gui_slot.hint"));
             guiLess.setTooltip(guiHint);
             guiMore.setTooltip(guiHint);
@@ -124,12 +136,6 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
         TwinStarPatternTermScreen parent = getParent();
         returnToParent();
         parent.openDialog(new SetInputAmountScreen(parent, stack, slot, inputIndex, faces, target, role, guiSlot, !advanced));
-    }
-
-    /** The GUI slot up or down; 0 (the first that takes it) is the bottom. */
-    private void moveGuiSlot(int by) {
-        guiSlot = Math.max(0, Math.min(PatternInputGuiSlots.MAX, guiSlot + by));
-        getMenu().setInputGuiSlot(inputIndex, guiSlot);
     }
 
     /** The switch: used up, or a catalyst. */
@@ -152,15 +158,6 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
     private void nextTarget() {
         int kind = PatternInputTargets.next(PatternInputTargets.kind(target));
         target = PatternInputTargets.of(kind, PatternInputTargets.distance(target));
-        sendTarget();
-    }
-
-    private void moveDistance(int by) {
-        if (!PatternInputTargets.isFront(target)) {
-            return;
-        }
-        int d = Math.max(1, Math.min(PatternInputTargets.MAX_DISTANCE, PatternInputTargets.distance(target) + by));
-        target = PatternInputTargets.of(PatternInputTargets.kind(target), d);
         sendTarget();
     }
 
@@ -195,21 +192,15 @@ public class SetInputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, T
         boolean front = PatternInputTargets.isFront(target);
         distanceLess.visible = front;
         distanceMore.visible = front;
+        distanceField.setVisible(front);
     }
 
-    /** The distance between its buttons, for the front targets. */
     @Override
     public void drawFG(GuiGraphics guiGraphics, int offsetX, int offsetY, int mouseX, int mouseY) {
         super.drawFG(guiGraphics, offsetX, offsetY, mouseX, mouseY);
         if (advanced) {
             Component g = Component.literal("GUI");
             guiGraphics.drawString(font, g, 8, 121, 0x404040, false);
-            String n = guiSlot == 0 ? "-" : String.valueOf(guiSlot);
-            guiGraphics.drawString(font, n, 51 - font.width(n) / 2, 121, 0x404040, false);
-        }
-        if (advanced && PatternInputTargets.isFront(target)) {
-            Component d = Component.translatable("ae2_gvt.pattern.target.distance", PatternInputTargets.distance(target));
-            guiGraphics.drawString(font, d, 82 - font.width(d) / 2, 188, 0x404040, false);
         }
     }
 

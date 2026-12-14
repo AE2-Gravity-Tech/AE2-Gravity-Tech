@@ -48,6 +48,15 @@ public record GravityProcessingRecipe(List<SizedIngredient> ingredients, List<It
                                       List<Ingredient> catalysts, List<GenericStack> networkCosts)
         implements Recipe<GravityProcessingRecipe.Input> {
 
+    public GravityProcessingRecipe {
+        // Match, simulate and charge the same total, even for repeated cost entries.
+        if (!networkCosts.isEmpty()) {
+            var totals = RecipeAmounts.totals(networkCosts, GenericStack::what, GenericStack::amount);
+            networkCosts = totals.entrySet().stream()
+                    .map(e -> new GenericStack(e.getKey(), e.getValue())).toList();
+        }
+    }
+
     /** The factory's input slots. */
     public record Input(ConfigInventory slots) implements RecipeInput {
         @Override

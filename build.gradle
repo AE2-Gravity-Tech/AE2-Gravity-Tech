@@ -176,6 +176,9 @@ dependencies {
     localRuntime "maven.modrinth:extended-ae:${extendedae_version}"
     localRuntime "maven.modrinth:glodium:${glodium_version}"
     localRuntime "maven.modrinth:applied-energistics-2-wireless-terminals:${ae2wtlib_version}"
+    // AE2 Lightning Tech (+ its library Thunderbolt Core), in the dev client: the factory borrows its lightning recipes
+    localRuntime "maven.modrinth:ae2-lightning-tech:${ae2lt_version}"
+    localRuntime "maven.modrinth:thunderbolt-core:${thunderbolt_core_version}"
 //    compileOnly "maven.modrinth:extendedae-plus:${extendedae_plus_version}"
 //    localRuntime "maven.modrinth:extendedae-plus:${extendedae_plus_version}"
 

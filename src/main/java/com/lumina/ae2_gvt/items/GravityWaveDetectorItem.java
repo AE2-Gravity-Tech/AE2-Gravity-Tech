@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 
 import com.lumina.ae2_gvt.hole.BlackHoleCrater;
+import com.lumina.ae2_gvt.hole.GoneHoles;
+import com.lumina.ae2_gvt.hole.GravityHole;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
@@ -28,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 引力波探測器: like AE2's meteorite compass, its pointer turns to the nearest natural black hole
- * ({@link BlackHoleCrater}) within {@link #SEARCH_CHUNKS} chunks, and spins when there is none. Held
+ * ({@link BlackHoleCrater}) still there within {@link #SEARCH_CHUNKS} chunks, and spins when there is none. Held
  * in a hand, it looks again every 2 seconds; the target is kept on the stack as a lodestone tracker
  * (the client draws the pointer from it).
  * <p>
@@ -90,7 +92,7 @@ public class GravityWaveDetectorItem extends Item {
                     if (hole == null)
                         continue;
                     long dx = hole.getX() - from.getX(), dz = hole.getZ() - from.getZ();
-                    if (dx * dx + dz * dz < bestDistance) {
+                    if (dx * dx + dz * dz < bestDistance && isStillThere(level, hole)) {
                         bestDistance = dx * dx + dz * dz;
                         best = hole;
                     }
@@ -98,6 +100,17 @@ public class GravityWaveDetectorItem extends Item {
             }
         }
         return best;
+    }
+
+    /** A loaded chunk is looked at; an unloaded one is trusted unless its hole was seen to go. */
+    private static boolean isStillThere(ServerLevel level, BlockPos hole) {
+        GoneHoles gone = GoneHoles.of(level);
+        var chunk = level.getChunkSource().getChunkNow(hole.getX() >> 4, hole.getZ() >> 4);
+        if (chunk == null)
+            return !gone.contains(hole);
+        boolean there = chunk.getBlockState(hole).is(GravityHole.BLACK_HOLE.get());
+        gone.set(hole, !there);
+        return there;
     }
 
     /** The black hole that starts in {@code chunk}, if one does (loads the chunk's structure starts if need be). */

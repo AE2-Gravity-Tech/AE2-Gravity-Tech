@@ -65,6 +65,8 @@ public record FusionRecipe(List<SizedIngredient> ingredients, List<GenericStack>
             left[i] = slots.getAmount(i);
         long[] taken = new long[slots.size()];
         for (SizedIngredient ingredient : ingredients) {
+            if (!RecipeAmounts.fits(ingredient.count(), runs))
+                return null;
             long need = ingredient.count() * runs;
             for (int i = 0; i < left.length && need > 0; i++)
                 if (ingredient.ingredient().test(input.getItem(i)))
@@ -73,6 +75,8 @@ public record FusionRecipe(List<SizedIngredient> ingredients, List<GenericStack>
                 return null;
         }
         for (GenericStack key : keys) {
+            if (!RecipeAmounts.fits(key.amount(), runs))
+                return null;
             long need = key.amount() * runs;
             for (int i = 0; i < left.length && need > 0; i++)
                 if (key.what().equals(slots.getKey(i)))

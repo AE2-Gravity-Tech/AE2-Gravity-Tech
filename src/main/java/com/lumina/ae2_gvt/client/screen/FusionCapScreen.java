@@ -21,6 +21,7 @@ public class FusionCapScreen extends AESubScreen<FusionControllerMenu, FusionCon
         super(parent, "/screens/fusion_cap.json");
         widgets.add("back", new TabButton(Icon.BACK, Blocks.FUSION_CONTROLLER.get().getName(), btn -> returnToParent()));
         cap = widgets.addNumberEntryWidget("cap", NumberEntryType.UNITLESS);
+        ((AmountEntry) cap).ae2_gvt$enableAmounts();
         cap.setTextFieldStyle(style.getWidget("capInput"));
         cap.setMinValue((long) FusionControllerBlockEntity.AMBIENT);
         cap.setMaxValue(temperatureOf(FusionControllerBlockEntity.MAX_CAP));

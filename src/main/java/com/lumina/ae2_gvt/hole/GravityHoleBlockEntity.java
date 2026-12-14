@@ -5,12 +5,17 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.recipes.HoleConversionRecipe;
 import com.lumina.ae2_gvt.recipes.Recipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -23,13 +28,17 @@ import net.minecraft.world.phys.AABB;
  * a distance.
  * <p>
  * What a hole turns an item into, and so does not eat, is up to the {@code ae2_gvt:hole_conversion} recipes (a
- * black hole turns an AE2 singularity into an anti-singularity).
+ * black hole turns an AE2 singularity into an anti-singularity). Items in the {@code ae2_gvt:hole_blacklist} tag (the
+ * crystals and their dusts) are left alone by both holes.
  */
 public class GravityHoleBlockEntity extends BlockEntity {
     /** The holes loaded on the client, for {@code client.HoleRenderer} (one set per client, weakly held). */
     public static final Set<GravityHoleBlockEntity> CLIENT_HOLES = Collections.newSetFromMap(new WeakHashMap<>());
     /** an item touching the drawn hole, with a little room for one resting on it */
     private static final double TOUCH = GravityHole.RADIUS + 0.05;
+
+    private static final TagKey<Item> BLACKLIST = TagKey.create(Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "hole_blacklist"));
 
     private long nutrients;
 
@@ -76,6 +85,8 @@ public class GravityHoleBlockEntity extends BlockEntity {
                 level.addFreshEntity(out);
                 continue;
             }
+            if (stack.is(BLACKLIST))
+                continue;
             nutrients += stack.getCount();
             item.discard();
             ate = true;

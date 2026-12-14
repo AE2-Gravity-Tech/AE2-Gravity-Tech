@@ -29,6 +29,11 @@ public final class BlackHoleDisks extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(BlackHoleDisks::new, BlackHoleDisks::load), NAME);
     }
 
+    void remove(UUID id) {
+        disks.remove(id);
+        setDirty();
+    }
+
     Map<AEKey, BigInteger> contents(UUID id) {
         return disks.computeIfAbsent(id, k -> new ConcurrentHashMap<>());
     }

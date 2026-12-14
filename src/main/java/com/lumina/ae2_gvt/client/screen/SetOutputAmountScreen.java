@@ -64,6 +64,7 @@ public class SetOutputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, 
         ItemStack icon = getMenu().getHost().getMainMenuIcon();
         widgets.add("back", new TabButton(Icon.BACK, icon.getHoverName(), btn -> returnToParent()));
         amount = widgets.addNumberEntryWidget("amountToStock", NumberEntryType.of(currentStack.what()));
+        ((AmountEntry) amount).ae2_gvt$enableAmounts();
         amount.setLongValue(currentStack.amount());
         amount.setMaxValue(getMaxAmount());
         amount.setTextFieldStyle(style.getWidget("amountToStockInput"));
@@ -75,8 +76,13 @@ public class SetOutputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, 
         widgets.addButton("advanced", Component.translatable(advanced ? "ae2_gvt.pattern.advanced.hide" : "ae2_gvt.pattern.advanced.show"),
                 this::toggleAdvanced);
         if (advanced) {
-            guiLess = widgets.addButton("guiSlotLess", Component.literal("-"), () -> moveGuiSlot(-1));
-            guiMore = widgets.addButton("guiSlotMore", Component.literal("+"), () -> moveGuiSlot(1));
+            var guiField = new SmallAmountField(widgets.addTextField("guiSlotField"), guiSlot, 0,
+                    PatternOutputGuiSlots.MAX, value -> {
+                        this.guiSlot = value;
+                        getMenu().setOutputGuiSlot(outputIndex, value);
+                    });
+            guiLess = widgets.addButton("guiSlotLess", Component.literal("-"), () -> guiField.move(-1));
+            guiMore = widgets.addButton("guiSlotMore", Component.literal("+"), () -> guiField.move(1));
             Tooltip guiHint = Tooltip.create(Component.translatable("ae2_gvt.pattern.gui_slot_out.hint"));
             guiLess.setTooltip(guiHint);
             guiMore.setTooltip(guiHint);
@@ -104,12 +110,6 @@ public class SetOutputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, 
         returnToParent();
     }
 
-    /** The GUI slot up or down; 0 (any result slot) is the bottom. */
-    private void moveGuiSlot(int by) {
-        guiSlot = Math.max(0, Math.min(PatternOutputGuiSlots.MAX, guiSlot + by));
-        getMenu().setOutputGuiSlot(outputIndex, guiSlot);
-    }
-
     /** The same dialog in its other layout, with the amount typed so far. */
     private void toggleAdvanced() {
         long value = amount.getLongValue().orElse(currentStack.amount());
@@ -132,8 +132,6 @@ public class SetOutputAmountScreen extends AESubScreen<TwinStarPatternTermMenu, 
             return;
         }
         guiGraphics.drawString(font, "GUI", 84, 100, TEXT, false);
-        String n = guiSlot == 0 ? "-" : String.valueOf(guiSlot);
-        guiGraphics.drawString(font, n, 132 - font.width(n) / 2, 100, TEXT, false);
     }
 
     private void confirm() {
