@@ -20,8 +20,10 @@ public final class ModCompat {
             GtlStorageAdapter.register();
             GtlPushBatcher.register();
         }
-        if (ModList.get().isLoaded("neoecoae"))
+        if (ModList.get().isLoaded("neoecoae")) {
             StorageAdapters.register(new EcoStorageAdapter());
+            EcoBatchAdapter.register();
+        }
         if (ModList.get().isLoaded("molecularmanipulator"))
             OmniBatchAdapter.register();
     }

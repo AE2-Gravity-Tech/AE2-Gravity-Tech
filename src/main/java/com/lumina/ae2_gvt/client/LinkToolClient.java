@@ -134,7 +134,7 @@ public final class LinkToolClient extends ShardBase {
 
 
     private static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+        if (!LevelPass.isDue(event))
             return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null)
@@ -297,7 +297,7 @@ public final class LinkToolClient extends ShardBase {
 
     @SubscribeEvent
     public static void afterParticles(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+        if (LevelPass.isDue(event))
             LevelPass.run(event, () -> draw(event));
     }
 }

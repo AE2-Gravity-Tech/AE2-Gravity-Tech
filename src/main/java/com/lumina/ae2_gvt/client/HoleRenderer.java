@@ -68,7 +68,7 @@ public final class HoleRenderer {
 
 
     private static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+        if (!LevelPass.isDue(event)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -196,7 +196,7 @@ public final class HoleRenderer {
 
     @SubscribeEvent
     public static void afterParticles(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+        if (LevelPass.isDue(event))
             LevelPass.run(event, () -> draw(event));
     }
 

@@ -66,6 +66,16 @@ final class LevelPass {
         return x1 > x0 && y1 > y0 ? new int[] {x0, y0, x1, y1} : null;
     }
 
+    /**
+     * Whether this is the point of the frame to draw at. The effects read the frame as drawn so far: after the particles that is
+     * the world, but a shader pack composes its picture only at the end of the level (before that the buffers hold its raw
+     * material, and a lens over them shows pale discs).
+     */
+    static boolean isDue(RenderLevelStageEvent event) {
+        return event.getStage() == (com.lumina.ae2_gvt.compat.ShaderPacks.inUse()
+                ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_PARTICLES);
+    }
+
     static void run(RenderLevelStageEvent event, Runnable draw) {
         PoseStack view = RenderSystem.getModelViewStack();
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());

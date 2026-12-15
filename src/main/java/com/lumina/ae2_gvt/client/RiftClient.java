@@ -178,7 +178,7 @@ public final class RiftClient extends ShardBase {
 
 
     private static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+        if (!LevelPass.isDue(event))
             return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null)
@@ -252,7 +252,7 @@ public final class RiftClient extends ShardBase {
 
     @SubscribeEvent
     public static void afterParticles(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES)
+        if (LevelPass.isDue(event))
             LevelPass.run(event, () -> draw(event));
     }
 
