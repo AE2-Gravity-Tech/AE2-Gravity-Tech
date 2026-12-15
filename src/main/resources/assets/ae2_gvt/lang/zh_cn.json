@@ -575,5 +575,7 @@
   "ae2_gvt.pattern.done.marker": "记号一律在材料送进机器后就算做好。",
   "ae2_gvt.pattern.marker": "记号",
   "ae2_gvt.pattern.marker.tip": "把这个产物换成发配记号（不是真的物品，JEI / EMI 看不到）：材料全部送进机器就算这一轮完成，订单的后续步骤可以接在它后面。",
-  "ae2_gvt.pattern.done.list": "发配即完成：%s"
+  "ae2_gvt.pattern.done.list": "发配即完成：%s",
+  "pack.ae2_gvt.classic": "AE2 Gravity Tech：旧版贴图",
+  "pack.ae2_gvt.classic.description": "水晶系列改版前的外观"
 }

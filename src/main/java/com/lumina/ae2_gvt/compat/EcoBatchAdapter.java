@@ -48,10 +48,14 @@ final class EcoBatchAdapter implements PushBatcher {
         }
     }
 
+    /**
+     * No job id: the station sends a finished batch back to the job of that id in Neo ECO's or another known CPU, and
+     * holds it for ever when none has it (ours are not asked). Without one it goes into the network, as a single push does.
+     */
     @Override
     public boolean push(ICraftingProvider provider, IPatternDetails pattern, KeyCounter[] inputs, long runs) {
         try {
-            return (Boolean) push.invoke(provider, pattern, inputs, runs, UUID.randomUUID());
+            return (Boolean) push.invoke(provider, pattern, inputs, runs, null);
         } catch (IllegalAccessException | InvocationTargetException e) {
             return false;
         }

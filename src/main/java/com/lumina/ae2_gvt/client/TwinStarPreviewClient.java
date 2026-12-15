@@ -32,6 +32,6 @@ public final class TwinStarPreviewClient {
 
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(TwinStarPreview.BLOCK_ENTITY.get(), context -> new TwinStarPreviewRenderer());
+        event.registerBlockEntityRenderer(TwinStarPreview.BLOCK_ENTITY.get(), context -> LateEffects.wrap(new TwinStarPreviewRenderer()));
     }
 }

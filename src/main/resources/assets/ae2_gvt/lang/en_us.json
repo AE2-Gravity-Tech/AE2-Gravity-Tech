@@ -575,5 +575,7 @@
   "ae2_gvt.pattern.done.marker": "A marker always counts as made once the materials are in.",
   "ae2_gvt.pattern.marker": "Marker",
   "ae2_gvt.pattern.marker.tip": "Replaces this product with the dispatch marker (not a real item, hidden from JEI / EMI): the run is finished once its materials are in the machine, and later steps of the order can follow it.",
-  "ae2_gvt.pattern.done.list": "Done on dispatch: %s"
+  "ae2_gvt.pattern.done.list": "Done on dispatch: %s",
+  "pack.ae2_gvt.classic": "AE2 Gravity Tech: Classic Textures",
+  "pack.ae2_gvt.classic.description": "The crystals as they looked before"
 }
