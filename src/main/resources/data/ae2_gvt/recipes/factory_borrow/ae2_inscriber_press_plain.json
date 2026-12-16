@@ -11,9 +11,6 @@
   "items": [
     "ingredients.middle"
   ],
-  "needs": [
-    "ae2:inscriber"
-  ],
   "alternatives": true,
   "outputs": [
     "result"

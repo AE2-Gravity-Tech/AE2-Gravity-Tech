@@ -10,12 +10,6 @@
   "items": [
     "ingredients.middle"
   ],
-  "keep": [
-    "ingredients.bottom"
-  ],
-  "needs": [
-    "ae2:inscriber"
-  ],
   "alternatives": true,
   "outputs": [
     "result"
