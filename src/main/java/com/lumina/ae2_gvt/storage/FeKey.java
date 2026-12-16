@@ -20,7 +20,12 @@ import net.minecraft.world.level.Level;
 /** FE as something the ME network holds, when Applied Flux is not there to provide it ({@link FeEnergy}). */
 public final class FeKey extends AEKey {
     public static final FeKey INSTANCE = new FeKey();
-    public static final MapCodec<FeKey> MAP_CODEC = MapCodec.unit(INSTANCE);
+    /**
+     * Reading our key gives the key FE goes by on this game's networks: with Applied Flux installed, FE stored under our key
+     * (cells or disks from before it was added, or from a world played without it) joins Applied Flux's key instead of
+     * showing up beside it as a second FE.
+     */
+    public static final MapCodec<AEKey> MAP_CODEC = MapCodec.unit(FeEnergy::key);
 
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "fe");
 

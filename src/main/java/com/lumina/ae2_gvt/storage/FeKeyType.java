@@ -36,6 +36,6 @@ public final class FeKeyType extends AEKeyType {
 
     @Override
     public AEKey readFromPacket(RegistryFriendlyByteBuf buf) {
-        return FeKey.INSTANCE;
+        return FeEnergy.key();
     }
 }

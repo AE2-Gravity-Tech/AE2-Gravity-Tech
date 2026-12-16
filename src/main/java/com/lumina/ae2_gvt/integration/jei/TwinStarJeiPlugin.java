@@ -190,7 +190,11 @@ public class TwinStarJeiPlugin implements IModPlugin {
                 return form != null ? new GenericStack(form, item.get().getCount()) : GenericStack.fromItemStack(item.get());
             }
             Optional<GenericStack> fluid = ingredient.getIngredient(NeoForgeTypes.FLUID_STACK).map(GenericStack::fromFluidStack);
-            return fluid.isPresent() ? fluid.get() : Converters.convert(ingredient);
+            if (fluid.isPresent()) {
+                return fluid.get();
+            }
+            // a recipe's other keys (data streams ...) are our own ingredient, amount and all
+            return ingredient.getIngredient(KeyIngredient.TYPE).orElseGet(() -> Converters.convert(ingredient));
         }
 
         /** The category this recipe is shown in. */

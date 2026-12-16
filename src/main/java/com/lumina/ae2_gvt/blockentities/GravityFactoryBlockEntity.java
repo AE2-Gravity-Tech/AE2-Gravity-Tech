@@ -206,10 +206,14 @@ public class GravityFactoryBlockEntity extends AENetworkedBlockEntity implements
                 break;
             }
         }
-        if (match == null)
+        if (match == null) {
+            refused("no recipe takes exactly this", pattern, pushed);
             return false;
-        if (!fits(pushed))
+        }
+        if (!fits(pushed)) {
+            refused("the input slots cannot hold it", pattern, pushed);
             return false;
+        }
         Order order = order(match.id());
         if (order == null)
             orders.add(order = new Order(match.id()));
@@ -219,6 +223,12 @@ public class GravityFactoryBlockEntity extends AENetworkedBlockEntity implements
         recheck = true;
         saveChanges();
         return true;
+    }
+
+    /** Why a push was refused, for the engine log: a key the recipe does not list (a mod's own key type) shows here. */
+    private void refused(String why, IPatternDetails pattern, Map<AEKey, Long> pushed) {
+        if (com.lumina.twinstar.service.EngineLog.enabled())
+            com.lumina.twinstar.Twinstar.LOGGER.info("[雙星] 引力工廠拒收樣板：{}（送來 {}，樣板產物 {}）", why, pushed, pattern.getOutputs());
     }
 
     /** All of it fits into the input slots together. */

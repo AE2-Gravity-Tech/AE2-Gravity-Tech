@@ -73,8 +73,16 @@ public class GravityTechEmi implements EmiPlugin {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null)
             factory.addAll(BorrowedRecipes.build(level));
+        java.util.Set<Class<?>> converted = new java.util.HashSet<>();
         for (RecipeHolder<GravityProcessingRecipe> r : factory) {
             GravityProcessingRecipe v = r.value();
+            // each kind of key a recipe costs can go back into a pattern from its slot (lightning is registered above)
+            for (GenericStack cost : v.networkCosts()) {
+                Class<?> type = cost.what().getClass();
+                if (FactoryRecipeLook.inSlot(cost) && !type.getName().equals("com.moakiee.ae2lt.me.key.LightningKey")
+                        && converted.add(type))
+                    appeng.api.integrations.emi.EmiStackConverters.register(new KeyConverter(type));
+            }
             List<EmiIngredient> in = new java.util.ArrayList<>(ingredients(v.ingredients()));
             for (var fluid : v.fluidIngredients())
                 in.add(EmiIngredient.of(java.util.Arrays.stream(fluid.getFluids())
@@ -143,6 +151,7 @@ public class GravityTechEmi implements EmiPlugin {
     /** A factory recipe drawn as the factory's GUI ({@link FactoryRecipeLook}). */
     private static final class FactoryRecipe extends BasicEmiRecipe {
         private final GravityProcessingRecipe recipe;
+        private final int materials;    // inputs that are materials: the costs follow them, drawn after what is kept
         private final List<EmiIngredient> kept;
 
         FactoryRecipe(ResourceLocation id, GravityProcessingRecipe recipe, List<EmiIngredient> in) {
@@ -150,6 +159,11 @@ public class GravityTechEmi implements EmiPlugin {
             this.recipe = recipe;
             this.kept = recipe.catalysts().stream().map(c -> EmiIngredient.of(c)).toList();
             inputs.addAll(in);
+            materials = in.size();
+            // lightning, data streams and the like are inputs too, so EMI's [+] writes them into the pattern
+            for (var cost : recipe.networkCosts())
+                if (FactoryRecipeLook.inSlot(cost))
+                    inputs.add(new KeyEmiStack(cost.what(), cost.amount()));
             recipe.results().forEach(s -> outputs.add(EmiStack.of(s, s.getCount())));
             recipe.fluidResults().forEach(f -> outputs.add(EmiStack.of(f.getFluid(), f.getAmount())));
             catalysts.addAll(kept);
@@ -177,7 +191,7 @@ public class GravityTechEmi implements EmiPlugin {
                         FactoryRecipeLook.LINE_Y - 1, FactoryRecipeLook.WIDTH - 2 * FactoryRecipeLook.INPUT_X, 11);
             // items, then fluids, then what is kept, in the input slots
             int at = 0;
-            for (EmiIngredient in : inputs) {
+            for (EmiIngredient in : inputs.subList(0, materials)) {
                 if (at >= FactoryRecipeLook.SLOTS)
                     break;
                 widgets.add(new CountedEmiSlot(in, x(FactoryRecipeLook.INPUT_X, at), y(at))).drawBack(false);
@@ -248,6 +262,9 @@ public class GravityTechEmi implements EmiPlugin {
     private static @org.jetbrains.annotations.Nullable GenericStack stackOf(EmiStack stack) {
         if (stack.isEmpty()) {
             return null;
+        }
+        if (stack instanceof KeyEmiStack key) {
+            return new GenericStack(key.key(), key.getAmount());
         }
         if (stack.getKey() instanceof net.minecraft.world.level.material.Fluid fluid) {
             return new GenericStack(appeng.api.stacks.AEFluidKey.of(new net.neoforged.neoforge.fluids.FluidStack(
