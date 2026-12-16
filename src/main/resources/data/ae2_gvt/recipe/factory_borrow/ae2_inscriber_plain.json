@@ -8,9 +8,6 @@
   "items": [
     "ingredients.middle"
   ],
-  "keep": [
-    "ingredients.bottom"
-  ],
   "outputs": [
     "result"
   ],
@@ -18,8 +15,5 @@
   "time": 100,
   "unless": [
     "ingredients.top"
-  ],
-  "needs": [
-    "ae2:inscriber"
   ]
 }
