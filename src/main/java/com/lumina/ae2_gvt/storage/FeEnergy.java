@@ -59,11 +59,15 @@ public final class FeEnergy {
 
     /** The key FE goes by on this game's networks. */
     public static AEKey key() {
-        if (key == null) {
-            AEKey flux = ModList.get().isLoaded(APPLIED_FLUX) ? appliedFluxKey() : null;
-            key = flux != null ? flux : FeKey.INSTANCE;
-        }
-        return key;
+        if (key != null)
+            return key;
+        if (!ModList.get().isLoaded(APPLIED_FLUX))
+            return key = FeKey.INSTANCE;
+        AEKey flux = appliedFluxKey();
+        // Not cached when it cannot be found yet (key types still registering): never settle on ours beside Applied Flux's.
+        if (flux == null)
+            return FeKey.INSTANCE;
+        return key = flux;
     }
 
     private static AEKey appliedFluxKey() {

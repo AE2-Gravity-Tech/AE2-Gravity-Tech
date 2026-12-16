@@ -29,11 +29,12 @@ public final class FeKeyType extends AEKeyType {
 
     @Override
     public AEKey loadKeyFromTag(net.minecraft.nbt.CompoundTag tag) {
-        return FeKey.INSTANCE;
+        // With Applied Flux installed, FE stored under our key joins its key instead of showing up beside it.
+        return FeEnergy.key();
     }
 
     @Override
     public AEKey readFromPacket(FriendlyByteBuf buf) {
-        return FeKey.INSTANCE;
+        return FeEnergy.key();
     }
 }
