@@ -64,6 +64,13 @@ public class GravityTechEmi implements EmiPlugin {
 
     @Override
     public void register(EmiRegistry registry) {
+        try {
+            appeng.api.integrations.emi.EmiStackConverters.register(new KeyConverter(
+                    Class.forName("com.moakiee.ae2lt.me.key.LightningKey", false, GravityTechEmi.class.getClassLoader())));
+        } catch (ClassNotFoundException e) {
+            // AE2 Lightning Tech is not here: no lightning to show
+        }
+        appeng.api.integrations.emi.EmiStackConverters.register(new KeyConverter(com.lumina.ae2_gvt.graviton.GravitonKey.class));
         // the dispatch marker is no real item: nobody looks it up
         registry.removeEmiStacks(EmiStack.of(com.lumina.ae2_gvt.items.Items.DISPATCH_MARKER.get()));
         registry.addCategory(FACTORY);
@@ -95,10 +102,8 @@ public class GravityTechEmi implements EmiPlugin {
             List<EmiIngredient> in = new java.util.ArrayList<>(ingredients(v.ingredients()));
             java.util.Map<Integer, Component> tips = new java.util.HashMap<>();
             for (GenericStack key : v.keys()) {
-                ItemStack shown = Gravitons.shown(key);
-                tips.put(in.size(), Component.translatable("gui.ae2_gvt.fusion.jei.key", key.what().getDisplayName(),
-                        java.text.NumberFormat.getInstance().format(key.amount())));
-                in.add(EmiStack.of(shown, shown.getCount()));
+                // the key itself, drawn as AE2 draws it (as lightning is): [+] then writes the graviton, not a stand-in item
+                in.add(new KeyEmiStack(key.what(), key.amount()));
             }
             registry.addRecipe(new Recipe(FUSION, r.id(), 3, in, v.results(), List.of(Component.translatable("gui.ae2_gvt.fusion.jei.info",
                     RecipeNumbers.compact(v.temperature()), String.format("%.1f", v.time() / 20.0), String.format("%.1f", v.power())))).withTips(tips));
@@ -152,6 +157,7 @@ public class GravityTechEmi implements EmiPlugin {
     /** A factory recipe drawn as the factory's GUI ({@link FactoryRecipeLook}). */
     private static final class FactoryRecipe extends BasicEmiRecipe {
         private final GravityProcessingRecipe recipe;
+        private final int materials;    // inputs that are materials: the costs follow them, drawn after what is kept
         private final List<EmiIngredient> kept;
 
         FactoryRecipe(ResourceLocation id, GravityProcessingRecipe recipe, List<EmiIngredient> in) {
@@ -159,6 +165,11 @@ public class GravityTechEmi implements EmiPlugin {
             this.recipe = recipe;
             this.kept = recipe.catalysts().stream().map(c -> EmiIngredient.of(c)).toList();
             inputs.addAll(in);
+            materials = in.size();
+            // lightning is an input too, so EMI's [+] writes it into the pattern
+            for (var cost : recipe.networkCosts())
+                if (FactoryRecipeLook.inSlot(cost))
+                    inputs.add(new KeyEmiStack(cost.what(), cost.amount()));
             recipe.results().forEach(s -> outputs.add(EmiStack.of(s, s.getCount())));
             recipe.fluidResults().forEach(f -> outputs.add(EmiStack.of(f.getFluid(), f.getAmount())));
             catalysts.addAll(kept);
@@ -180,10 +191,13 @@ public class GravityTechEmi implements EmiPlugin {
         @Override
         public void addWidgets(WidgetHolder widgets) {
             widgets.addDrawable(0, 0, FactoryRecipeLook.WIDTH, FactoryRecipeLook.HEIGHT,
-                    (g, mouseX, mouseY, delta) -> FactoryRecipeLook.draw(g, recipe));
+                    (g, mouseX, mouseY, delta) -> FactoryRecipeLook.draw(g, recipe, FactoryRecipeLook::inSlot, false));
+            if (!recipe.networkCosts().isEmpty())
+                widgets.addTooltipText(FactoryRecipeLook.networkTooltip(recipe), FactoryRecipeLook.INPUT_X,
+                        FactoryRecipeLook.LINE_Y - 1, FactoryRecipeLook.WIDTH - 2 * FactoryRecipeLook.INPUT_X, 11);
             // items, then fluids, then what is kept, in the input slots
             int at = 0;
-            for (EmiIngredient in : inputs) {
+            for (EmiIngredient in : inputs.subList(0, materials)) {
                 if (at >= FactoryRecipeLook.SLOTS)
                     break;
                 widgets.add(new CountedEmiSlot(in, x(FactoryRecipeLook.INPUT_X, at), y(at))).drawBack(false);
@@ -196,6 +210,13 @@ public class GravityTechEmi implements EmiPlugin {
                 widgets.add(new CountedEmiSlot(keep, left - 1, top - 1)).drawBack(false)
                         .appendTooltip(Component.translatable("gui.ae2_gvt.factory.jei.kept"));
                 widgets.addDrawable(left, top, 16, 16, (g, mouseX, mouseY, delta) -> FactoryRecipeLook.drawKept(g, 0, 0));
+                at++;
+            }
+            for (var cost : recipe.networkCosts()) {
+                if (!FactoryRecipeLook.inSlot(cost) || at >= FactoryRecipeLook.SLOTS)
+                    continue;
+                widgets.add(new CountedEmiSlot(new KeyEmiStack(cost.what(), cost.amount()), x(FactoryRecipeLook.INPUT_X, at), y(at)))
+                        .drawBack(false);
                 at++;
             }
             for (int i = 0; i < outputs.size() && i < FactoryRecipeLook.SLOTS; i++)
@@ -247,11 +268,14 @@ public class GravityTechEmi implements EmiPlugin {
         if (stack.isEmpty()) {
             return null;
         }
+        if (stack instanceof KeyEmiStack key) {
+            return new GenericStack(key.key(), key.getAmount());
+        }
         if (stack.getKey() instanceof net.minecraft.world.level.material.Fluid fluid) {
             return new GenericStack(appeng.api.stacks.AEFluidKey.of(new net.minecraftforge.fluids.FluidStack(fluid, 1, stack.getNbt())),
                     stack.getAmount());
         }
-        return GenericStack.fromItemStack(stack.getItemStack());
+        return com.lumina.ae2_gvt.client.ViewerKeys.real(GenericStack.fromItemStack(stack.getItemStack()));
     }
 
     /** What happens in the world ({@link WorldInteraction}), pictured as in JEI (WorldScene). */
@@ -349,6 +373,8 @@ public class GravityTechEmi implements EmiPlugin {
         private static @Nullable GenericStack toStack(EmiStack stack, long amount) {
             if (stack.isEmpty())
                 return null;
+            if (stack instanceof KeyEmiStack key)
+                return new GenericStack(key.key(), Math.max(1, amount));
             ItemStack item = stack.getItemStack();
             if (!item.isEmpty()) {
                 ItemStack copy = item.copy();

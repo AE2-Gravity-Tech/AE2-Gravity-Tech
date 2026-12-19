@@ -49,19 +49,35 @@ public record FactoryBorrowRecipe(ResourceLocation id, ResourceLocation from, Li
      * @param keep         materials that must be there but are not used up (an inscriber press)
      * @param needs        items that must be in the inputs too, not used up; tells apart machines that take
      *                     the same material
+     * @param network      what is used up besides gravitons (lightning): taken from what the machine holds
      * @param alternatives each field of {@code items} / {@code keep} is one ingredient (a list in it is a
      *                     choice), not a list of materials
      */
     public record Rest(Map<String, String> when, List<String> has, List<String> unless, List<String> keep,
-                       List<ResourceLocation> needs, boolean alternatives) {
+                       List<ResourceLocation> needs, boolean alternatives, List<NetworkCost> network) {
         private static final MapCodec<Rest> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("when", Map.of()).forGetter(Rest::when),
                 Codec.STRING.listOf().optionalFieldOf("has", List.of()).forGetter(Rest::has),
                 Codec.STRING.listOf().optionalFieldOf("unless", List.of()).forGetter(Rest::unless),
                 Codec.STRING.listOf().optionalFieldOf("keep", List.of()).forGetter(Rest::keep),
                 ResourceLocation.CODEC.listOf().optionalFieldOf("needs", List.of()).forGetter(Rest::needs),
-                Codec.BOOL.optionalFieldOf("alternatives", false).forGetter(Rest::alternatives)
+                Codec.BOOL.optionalFieldOf("alternatives", false).forGetter(Rest::alternatives),
+                NetworkCost.CODEC.listOf().optionalFieldOf("network", List.of()).forGetter(Rest::network)
         ).apply(i, Rest::new));
+    }
+
+    /**
+     * An AE2 key ({@code key}: its JSON, where {@code "{path}"} is that field of the recipe, and
+     * {@code "{path:value}"} falls back to the value) and how much of it: the {@code amountField}, or
+     * {@code amount} when the recipe has none. A recipe without a field of the key that has no fallback costs
+     * none of it.
+     */
+    public record NetworkCost(Map<String, String> key, long amount, Optional<String> amountField) {
+        static final Codec<NetworkCost> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.unboundedMap(Codec.STRING, Codec.STRING).fieldOf("key").forGetter(NetworkCost::key),
+                Codec.LONG.optionalFieldOf("amount", 1L).forGetter(NetworkCost::amount),
+                Codec.STRING.optionalFieldOf("amount_field").forGetter(NetworkCost::amountField)
+        ).apply(i, NetworkCost::new));
     }
 
     @Override

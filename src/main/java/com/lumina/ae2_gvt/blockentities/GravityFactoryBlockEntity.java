@@ -276,7 +276,8 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
             if (holder != null) {
                 GravityProcessingRecipe r = holder.value();
                 var materials = new GravityProcessingRecipe(r.id(), r.ingredients(), r.results(), r.time(), r.energy(),
-                        r.gravitons(), r.antigravitons(), r.fluidIngredients(), r.fluidResults(), List.of());
+                        r.gravitons(), r.antigravitons(), r.fluidIngredients(), r.fluidResults(), List.of(),
+                        r.networkCosts());
                 if (materials.take(input(), 1) != null)
                     continue;
             }
@@ -420,7 +421,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         long total = r.energy() * runs;
         long perStep = total / time + (last ? total % time : 0);
         // gravitons are taken on finishing, but a run only starts when they are there
-        if (energy.stored < perStep || last && (!resultsFit(r, runs) || !gravitons(r, runs, Actionable.SIMULATE)))
+        if (energy.stored < perStep || last && (!resultsFit(r, runs) || !payNetwork(r, runs, Actionable.SIMULATE)))
             return false;
         if (!last) {
             energy.use(perStep);
@@ -437,7 +438,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
             return false;
         }
         // paid first: nothing is used or made unless the network really hands over what the run costs; else it waits at its end
-        if (!gravitons(r, runs, Actionable.MODULATE)) {
+        if (!payNetwork(r, runs, Actionable.MODULATE)) {
             if (payment.pending())
                 setChanged();
             return false;
@@ -492,7 +493,37 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     }
 
     private boolean canRun(GravityProcessingRecipe r, long n) {
-        return r.take(input(), n) != null && resultsFit(r, n) && gravitons(r, n, Actionable.SIMULATE);
+        return r.take(input(), n) != null && resultsFit(r, n) && payNetwork(r, n, Actionable.SIMULATE);
+    }
+
+    /**
+     * Takes (or, simulated, checks for) what that many runs cost besides the materials. Gravitons and anti-gravitons come
+     * from the ME network (they are made there and are nowhere else); the recipe's other costs (lightning) are only what
+     * the machine holds itself, in its inputs: nothing of them is pulled from the network.
+     */
+    private boolean payNetwork(GravityProcessingRecipe r, long runs, Actionable mode) {
+        for (GenericStack cost : r.networkCosts())
+            if (!RecipeAmounts.fits(cost.amount(), runs) || held(cost.what()) < cost.amount() * runs)
+                return false;
+        if (!gravitons(r, runs, mode))
+            return false;
+        if (mode == Actionable.MODULATE)
+            for (GenericStack cost : r.networkCosts()) {
+                long left = cost.amount() * runs;
+                for (int i = 0; i < inputs.size() && left > 0; i++)
+                    if (cost.what().equals(inputs.getKey(i)))
+                        left -= inputs.extract(i, cost.what(), left, Actionable.MODULATE);
+            }
+        return true;
+    }
+
+    /** How much of a key the machine's inputs hold. */
+    private long held(AEKey key) {
+        long n = 0;
+        for (int i = 0; i < inputs.size(); i++)
+            if (key.equals(inputs.getKey(i)))
+                n += inputs.getAmount(i);
+        return n;
     }
 
     private static GravitonKey graviton(long index) {

@@ -132,6 +132,12 @@ configurations {
 
 repositories {
     mavenCentral()  // JUnit
+    // released jars of addons that are not on Modrinth, put there by hand (never committed); see localRuntimeMods below
+    maven {
+        url = file('run/localmods')
+        metadataSources { artifact() }
+        content { includeGroup 'local.dev' }
+    }
 }
 
 tasks.named('test', Test) {
@@ -172,6 +178,10 @@ dependencies {
         from('lumina-multiblock/build/mixin') { include 'lumina_multiblock.refmap.json' }
         into layout.buildDirectory.dir('devMixin')
     }.map { it.destinationDir })
+
+    // every run/localmods/local/dev/<name>/1/<name>-1.jar runs in the dev client. Declared here (not dropped into run/mods)
+    // so that it is remapped from the obfuscated names like the Modrinth ones; nested jars have to be taken out and put beside it
+    file('run/localmods/local/dev').list()?.sort()?.each { modRuntimeOnly "local.dev:$it:1" }
 
     // MixinExtras: the lib mods' mixins use it; carried in the jar, and loaded in the dev runs
     compileOnly 'io.github.llamalad7:mixinextras-common:0.5.5'
@@ -238,6 +248,9 @@ dependencies {
     modRuntimeOnly "maven.modrinth:curios:${curios_version}"
     modRuntimeOnly "maven.modrinth:architectury-api:${architectury_version}"
     modRuntimeOnly "maven.modrinth:cloth-config:${cloth_config_version}"
+    // AE2 Lightning Tech (+ its library Thunderbolt Core): the factory borrows its lightning recipes
+    modRuntimeOnly "maven.modrinth:ae2-lightning-tech:${ae2lt_version}"
+    modRuntimeOnly "maven.modrinth:thunderbolt-core:${thunderbolt_core_version}"
 
     // dev client only: building helpers (megastructures get big)
     // 1.20.1 dev run: needs more libraries (mezz_config / curios / architectury / cloth_config); left out for now

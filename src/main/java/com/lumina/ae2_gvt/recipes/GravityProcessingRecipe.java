@@ -28,7 +28,8 @@ import net.minecraftforge.fluids.FluidStack;
  * slots (shapeless), items out (both may also be fluids, in {@code fluid_ingredients} /
  * {@code fluid_results}); {@code time} ticks and {@code energy} FE in all, and on finishing
  * {@code gravitons} / {@code antigravitons} taken from the ME network the factory is cabled to.
- * {@code catalysts} must be in the input slots but are not used up (one is enough for any number of runs).
+ * {@code catalysts} must be in the input slots but are not used up (one is enough for any number of runs);
+ * {@code network_costs} are other things (AE2's generic stacks: lightning) the run uses up from the inputs.
  * <pre>
  * {"type": "ae2_gvt:gravity_processing",
  *  "ingredients": [{"item": "ae2_gvt:gravity_alloy_dust", "count": 1}],
@@ -39,8 +40,17 @@ import net.minecraftforge.fluids.FluidStack;
 public record GravityProcessingRecipe(ResourceLocation id, List<SizedIngredient> ingredients, List<ItemStack> results, int time, int energy,
                                       long gravitons, long antigravitons,
                                       List<SizedFluid> fluidIngredients, List<FluidStack> fluidResults,
-                                      List<Ingredient> catalysts)
+                                      List<Ingredient> catalysts, List<GenericStack> networkCosts)
         implements Recipe<Container> {
+
+    public GravityProcessingRecipe {
+        // Match, simulate and charge the same total, even for repeated cost entries.
+        if (!networkCosts.isEmpty()) {
+            var totals = RecipeAmounts.totals(networkCosts, GenericStack::what, GenericStack::amount);
+            networkCosts = totals.entrySet().stream()
+                    .map(e -> new GenericStack(e.getKey(), e.getValue())).toList();
+        }
+    }
 
     /** The factory's input slots (as a container the recipe is asked about). */
     public static final class Input extends SimpleContainer {
@@ -184,11 +194,13 @@ public record GravityProcessingRecipe(ResourceLocation id, List<SizedIngredient>
                     RecipeCodecs.FLUID_RESULT.listOf().optionalFieldOf("fluid_results", List.of())
                             .forGetter(GravityProcessingRecipe::fluidResults),
                     RecipeCodecs.INGREDIENT.listOf().optionalFieldOf("catalysts", List.of())
-                            .forGetter(GravityProcessingRecipe::catalysts)
+                            .forGetter(GravityProcessingRecipe::catalysts),
+                    RecipeCodecs.GENERIC_STACK.listOf().optionalFieldOf("network_costs", List.of())
+                            .forGetter(GravityProcessingRecipe::networkCosts)
             ).apply(i, (ingredients, results, time, energy, gravitons, antigravitons, fluidIngredients, fluidResults,
-                        catalysts) ->
+                        catalysts, networkCosts) ->
                     new GravityProcessingRecipe(id, ingredients, results, time, energy, gravitons, antigravitons,
-                            fluidIngredients, fluidResults, catalysts)));
+                            fluidIngredients, fluidResults, catalysts, networkCosts)));
         }
     }
 }

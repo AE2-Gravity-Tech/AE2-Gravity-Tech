@@ -23,6 +23,10 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # the restored cache held a Minecraft mapping artifact whose parameter names clash (javac: "variable o is already
+          # defined in constructor <anonymous ...>"); a fresh clone with a cold cache builds the same code fine
+          cache-disabled: true
 
       # This is needed to be able to run ./gradlew below
       # You can run `git update-index --chmod +x gradlew` then remove this step.

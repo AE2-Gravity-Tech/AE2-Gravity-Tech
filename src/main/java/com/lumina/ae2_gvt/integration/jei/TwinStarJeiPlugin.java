@@ -294,7 +294,12 @@ public class TwinStarJeiPlugin implements IModPlugin {
                 return form != null ? new GenericStack(form, item.get().getCount()) : GenericStack.fromItemStack(item.get());
             }
             Optional<GenericStack> fluid = ingredient.getIngredient(ForgeTypes.FLUID_STACK).map(GenericStack::fromFluidStack);
-            return fluid.isPresent() ? fluid.get() : Converters.convert(ingredient);
+            if (fluid.isPresent())
+                return fluid.get();
+            // a key with a JEI type of its own (lightning): the amount is put right when the pattern is encoded
+            if (ingredient.getIngredient() instanceof appeng.api.stacks.AEKey key)
+                return new GenericStack(key, 1);
+            return Converters.convert(ingredient);
         }
 
         /** The category this recipe is shown in. */

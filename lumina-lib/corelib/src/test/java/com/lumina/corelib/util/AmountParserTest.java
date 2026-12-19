@@ -6,7 +6,9 @@ import java.math.BigDecimal;
 import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AmountParserTest {
     @Test
@@ -57,13 +59,24 @@ class AmountParserTest {
 
     @Test
     void hugeExponents() {
-        assertEquals(java.math.BigInteger.TEN.pow(10000), AmountParser.parse("1e10000").toBigIntegerExact());
-        assertEquals(java.math.BigInteger.TEN.pow(10000), AmountParser.parse("10e9999").toBigIntegerExact());
-        assertEquals(java.math.BigInteger.TEN.pow(10000), AmountParser.parse("1e9997K").toBigIntegerExact());
-        assertNull(AmountParser.parse("1.1e10000"));       // beyond MAX
-        assertNull(AmountParser.parse("1e10001"));
-        assertNull(AmountParser.parse("1e10000K"));
-        assertNull(AmountParser.parse("1e999999"));
+        assertEquals(1_000_001, AmountParser.parse("1e1000000").precision() - AmountParser.parse("1e1000000").scale());
+        assertEquals(java.math.BigInteger.TEN.pow(12345), AmountParser.parse("10e12344").toBigIntegerExact());
+        assertNull(AmountParser.parse("1e10000001"));       // past the guard of the typing field
+        assertNull(AmountParser.parse("1e999999999"));
+        assertTrue(AmountParser.isHuge(AmountParser.parse("1e20000")));
+        assertFalse(AmountParser.isHuge(AmountParser.parse("1e9000")));
+    }
+
+    @Test
+    @org.junit.jupiter.api.Timeout(2)
+    void hugeNumbersStayCheapToHandle() {
+        java.math.BigDecimal v = AmountParser.parse("1e1000000");
+        assertEquals(1_000_001, v.precision() - v.scale());
+        // what the order screen does on every tick
+        java.math.BigDecimal base = v.multiply(java.math.BigDecimal.valueOf(1000)).stripTrailingZeros();
+        assertTrue(base.scale() <= 0);
+        assertFalse(AmountParser.beyondLimit(base));
+        assertTrue(AmountParser.isHuge(base));
     }
 
     @Test
@@ -115,8 +128,7 @@ class AmountParserTest {
         assertNull(AmountParser.parse("(1+2"));
         assertNull(AmountParser.parse("1+"));
         assertNull(AmountParser.parse("*3"));
-        assertNull(AmountParser.parse("10^10000*10"));      // beyond MAX
-        assertNull(AmountParser.parse("2^100000"));
-        assertNull(AmountParser.parse("1e10000*10"));
+        assertNull(AmountParser.parse("2^50000000"));
+        assertNull(AmountParser.parse("1e10000000*10"));
     }
 }

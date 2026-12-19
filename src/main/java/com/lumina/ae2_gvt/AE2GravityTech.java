@@ -135,6 +135,8 @@ public class AE2GravityTech {
                 }
             }));
         // AE2 upgrade cards our machines take (registered once the items exist)
+        modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent e) -> e.enqueueWork(
+                com.lumina.ae2_gvt.storage.GenericInventoryStrategy::registerMissing));
         modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.BlackHoleCell::registerHandler));
         modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(

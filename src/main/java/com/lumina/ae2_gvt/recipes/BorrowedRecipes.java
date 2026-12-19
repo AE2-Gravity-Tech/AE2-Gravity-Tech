@@ -18,6 +18,9 @@ import appeng.recipes.handlers.ChargerRecipe;
 import appeng.recipes.handlers.InscriberProcessType;
 import appeng.recipes.handlers.InscriberRecipe;
 
+import appeng.api.stacks.GenericStack;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -121,8 +124,60 @@ public final class BorrowedRecipes {
             return json;
         }
         RecipeSerializer<?> serializer = recipe.getSerializer();
+        ResourceLocation type = BuiltInRegistries.RECIPE_SERIALIZER.getKey(serializer);
+        if (type != null && type.getNamespace().equals("ae2lt"))
+            return lightning(recipe, type.getPath());
         JsonObject json = new JsonObject();
         serializer.getClass().getMethod("toJson", JsonObject.class, Recipe.class).invoke(serializer, json, recipe);
+        return json;
+    }
+
+    /**
+     * AE2 Lightning Tech's serializers can't write either: its three machines' recipes are read through their own accessors,
+     * by name, so it is not needed to compile, and written the way their data files say them.
+     */
+    private static JsonObject lightning(Recipe<?> recipe, String type) throws ReflectiveOperationException {
+        boolean overload = type.equals("overload_processing");
+        JsonObject json = new JsonObject();
+        JsonArray inputs = new JsonArray();
+        for (Object input : (List<?>) call(recipe, overload ? "itemInputs" : "inputs")) {
+            JsonObject entry = new JsonObject();
+            entry.add("ingredient", ((Ingredient) call(input, "ingredient")).toJson());
+            entry.addProperty("count", (Integer) call(input, "count"));
+            inputs.add(entry);
+        }
+        json.add("inputs", inputs);
+        if (overload) {
+            JsonArray results = new JsonArray();
+            for (Object result : (List<?>) call(recipe, "itemResults"))
+                results.add(written((ItemStack) result));
+            json.add("results", results);
+            FluidStack in = (FluidStack) call(recipe, "fluidInput");
+            if (!in.isEmpty())
+                json.add("inputFluid", written(in));
+            FluidStack out = (FluidStack) call(recipe, "fluidResult");
+            if (!out.isEmpty())
+                json.add("resultFluid", written(out));
+        } else {
+            json.add("result", written((ItemStack) call(recipe, "getResultStack")));
+        }
+        json.addProperty("totalEnergy", (Long) call(recipe, "totalEnergy"));
+        json.addProperty("lightningCost", (Integer) call(recipe, "lightningCost"));
+        json.addProperty("lightningTier", ((StringRepresentable) call(recipe, "lightningTier")).getSerializedName());
+        return json;
+    }
+
+    private static Object call(Object on, String method) throws ReflectiveOperationException {
+        return on.getClass().getMethod(method).invoke(on);
+    }
+
+    private static JsonObject written(FluidStack stack) {
+        // a fluid with data would be another fluid without it
+        if (stack.hasTag())
+            throw new IllegalArgumentException("fluid with data: " + stack.getFluid());
+        JsonObject json = new JsonObject();
+        json.addProperty("fluid", String.valueOf(BuiltInRegistries.FLUID.getKey(stack.getFluid())));
+        json.addProperty("amount", stack.getAmount());
         return json;
     }
 
@@ -144,6 +199,8 @@ public final class BorrowedRecipes {
         JsonObject json = new JsonObject();
         json.addProperty("item", String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
         json.addProperty("count", stack.getCount());
+        if (stack.getTag() != null)
+            json.addProperty("nbt", stack.getTag().toString());
         return json;
     }
 
@@ -221,7 +278,35 @@ public final class BorrowedRecipes {
         long perGraviton = kind.fePerGraviton();
         long gravitons = kind.gravitons().orElse(perGraviton <= 0 ? 0 : (energy + perGraviton - 1) / perGraviton);
         return new GravityProcessingRecipe(id, items, results, kind.time(), energy, gravitons, kind.antigravitons(),
-                fluids, fluidResults, catalysts);
+                fluids, fluidResults, catalysts, network(rest, json));
+    }
+
+    private static List<GenericStack> network(FactoryBorrowRecipe.Rest rest, JsonObject json) {
+        List<GenericStack> costs = new ArrayList<>();
+        next:
+        for (FactoryBorrowRecipe.NetworkCost cost : rest.network()) {
+            JsonObject stack = new JsonObject();
+            for (var part : cost.key().entrySet()) {
+                String value = part.getValue();
+                if (value.startsWith("{") && value.endsWith("}")) {
+                    String[] field = value.substring(1, value.length() - 1).split(":", 2);
+                    List<JsonElement> found = find(json, field[0]);
+                    if (found.isEmpty() && field.length < 2)
+                        continue next;
+                    value = found.isEmpty() ? field[1] : found.get(0).getAsString();
+                }
+                stack.addProperty(part.getKey(), value);
+            }
+            long amount = cost.amount();
+            if (cost.amountField().isPresent() && !find(json, cost.amountField().get()).isEmpty())
+                amount = find(json, cost.amountField().get()).get(0).getAsLong();
+            if (amount <= 0)
+                continue;
+            stack.addProperty("#", amount);
+            costs.add(RecipeCodecs.GENERIC_STACK.parse(JsonOps.INSTANCE, stack)
+                    .getOrThrow(false, message -> LOGGER.warn("Gravity factory: {}", message)));
+        }
+        return costs;
     }
 
     /** The entries under those fields (each one entry or a list of them); empty ones are no entry. */

@@ -10,10 +10,6 @@
   "items": [
     "ingredients.middle"
   ],
-  "keep": [
-    "ingredients.top",
-    "ingredients.bottom"
-  ],
   "alternatives": true,
   "outputs": [
     "result"
