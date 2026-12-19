@@ -48,6 +48,7 @@ public class FusionControllerMenu extends OversizedSlotMenu implements IProgress
         registerClientAction(SET_CAP, Long.class, this::setEnergyCap);
         registerClientAction(RETURN_INPUTS, this::returnInputs);
         registerClientAction(SET_MARK, MarkAmount.class, m -> setMarkAmount(m.slot, m.amount));
+        setupUpgrades(controller.getUpgrades());
         energyCap = controller.energyCap();
         var marks = controller.getMarks().createMenuWrapper();
         for (int i = 0; i < marks.size(); i++) {
@@ -61,7 +62,6 @@ public class FusionControllerMenu extends OversizedSlotMenu implements IProgress
         for (int i = 0; i < outputs.size(); i++) {
             addOversizedSlot(new OutputSlot(outputs, i, null), OUTPUT_ROWS[i / 5], controller.getOutputs(), i);
         }
-        setupUpgrades(controller.getUpgrades());
         toolbox = new appeng.menu.ToolboxMenu(this);
         createPlayerInventorySlots(playerInventory);
     }
