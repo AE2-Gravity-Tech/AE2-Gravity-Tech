@@ -6,8 +6,8 @@ import com.lumina.twinstar.api.IBigStorage;
 import java.math.BigInteger;
 
 /**
- * What the adapters share: they only read and take out. Putting in stays AE2's way, with its priorities and
- * partitions.
+ * What the adapters share: they read and take out. Putting in stays AE2's way, with its priorities and
+ * partitions, unless an adapter has a big insert of its own to offer.
  */
 abstract class ExactStorage implements IBigStorage {
     @Override

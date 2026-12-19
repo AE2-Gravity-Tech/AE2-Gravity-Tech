@@ -57,7 +57,7 @@ class BigIntCodecTest {
     @Test
     void roundTrip() {
         for (BigInteger v : new BigInteger[]{BigInteger.ZERO, BigInteger.ONE, BigInteger.valueOf(-1),
-                BigInteger.TWO.pow(70), BigInteger.TWO.pow(70).negate(), AmountParser.MAX_EXTERNAL}) {
+                BigInteger.TWO.pow(70), BigInteger.TWO.pow(70).negate()}) {
             Fake buf = new Fake();
             BigIntCodec.write(buf, v);
             assertEquals(v, BigIntCodec.read(buf));
@@ -89,16 +89,20 @@ class BigIntCodecTest {
     }
 
     @Test
-    void bigIntegersFitTheWireLimit() {
-        assertTrue(AmountParser.MAX_EXTERNAL.toByteArray().length <= BigIntCodec.MAX_BYTES);
+    void anAmountPastTheLimitGoesShortened() {
+        BigInteger v = BigInteger.TEN.pow(500000).add(BigInteger.valueOf(12345));
+        Fake buf = new Fake();
+        BigIntCodec.write(buf, v);
+        assertTrue(buf.out.size() < 100);
+        BigInteger back = BigIntCodec.read(buf);
+        // about 150 digits right: the difference is far below one part in 10^100
+        assertTrue(back.subtract(v).abs().multiply(BigInteger.TEN.pow(100)).compareTo(v) < 0);
     }
 
     @Test
     void refusesWhatIsTooBig() {
-        assertThrows(IllegalArgumentException.class,
-                () -> BigIntCodec.write(new Fake(), BigInteger.TWO.pow(8 * BigIntCodec.SCREEN_MAX_BYTES)));
         Fake buf = new Fake();
-        buf.writeVarInt(32768);
+        buf.writeVarInt(BigIntCodec.SCREEN_MAX_BYTES + 1);
         assertThrows(IllegalArgumentException.class, () -> BigIntCodec.read(buf));
     }
 }

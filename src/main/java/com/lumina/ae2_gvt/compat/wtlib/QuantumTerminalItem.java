@@ -26,7 +26,10 @@ public class QuantumTerminalItem extends ItemWT {
                     player.displayClientMessage(Component.translatable("ae2_gvt.wireless_terminal.no_power"), true);
                     return false;
                 }
-                if (getMenuHost(player, locator, null) instanceof QuantumTerminalMenuHost host) {
+                // Asked of the item in the slot: opened from the universal terminal it is that one, not this, and AE2 refuses
+                // a host built for an item other than the one in the slot.
+                if (stack.getItem() instanceof ItemWT held
+                        && held.getMenuHost(player, locator, null) instanceof QuantumTerminalMenuHost host) {
                     host.refreshLink();
                     if (!host.getLinkStatus().connected()) {
                         player.displayClientMessage(host.getLinkStatus().statusDescription(), true);

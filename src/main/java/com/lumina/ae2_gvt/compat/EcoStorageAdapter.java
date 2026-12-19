@@ -40,6 +40,27 @@ public final class EcoStorageAdapter implements StorageAdapter {
         }
     };
 
+    /** A little under what Neo ECO can send to a terminal for one amount (4096 bytes, 2^32767). */
+    private static final BigInteger ECO_LIMIT = BigInteger.ONE.shiftLeft(32700);
+
+    /** Neo ECO's {@code ECOBigIntegerStorage.insertBigInteger}, on the storages that implement it. */
+    private static final ClassValue<Optional<Method>> BIG_INSERT = new ClassValue<>() {
+        @Override
+        protected Optional<Method> computeValue(Class<?> type) {
+            try {
+                Class<?> api = Class.forName("cn.dancingsnow.neoecoae.api.storage.ECOBigIntegerStorage", false,
+                        type.getClassLoader());
+                if (!api.isAssignableFrom(type))
+                    return Optional.empty();
+                Method m = api.getMethod("insertBigInteger", AEKey.class, BigInteger.class, Actionable.class, IActionSource.class);
+                m.trySetAccessible();
+                return Optional.of(m);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                return Optional.empty();
+            }
+        }
+    };
+
     @Override
     public @Nullable IBigStorage adapt(Object storage) {
         return storage instanceof MountedView view ? new Mounted(view) : null;
@@ -128,6 +149,31 @@ public final class EcoStorageAdapter implements StorageAdapter {
             }
             listedAt -= LISTING_NANOS + 1;     // what was taken changes the listing
             return done;
+        }
+
+        /**
+         * Puts an amount past a long in through the storage's own big insert (Neo ECO's bulk and endless cells have one), which
+         * keeps it exact. Any other mounted storage, and one that is not a cell, answers 0: the engine then puts it in AE2's way,
+         * one long at a time, with AE2's priorities and partitions.
+         */
+        @Override
+        public BigInteger insertBig(AEKey key, BigInteger amount, boolean simulate) {
+            MEStorage mounted = owner.twinstarCompat$mounted();
+            Method insert = mounted == null ? null : BIG_INSERT.get(mounted.getClass()).orElse(null);
+            if (insert == null || amount.signum() <= 0)
+                return BigInteger.ZERO;
+            // Neo ECO sends the exact amounts to the terminal in at most 4096 bytes each; a storage that holds more crashes the
+            // server whenever a terminal of that network is open. So never fill one past that, whatever the amount asked.
+            amount = amount.min(ECO_LIMIT.subtract(getAmount(key)));
+            if (amount.signum() <= 0)
+                return BigInteger.ZERO;
+            try {
+                BigInteger done = (BigInteger) insert.invoke(mounted, key, amount,
+                        simulate ? Actionable.SIMULATE : Actionable.MODULATE, IActionSource.empty());
+                return done.signum() < 0 ? BigInteger.ZERO : done.min(amount);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return BigInteger.ZERO;
+            }
         }
 
         @Override

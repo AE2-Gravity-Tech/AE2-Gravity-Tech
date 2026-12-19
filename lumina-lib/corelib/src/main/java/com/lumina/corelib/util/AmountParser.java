@@ -28,19 +28,15 @@ import java.util.regex.Pattern;
  */
 public final class AmountParser {
     /**
-     * Largest order: 10^MAX_EXPONENT (1e10000 is fine, 1.1e10000 is not). Planning time grows with
-     * the size of the numbers, and above this it gets slow; it also keeps a typo like 1e999999999
-     * from allocating gigabytes.
+     * Largest exponent the parser takes: 10^MAX_EXPONENT. A guard for the typing field (a typo like 1e999999999 must not
+     * freeze the screen or the server), not a game limit: an order this large is the player's own risk, and the order
+     * screen only warns from {@link #WARN_DIGITS} digits.
      */
-    public static final int MAX_EXPONENT = 10_000;
-    public static final BigInteger MAX = BigInteger.TEN.pow(MAX_EXPONENT);
-    /**
-     * Largest amount on the wire, in AE2 units: the field's display unit can be larger (1 bucket =
-     * 1000 mB), so an order of 1e10000 buckets is 1e10003 here.
-     */
-    public static final BigInteger MAX_EXTERNAL = MAX.multiply(BigInteger.valueOf(1000));
+    public static final int MAX_EXPONENT = 10_000_000;
+    /** The order screen warns that planning may be slow and heavy from this many digits. */
+    public static final int WARN_DIGITS = 10_000;
     private static final Pattern FORM = Pattern.compile(
-            "([0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE]([+-]?[0-9]{1,6}))?([kKmMgGtTpPeEzZyYrRqQ])?");
+            "([0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE]([+-]?[0-9]{1,8}))?([kKmMgGtTpPeEzZyYrRqQ])?");
     /** The units AE2 shows (3E = 3 × 10¹⁸), extended to Z Y R Q (10²¹ … 10³⁰) like our display. */
     private static final String SUFFIXES = "kmgtpezyrq";
 
@@ -78,6 +74,45 @@ public final class AmountParser {
         return base.scale() <= 0 && base.compareTo(BigDecimal.valueOf(Long.MAX_VALUE)) <= 0 ? value : null;
     }
 
+    /**
+     * The amount typed in display units as base units (a number or an expression), worked out where the number is used.
+     * Null when it is not a number, is negative, is not a whole number of base units (unless {@code rounding} rounds it)
+     * or is past the largest order.
+     */
+    public static @Nullable BigInteger parseBaseUnits(String text, long perUnit, java.math.RoundingMode rounding) {
+        BigDecimal value = parse(text);
+        if (value == null || value.signum() < 0 || perUnit <= 0)
+            return null;
+        try {
+            BigDecimal scaled = value.multiply(BigDecimal.valueOf(perUnit)).stripTrailingZeros();
+            if (beyondLimit(scaled))
+                return null;
+            if (scaled.scale() > 0)
+                scaled = scaled.setScale(0, rounding);
+            // 1e10000000 as an integer takes about two seconds to build: only the zeros are built, and kept for the next time
+            return scaled.scale() >= 0 ? scaled.toBigIntegerExact()
+                    : scaled.unscaledValue().multiply(powerOfTen(-scaled.scale()));
+        } catch (ArithmeticException e) {
+            return null;
+        }
+    }
+
+    private static final java.util.Map<Integer, BigInteger> TEN_POWERS = new java.util.LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<Integer, BigInteger> eldest) {
+            return size() > 3;
+        }
+    };
+
+    /** 10^n; the last few big ones are kept, since an order is often planned again with the same amount. */
+    public static BigInteger powerOfTen(int n) {
+        if (n < 5000)
+            return BigInteger.TEN.pow(n);
+        synchronized (TEN_POWERS) {
+            return TEN_POWERS.computeIfAbsent(n, k -> BigInteger.TEN.pow(k));
+        }
+    }
+
     /** Base units for bounded settings. Invalid or unfinished expressions have no value. */
     public static OptionalLong parseUnits(String text, long perUnit, long min, long max) {
         BigDecimal value = parseDisplay(text, perUnit);
@@ -102,11 +137,43 @@ public final class AmountParser {
     /** Tidies a result and refuses what is past the largest order. */
     private static @Nullable BigDecimal finish(BigDecimal v) {
         v = v.stripTrailingZeros();
-        if (v.abs().compareTo(new BigDecimal(MAX)) > 0)
+        if (size(v) > MAX_EXPONENT + 1)
             return null;
-        if (v.scale() < 0)
+        // a plain number keeps scale 0; a huge one keeps its negative scale: 1e100000 stays "1 with a scale", not a hundred
+        // thousand digits (stripping zeros from those one at a time is quadratic, and the order screen asks on every tick)
+        if (v.scale() < 0 && size(v) <= 1000)
             v = v.setScale(0);
         return v;
+    }
+
+    /**
+     * An amount as the amount field shows it: plain for a readable number, else as mantissa and exponent
+     * ({@code 1e10000}), which the field reads back exactly.
+     */
+    public static String displayText(BigDecimal v) {
+        v = v.stripTrailingZeros();
+        int exponent = -v.scale();
+        return exponent >= 6 && v.precision() <= 20 ? v.unscaledValue() + "e" + exponent : v.toPlainString();
+    }
+
+    /** Whether {@code v} has more digits than the parser takes (see {@link #MAX_EXPONENT}). */
+    public static boolean beyondLimit(BigInteger v) {
+        return v.bitLength() > (long) ((MAX_EXPONENT + 4) * 3.33);
+    }
+
+    /** Same, without building the integer. */
+    public static boolean beyondLimit(BigDecimal v) {
+        return size(v) > MAX_EXPONENT + 4;
+    }
+
+    /** Whether the order screen should warn about {@code v}. */
+    public static boolean isHuge(BigDecimal v) {
+        return size(v) > WARN_DIGITS;
+    }
+
+    /** The largest value the field steps up to, without building it. */
+    public static BigDecimal maxValue() {
+        return BigDecimal.ONE.scaleByPowerOfTen(MAX_EXPONENT);
     }
 
     /** Digits before the point, for refusing a result before it is built. */
