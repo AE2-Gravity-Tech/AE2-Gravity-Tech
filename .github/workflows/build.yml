@@ -15,14 +15,6 @@ jobs:
           # core / lumina-multiblock are private repos: needs a PAT with read access to them
           token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
 
-      # 1.20.1 is compiled for Java 17: Gradle finds this one as the toolchain (it is on JAVA_HOME_17_X64); the JDK 25 below
-      # runs Gradle itself. Without it the build used a newer compiler that refuses anonymous Minecraft subclasses.
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
       - name: Setup JDK 25
         uses: actions/setup-java@v4
         with:
