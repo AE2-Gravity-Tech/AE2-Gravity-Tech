@@ -18,6 +18,7 @@
     "VariantCounterMixin"
   ],
   "client": [
+    "EncodingHelperMixin",
     "NetworkStatusScreenMixin",
     "AEKeyAmountMixin",
     "NumberEntryWidgetMixin",

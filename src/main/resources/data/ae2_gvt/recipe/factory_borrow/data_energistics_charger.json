@@ -11,9 +11,6 @@
   "items": [
     "ingredient"
   ],
-  "needs": [
-    "data_energistics:data_charger"
-  ],
   "outputs": [
     "result"
   ],

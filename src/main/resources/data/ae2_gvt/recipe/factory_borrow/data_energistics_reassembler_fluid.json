@@ -37,8 +37,5 @@
   "time": 100,
   "has": [
     "outputs.fluids"
-  ],
-  "needs": [
-    "data_energistics:data_reassembler"
   ]
 }

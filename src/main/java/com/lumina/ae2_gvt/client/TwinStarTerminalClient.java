@@ -46,7 +46,10 @@ public final class TwinStarTerminalClient {
     static void registerScreens(RegisterMenuScreensEvent event) {
         InitScreens.register(event, TwinStarTerminal.MENU.get(), TwinStarPatternTermScreen::new,
                 "/screens/terminals/twin_star_pattern_terminal.json");
-        InitScreens.register(event, TwinStarTerminal.WIRELESS_MENU.get(), TwinStarPatternTermScreen::new, "/screens/terminals/twin_star_pattern_terminal.json");
+        if (net.neoforged.fml.ModList.get().isLoaded("ae2wtlib"))
+            com.lumina.ae2_gvt.compat.wtlib.QuantumTerminalScreen.register(event, TwinStarTerminal.WIRELESS_MENU.get(), "/screens/terminals/twin_star_pattern_terminal.json");
+        else
+            InitScreens.register(event, TwinStarTerminal.WIRELESS_MENU.get(), TwinStarPatternTermScreen::new, "/screens/terminals/twin_star_pattern_terminal.json");
         InitScreens.register(event, Menus.ARMOR_MODULE_MENU.get(), ArmorModuleScreen::new, "/screens/armor_modules.json");
     }
 

@@ -16,8 +16,5 @@
   "unless": [
     "ingredients.top",
     "ingredients.bottom"
-  ],
-  "needs": [
-    "ae2:inscriber"
   ]
 }

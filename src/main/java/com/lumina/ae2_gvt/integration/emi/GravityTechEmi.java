@@ -58,6 +58,7 @@ public class GravityTechEmi implements EmiPlugin {
         } catch (ClassNotFoundException e) {
             // AE2 Lightning Tech is not here: no lightning to show
         }
+        appeng.api.integrations.emi.EmiStackConverters.register(new KeyConverter(com.lumina.ae2_gvt.graviton.GravitonKey.class));
         // the dispatch marker is no real item: nobody looks it up
         registry.removeEmiStacks(EmiStack.of(com.lumina.ae2_gvt.items.Items.DISPATCH_MARKER.get()));
         registry.addCategory(FACTORY);
@@ -94,10 +95,8 @@ public class GravityTechEmi implements EmiPlugin {
             List<EmiIngredient> in = new java.util.ArrayList<>(ingredients(v.ingredients()));
             java.util.Map<Integer, Component> tips = new java.util.HashMap<>();
             for (GenericStack key : v.keys()) {
-                ItemStack shown = Gravitons.shown(key);
-                tips.put(in.size(), Component.translatable("gui.ae2_gvt.fusion.jei.key", key.what().getDisplayName(),
-                        java.text.NumberFormat.getInstance().format(key.amount())));
-                in.add(EmiStack.of(shown, shown.getCount()));
+                // the key itself, drawn as AE2 draws it (as lightning is): [+] then writes the graviton, not a stand-in item
+                in.add(new KeyEmiStack(key.what(), key.amount()));
             }
             registry.addRecipe(new Recipe(FUSION, r.id(), 3, in, v.results(), List.of(Component.translatable("gui.ae2_gvt.fusion.jei.info",
                     RecipeNumbers.compact(v.temperature()), String.format("%.1f", v.time() / 20.0), String.format("%.1f", v.power())))).withTips(tips));
@@ -270,7 +269,7 @@ public class GravityTechEmi implements EmiPlugin {
             return new GenericStack(appeng.api.stacks.AEFluidKey.of(new net.neoforged.neoforge.fluids.FluidStack(
                     fluid.builtInRegistryHolder(), 1, stack.getComponentChanges())), stack.getAmount());
         }
-        return GenericStack.fromItemStack(stack.getItemStack());
+        return com.lumina.ae2_gvt.client.ViewerKeys.real(GenericStack.fromItemStack(stack.getItemStack()));
     }
 
     /** What happens in the world ({@link WorldInteraction}), pictured as in JEI (WorldScene). */

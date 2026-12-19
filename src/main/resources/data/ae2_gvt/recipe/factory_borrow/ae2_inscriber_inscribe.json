@@ -8,10 +8,6 @@
   "items": [
     "ingredients.middle"
   ],
-  "keep": [
-    "ingredients.top",
-    "ingredients.bottom"
-  ],
   "outputs": [
     "result"
   ],
