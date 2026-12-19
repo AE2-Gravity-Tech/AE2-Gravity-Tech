@@ -1,5 +1,12 @@
 package com.lumina.ae2_gvt.client;
 
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
+import appeng.api.client.AEKeyRendering;
+import appeng.api.stacks.GenericStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.client.screen.GravityFactoryScreen;
 import com.lumina.ae2_gvt.recipes.GravityProcessingRecipe;
@@ -19,6 +26,8 @@ public final class FactoryRecipeLook {
     /** Item corners of the first input and output slot, as in the GUI. */
     public static final int INPUT_X = 8, OUTPUT_X = 129, SLOT_Y = 6, SLOT = 18, COLUMNS = 4, SLOTS = 12;
     private static final int WELL_X = 104, WELL_Y = 21, TEXT = 0xFF404040;
+    public static final int LINE_Y = 63;
+    private static final int ICON = 10;
     private static final ResourceLocation GUI = new ResourceLocation(AE2GravityTech.MODID, "textures/gui/gravity_processing_factory.png");
 
     private FactoryRecipeLook() {
@@ -26,6 +35,11 @@ public final class FactoryRecipeLook {
 
     /** Everything but the items, from the recipe's top left corner. */
     public static void draw(GuiGraphics g, GravityProcessingRecipe r) {
+        draw(g, r, cost -> false, false);
+    }
+
+    /** {@code inSlot}: the costs a viewer shows as ingredients in the slots after the materials (not in the text line). */
+    public static void draw(GuiGraphics g, GravityProcessingRecipe r, java.util.function.Predicate<GenericStack> inSlot, boolean drawCounts) {
         // the GUI panel: its top edge, the rows with the slots, a plain stretch for the text, its bottom edge
         g.blit(GUI, 0, 0, 0, 0, WIDTH, 3);
         g.blit(GUI, 0, 3, 0, 16, WIDTH, 59);
@@ -43,7 +57,69 @@ public final class FactoryRecipeLook {
         if (r.antigravitons() > 0)
             first.append("・").append(Component.translatable("item.ae2_gvt.antigraviton"))
                     .append(" " + RecipeNumbers.compact(r.antigravitons()));
-        RecipeNumbers.drawLine(g, first, INPUT_X, 63, WIDTH - 2 * INPUT_X, TEXT);
+        List<GenericStack> text = new ArrayList<>(r.networkCosts());
+        text.removeIf(inSlot);
+        drawCosts(g, first, text);
+        int at = Math.min(SLOTS, slotsTaken(r));
+        for (GenericStack cost : r.networkCosts())
+            if (inSlot.test(cost) && at < SLOTS) {
+                if (drawCounts)
+                    RecipeNumbers.drawCount(g, cost.amount(), INPUT_X + (at % COLUMNS) * SLOT, SLOT_Y + (at / COLUMNS) * SLOT);
+                at++;
+            }
+    }
+
+    /**
+     * The line under the slots: time, energy and gravitons, then what else the network pays (lightning) as its icon and amount; smaller if it would not fit.
+     */
+    private static void drawCosts(GuiGraphics g, Component text, List<GenericStack> network) {
+        Font font = Minecraft.getInstance().font;
+        int width = font.width(text);
+        for (GenericStack cost : network)
+            width += font.width("・") + ICON + font.width(" " + RecipeNumbers.compact(cost.amount()));
+        float scale = Math.min(1f, (float) (WIDTH - 2 * INPUT_X) / width);
+        g.pose().pushPose();
+        g.pose().translate(INPUT_X, LINE_Y + (font.lineHeight - font.lineHeight * scale) / 2, 0);
+        g.pose().scale(scale, scale, 1);
+        int x = g.drawString(font, text, 0, 0, TEXT, false);
+        for (GenericStack cost : network) {
+            x = g.drawString(font, "・", x, 0, TEXT, false);
+            g.pose().pushPose();
+            g.pose().translate(x, -1, 0);
+            g.pose().scale(ICON / 16f, ICON / 16f, 1);
+            AEKeyRendering.drawInGui(Minecraft.getInstance(), g, 0, 0, cost.what());
+            g.pose().popPose();
+            x = g.drawString(font, " " + RecipeNumbers.compact(cost.amount()), x + ICON, 0, TEXT, false);
+        }
+        g.pose().popPose();
+    }
+
+    /**
+     * A cost that both recipe viewers show as an ingredient in a slot, not in the text line: lightning, as the factory takes
+     * it from its slots and a pattern carries it. Any other key stays in the text line.
+     */
+    public static boolean inSlot(GenericStack cost) {
+        return cost.what().getClass().getName().equals("com.moakiee.ae2lt.me.key.LightningKey");
+    }
+
+    /** How many input slots the materials, fluids and kept items fill; the costs shown as slots come after them. */
+    public static int slotsTaken(GravityProcessingRecipe r) {
+        return r.ingredients().size() + r.fluidIngredients().size() + r.catalysts().size();
+    }
+
+    /** What to say over the cost line at x, y (from the recipe's corner); nothing elsewhere. */
+    public static List<Component> tooltip(GravityProcessingRecipe r, double x, double y) {
+        if (x < INPUT_X || x >= WIDTH - INPUT_X || y < LINE_Y - 1 || y >= LINE_Y + 10)
+            return List.of();
+        return networkTooltip(r);
+    }
+
+    public static List<Component> networkTooltip(GravityProcessingRecipe r) {
+        List<Component> lines = new ArrayList<>();
+        for (GenericStack cost : r.networkCosts())
+            lines.add(Component.translatable("gui.ae2_gvt.factory.jei.network", cost.what().getDisplayName(),
+                    NumberFormat.getInstance().format(cost.amount())));
+        return lines;
     }
 
     /** The corner mark of an item that is kept: a small dark wedge at the top left of its slot (x, y: the item's). */

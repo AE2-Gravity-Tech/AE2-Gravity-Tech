@@ -185,6 +185,7 @@ public class GravityFactoryJei implements IModPlugin {
         }
 
         @Override
+        @SuppressWarnings("unchecked")
         public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<GravityProcessingRecipe> holder, IFocusGroup focuses) {
             GravityProcessingRecipe r = holder.value();
             // items, then fluids, then what is kept, in the input slots
@@ -212,6 +213,16 @@ public class GravityFactoryJei implements IModPlugin {
                         .addRichTooltipCallback((view, tooltip) ->
                                 tooltip.add(Component.translatable("gui.ae2_gvt.factory.jei.kept")));
             }
+            // lightning is put in the slots, as the factory takes it from there: a pattern then carries it
+            for (var cost : r.networkCosts()) {
+                var type = FactoryRecipeLook.inSlot(cost) ? ForeignKeyTypes.of(cost.what()) : null;
+                if (type == null || at >= FactoryRecipeLook.SLOTS)
+                    continue;
+                slot(builder, RecipeIngredientRole.INPUT, FactoryRecipeLook.INPUT_X, at++)
+                        .addIngredient((mezz.jei.api.ingredients.IIngredientType<Object>) type, cost.what())
+                        .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("gui.ae2_gvt.factory.jei.network",
+                                cost.what().getDisplayName(), java.text.NumberFormat.getInstance().format(cost.amount()))));
+            }
             // paid from the network and shown as text: U on them still finds the recipe
             if (r.gravitons() > 0)
                 builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStack(new ItemStack(Gravitons.GRAVITON.get()));
@@ -236,7 +247,13 @@ public class GravityFactoryJei implements IModPlugin {
 
         @Override
         public void draw(RecipeHolder<GravityProcessingRecipe> holder, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
-            FactoryRecipeLook.draw(g, holder.value());
+            FactoryRecipeLook.draw(g, holder.value(), FactoryRecipeLook::inSlot, true);
+        }
+
+        @Override
+        public List<Component> getTooltipStrings(RecipeHolder<GravityProcessingRecipe> holder, IRecipeSlotsView slots,
+                                                 double mouseX, double mouseY) {
+            return FactoryRecipeLook.tooltip(holder.value(), mouseX, mouseY);
         }
     }
 }

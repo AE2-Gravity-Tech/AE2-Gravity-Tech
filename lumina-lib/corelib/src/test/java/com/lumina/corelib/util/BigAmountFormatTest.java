@@ -53,4 +53,15 @@ class BigAmountFormatTest {
         assertEquals(new java.math.BigDecimal("5" + "0".repeat(27)), AmountParser.parse("5r"));
         assertEquals(new java.math.BigDecimal("3" + "0".repeat(24)), AmountParser.parse("3Y"));
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.Timeout(5)
+    void hugeNumbersAreFormattedFromTheirLength() {
+        BigInteger power = BigInteger.TEN.pow(300000);
+        assertEquals("1.00e300000", BigAmountFormat.unitForm(power));
+        assertEquals("1×10^300000", BigAmountFormat.fullForm(power, 1, ""));
+        assertEquals("1.00e299997", BigAmountFormat.shortForm(power, 1000, ""));
+        BigInteger twoPower = BigInteger.ONE.shiftLeft(30_000_000);
+        org.junit.jupiter.api.Assertions.assertTrue(BigAmountFormat.unitForm(twoPower).endsWith("e9030899"));
+    }
 }

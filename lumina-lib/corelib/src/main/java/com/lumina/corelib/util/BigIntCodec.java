@@ -11,30 +11,48 @@ import java.math.BigInteger;
  * so it knows no Minecraft version.
  */
 public final class BigIntCodec {
-    /** bytes of {@link AmountParser#MAX_EXTERNAL} (log2(10) / 8 ≈ 0.4153 per digit), plus sign room */
-    public static final int MAX_BYTES = (int) ((AmountParser.MAX_EXPONENT + 4) * 0.4153) + 16;
-
     /**
      * Screen data from the server: materials and capacity can exceed the order (1e10000 × the
      * amount per item). Plans stop below the unlimited-capacity stand-in (2^65536 = 8 KiB).
      */
-    public static final int SCREEN_MAX_BYTES = 16 * 1024;
+    public static final int SCREEN_MAX_BYTES = 4 * 1024;
 
     private BigIntCodec() {
     }
 
-    /** Screen data (server → client). */
+    /** Significant bytes kept of a number too big to send whole: the client only shows it. */
+    private static final int KEPT_BYTES = 64;
+    /** Most bits a shortened number may be shifted by on read (bounds what a bad packet can make the client allocate). */
+    private static final int MAX_SHIFT_BITS = 1 << 23;
+
+    /**
+     * Screen data (server → client). Only displayed, so a number past {@link #SCREEN_MAX_BYTES} goes as its top bytes
+     * and a shift (length 0 marks that form): same size on the wire for any number, about 150 digits right.
+     */
     public static void write(WireBuf buf, BigInteger v) {
         byte[] bytes = v.toByteArray();
-        if (bytes.length > SCREEN_MAX_BYTES)
-            throw new IllegalArgumentException("ByteArray with size " + bytes.length + " is bigger than allowed " + SCREEN_MAX_BYTES);
+        if (bytes.length > SCREEN_MAX_BYTES) {
+            int shiftBytes = bytes.length - KEPT_BYTES;
+            buf.writeVarInt(0);
+            buf.writeVarInt(shiftBytes * 8);
+            buf.writeVarInt(KEPT_BYTES);
+            buf.writeBytes(java.util.Arrays.copyOf(bytes, KEPT_BYTES));
+            return;
+        }
         buf.writeVarInt(bytes.length);
         buf.writeBytes(bytes);
     }
 
     public static BigInteger read(WireBuf buf) {
         int length = buf.readVarInt();
-        if (length > SCREEN_MAX_BYTES)
+        if (length == 0) {
+            int shift = buf.readVarInt();
+            int kept = buf.readVarInt();
+            if (shift < 0 || shift > MAX_SHIFT_BITS || kept < 1 || kept > KEPT_BYTES)
+                throw new IllegalArgumentException("Bad shortened number");
+            return new BigInteger(buf.readBytes(kept)).shiftLeft(shift);
+        }
+        if (length < 0 || length > SCREEN_MAX_BYTES)
             throw new IllegalArgumentException("ByteArray with size " + length + " is bigger than allowed " + SCREEN_MAX_BYTES);
         return new BigInteger(buf.readBytes(length));
     }

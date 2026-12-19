@@ -13,11 +13,13 @@
     "BlockStateBaseMixin",
     "PlayerPhaseMixin",
     "EcoMountMixin",
+    "PatternDetailsHelperMixin",
     "PatternEncodingTermMenuMixin",
     "EcoStatusScreenMixin",
     "VariantCounterMixin"
   ],
   "client": [
+    "EncodingHelperMixin",
     "NetworkStatusScreenMixin",
     "AEKeyAmountMixin",
     "NumberEntryWidgetMixin",
