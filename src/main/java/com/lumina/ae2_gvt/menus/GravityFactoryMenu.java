@@ -31,6 +31,7 @@ public class GravityFactoryMenu extends OversizedSlotMenu {
         this.factory = factory;
         registerClientAction(SET_EJECT, Boolean.class, this::setEjecting);
         registerClientAction(RETURN_INPUTS, this::returnInputs);
+        setupUpgrades(factory.getUpgrades());
         var inputs = factory.getInputs().createMenuWrapper();
         for (int i = 0; i < inputs.size(); i++) {
             addOversizedSlot(new AppEngSlot(inputs, i), GravityFactory.INPUT_ROWS[i / GravityFactory.ROW_SLOTS], factory.getInputs(), i);
@@ -40,7 +41,6 @@ public class GravityFactoryMenu extends OversizedSlotMenu {
             addOversizedSlot(new OutputSlot(outputs, i, null), GravityFactory.OUTPUT_ROWS[i / GravityFactory.ROW_SLOTS], factory.getOutputs(), i);
         }
         this.addSlot(new AppEngSlot(factory.getCatalyst(), 0), GravityFactory.CATALYST);
-        setupUpgrades(factory.getUpgrades());
         toolbox = new appeng.menu.ToolboxMenu(this);
         this.createPlayerInventorySlots(playerInventory);
     }
