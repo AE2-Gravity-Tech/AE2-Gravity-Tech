@@ -46,7 +46,7 @@ public class GeneratorScreen extends AEBaseScreen<GeneratorMenu> implements KeyH
             case ACCRETION -> "block.ae2_gvt.accretion_generator";
         }));
         boolean running = menu.output > 0;
-        setTextContent("output", running ? Component.translatable("gui.ae2_gvt.generator.output", String.format("%,d", menu.output))
+        setTextContent("output", running ? Component.translatable("gui.ae2_gvt.generator.output", String.format("%,d", menu.output/2))
                 : Component.translatable("gui.ae2_gvt.generator.idle"));
         switch (menu.kind()) {
             case CRYSTAL -> setTextContent("line", Component.translatable("gui.ae2_gvt.generator.burn", String.format("%.1f", menu.burn / 20.0)));
