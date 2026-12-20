@@ -64,7 +64,7 @@ public class GravityTechTooltips implements TooltipProvider {
             if (!data.contains("output"))
                 return;
             tooltip.addLine(data.getLong("output") > 0
-                    ? Component.translatable("ae2_gvt.tooltip.generator.output", String.format("%,d", data.getLong("output")))
+                    ? Component.translatable("ae2_gvt.tooltip.generator.output", String.format("%,d", data.getLong("output")/2))
                     : Component.translatable("ae2_gvt.tooltip.generator.idle"));
         });
         registration.addBlockEntityBody(EnergyPortBlockEntity.class, EnergyPortBlock.class, PORT, (be, context, tooltip) -> {
