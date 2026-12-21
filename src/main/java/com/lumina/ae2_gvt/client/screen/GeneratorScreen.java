@@ -2,6 +2,7 @@ package com.lumina.ae2_gvt.client.screen;
 
 import java.util.List;
 
+import appeng.api.config.PowerUnits;
 import appeng.api.stacks.AEItemKey;
 import appeng.client.gui.AEBaseScreen;
 import com.lumina.twinstar.client.hover.KeyHit;
@@ -46,7 +47,7 @@ public class GeneratorScreen extends AEBaseScreen<GeneratorMenu> implements KeyH
             case ACCRETION -> "block.ae2_gvt.accretion_generator";
         }));
         boolean running = menu.output > 0;
-        setTextContent("output", running ? Component.translatable("gui.ae2_gvt.generator.output", String.format("%,d", menu.output/2))
+        setTextContent("output", running ? Component.translatable("gui.ae2_gvt.generator.output", String.format("%,d", (long)PowerUnits.FE.convertTo(PowerUnits.AE,menu.output)))
                 : Component.translatable("gui.ae2_gvt.generator.idle"));
         switch (menu.kind()) {
             case CRYSTAL -> setTextContent("line", Component.translatable("gui.ae2_gvt.generator.burn", String.format("%.1f", menu.burn / 20.0)));
