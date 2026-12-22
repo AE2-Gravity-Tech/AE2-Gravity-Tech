@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.integration;
 
+import appeng.api.config.PowerUnits;
 import appeng.api.integrations.igtooltip.ClientRegistration;
 import appeng.api.integrations.igtooltip.CommonRegistration;
 import appeng.api.integrations.igtooltip.TooltipProvider;
@@ -64,7 +65,7 @@ public class GravityTechTooltips implements TooltipProvider {
             if (!data.contains("output"))
                 return;
             tooltip.addLine(data.getLong("output") > 0
-                    ? Component.translatable("ae2_gvt.tooltip.generator.output", String.format("%,d", data.getLong("output")))
+                    ? Component.translatable("ae2_gvt.tooltip.generator.output", String.format("%,d", (long)PowerUnits.FE.convertTo(PowerUnits.AE,data.getLong("output"))))
                     : Component.translatable("ae2_gvt.tooltip.generator.idle"));
         });
         registration.addBlockEntityBody(EnergyPortBlockEntity.class, EnergyPortBlock.class, PORT, (be, context, tooltip) -> {
