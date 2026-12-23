@@ -101,6 +101,9 @@ public class GravityHoleBlock extends Block implements EntityBlock {
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        // before super, which removes the block entity
+        if (!newState.is(this) && level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof GravityHoleBlockEntity hole)
+            hole.spill(server);
         super.onRemove(state, level, pos, newState, movedByPiston);
         if (!white && !newState.is(this) && level instanceof ServerLevel server)
             GoneHoles.of(server).set(pos, true);

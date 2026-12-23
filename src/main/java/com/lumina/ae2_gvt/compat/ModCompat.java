@@ -26,7 +26,9 @@ public final class ModCompat {
         }
         if (ModList.get().isLoaded("molecularmanipulator"))
             OmniBatchAdapter.register();
-        if (ModList.get().isLoaded("ae2lt"))
+        if (ModList.get().isLoaded("ae2lt")) {
             LightningMatrixBatchAdapter.register();
+            LightningFactoryAdapter.register();
+        }
     }
 }

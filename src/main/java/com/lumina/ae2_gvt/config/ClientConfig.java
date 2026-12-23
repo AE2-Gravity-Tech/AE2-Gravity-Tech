@@ -20,6 +20,22 @@ public class ClientConfig {
                     "rings. Lower also means a shorter drawing distance and a coarser body and disc.")
             .defineInRange("holeDetail", 2, 0, 2);
 
+    /** Switched in the hub controller's screen too. */
+    public static final ForgeConfigSpec.BooleanValue HUB_EFFECTS = BUILDER
+            .comment("Whether the black and white hole core inside a formed Twin-Star Hub is drawn. Off leaves only the blocks.",
+                    "Also switched with the effects button in the hub controller's screen.")
+            .define("hubEffects", true);
+
+    /** Switched in the fusion controller's screen too. */
+    public static final ForgeConfigSpec.BooleanValue FUSION_EFFECTS = BUILDER
+            .comment("Whether the plasma inside a formed fusion generator is drawn. Off leaves only the blocks.",
+                    "Also switched with the effects button in the fusion controller's screen.")
+            .define("fusionEffects", true);
+
+    public static final ForgeConfigSpec.BooleanValue COLLECTOR_EFFECTS = BUILDER
+            .comment("Whether the space around the core of a graviton collector is bent. Off leaves only the blocks.")
+            .define("collectorEffects", true);
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     private ClientConfig() {

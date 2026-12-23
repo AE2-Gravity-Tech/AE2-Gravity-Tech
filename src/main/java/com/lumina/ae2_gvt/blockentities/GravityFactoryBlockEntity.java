@@ -198,10 +198,19 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
 
     @Override
     public boolean pushPattern(IPatternDetails pattern, KeyCounter[] inputHolder, Direction ejectionDirection) {
-        if (level == null || level.isClientSide())
+        return pushCopies(pattern, inputHolder, 1);
+    }
+
+    /**
+     * {@code copies} copies of a pattern in one push, {@code oneCopy} holding the inputs of one (AE2 Lightning Tech's
+     * overloaded provider sends them so). The recipe is matched against one copy: a push counts as the runs its pattern
+     * makes, so the inputs of two copies with a pattern of one would be taken for leftovers and refused.
+     */
+    public boolean pushCopies(IPatternDetails pattern, KeyCounter[] oneCopy, long copies) {
+        if (level == null || level.isClientSide() || copies <= 0)
             return false;
         dropEmptyOrders(level);
-        Map<AEKey, Long> pushed = PatternMatch.sum(inputHolder);
+        Map<AEKey, Long> pushed = PatternMatch.sum(oneCopy);
         RecipeHolder<GravityProcessingRecipe> match = null;
         long ordered = 0;
         for (var holder : PatternMatch.candidates(level, List.of(pattern.getOutputs()))) {
@@ -214,6 +223,17 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         if (match == null) {
             refused("no recipe takes exactly this", pattern, pushed);
             return false;
+        }
+        if (copies > 1) {
+            Map<AEKey, Long> all = new java.util.LinkedHashMap<>();
+            try {
+                for (var entry : pushed.entrySet())
+                    all.put(entry.getKey(), Math.multiplyExact(entry.getValue(), copies));
+                ordered = Math.multiplyExact(ordered, copies);
+            } catch (ArithmeticException e) {
+                return false;
+            }
+            pushed = all;
         }
         if (!fits(pushed)) {
             refused("the input slots cannot hold it", pattern, pushed);

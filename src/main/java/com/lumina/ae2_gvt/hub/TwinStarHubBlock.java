@@ -1,8 +1,5 @@
 package com.lumina.ae2_gvt.hub;
 
-import java.util.Map;
-import java.util.stream.Collectors;
-
 import appeng.api.orientation.IOrientationStrategy;
 import appeng.api.orientation.OrientationStrategies;
 import appeng.block.AEBaseEntityBlock;
@@ -12,8 +9,6 @@ import com.lumina.ae2_gvt.menus.Menus;
 import com.lumina.lmb.api.Multiblocks;
 import com.lumina.lmb.core.Engine;
 import com.lumina.lmb.core.Instance;
-import com.lumina.lmb.core.Pos;
-import com.lumina.lmb.core.Problem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,8 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Controller of the Twin-Star Hub ({@link HexagramHub}), at the tip of its lower anchor: the
  * twin-star engine's host ({@link TwinStarHubBlockEntity}). The lib finds and tracks the structure on
  * its own; {@code formed} is never set in the world - it is the look the lib draws while the hub is
- * formed. Right-click: the controller's GUI (units, patterns), and in the chat what is still wrong
- * while the hub is not formed.
+ * formed. Right-click: the controller's GUI (units, patterns).
  */
 public class TwinStarHubBlock extends AEBaseEntityBlock<TwinStarHubBlockEntity> {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
@@ -65,17 +59,6 @@ public class TwinStarHubBlock extends AEBaseEntityBlock<TwinStarHubBlockEntity> 
         Instance<BlockState> hub = engine == null ? null : engine.at(pos.asLong());
         if (hub == null) {
             player.displayClientMessage(Component.translatable("message.ae2_gvt.hexagram_hub.unknown"), false);
-        } else if (!hub.isFormed()) {
-            Map<String, Integer> missing = engine.missing(hub);
-            String byRole = missing.entrySet().stream()
-                    .map(e -> HexagramHub.roleName(e.getKey()).getString() + " " + e.getValue())
-                    .collect(Collectors.joining(", "));
-            player.displayClientMessage(Component.translatable(hub.state() == Instance.State.DAMAGED
-                    ? "message.ae2_gvt.hexagram_hub.damaged" : "message.ae2_gvt.hexagram_hub.pending", byRole), false);
-            for (Problem p : engine.problems(hub, 3)) {
-                player.displayClientMessage(Component.translatable("message.ae2_gvt.hexagram_hub.problem",
-                        HexagramHub.roleName(p.role()), Pos.str(p.pos())), false);
-            }
         }
         return InteractionResult.CONSUME;
     }

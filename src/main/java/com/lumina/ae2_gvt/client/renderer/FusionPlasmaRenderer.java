@@ -69,7 +69,8 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
     @Override
     public void render(FusionControllerBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
                        int light, int overlay) {
-        if (!be.getBlockState().getValue(FusionController.FORMED) || be.chamber() == null) {
+        if (!be.getBlockState().getValue(FusionController.FORMED) || be.chamber() == null
+                || !com.lumina.ae2_gvt.config.ClientConfig.FUSION_EFFECTS.get()) {
             return;
         }
         int rgb = colour(be.temperature());

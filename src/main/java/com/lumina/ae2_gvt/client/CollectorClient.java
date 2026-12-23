@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.lumina.ae2_gvt.blockentities.GravitonCollector;
+import com.lumina.ae2_gvt.config.ClientConfig;
 import org.joml.Vector3f;
 
 import com.lumina.ae2_gvt.AE2GravityTech;
@@ -55,7 +56,7 @@ public final class CollectorClient extends ShardBase {
 
 
     private static void draw(RenderLevelStageEvent event) {
-        if (!LevelPass.isDue(event)) {
+        if (!LevelPass.isDue(event) || !ClientConfig.COLLECTOR_EFFECTS.get()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
