@@ -1,6 +1,6 @@
 # AE2 : Gravity Tech
 
-[繁體中文](#繁體中文)
+[繁體中文](#繁體中文) | [简体中文](#简体中文)
 
 A gravity-themed addon for [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2): black and white holes, a gravity processing factory, a fusion generator, upgradeable anti-gravity armor, and a twin-star crafting hub.
 
@@ -111,3 +111,60 @@ cd AE2-Gravity-Tech
 ### 授權
 
 保留所有權利（All Rights Reserved），見 [`LICENSE`](LICENSE)。`TEMPLATE_LICENSE.txt` 只適用於本專案起始時使用的模組模板。
+
+---
+
+## 简体中文
+
+以重力为主题的 [Applied Energistics 2](https://github.com/AppliedEnergistics/Applied-Energistics-2) 附属模组：黑白洞、引力加工工厂、核聚变发生器、可升级的反重力装甲，以及双星合成中枢。
+
+这个分支适用 **Minecraft 1.20.1（Forge）**，版本 **20.0.0.3-beta**（测试版）。模组 ID：`ae2_gvt`。
+
+### 内容
+
+- **黑洞与白洞**：可以寻找天然黑洞、制作白洞，并从上面长出三条水晶线。
+- **机器**：引力加工工厂、引力子收集器、核聚变发生器，以及替 ME 网络供电的发电机。
+- **双星调度中枢**：六角星合成多方块，有自己的规划算法、虚拟样板和样板终端。
+- **机器接入接口**：让中枢向其他模组的机器送料、收回产物，有阻挡模式、舱口和机器用量界面。
+- **存储与能源**：黑洞存储磁盘、白洞能源元件、FE 存储元件。
+- **反重力装甲**与模块卡。
+
+游戏内指南（GuideME）有英文、繁体中文、简体中文三种语言的说明。
+
+### 安装
+
+必需：
+
+- Forge 47.4 以上
+- Applied Energistics 2（15.4 以上、低于 16）
+- GeckoLib
+- GuideME
+
+选用：JEI 或 EMI（配方、样板按钮、收藏）、Jade、Applied Flux（改用它的 FE 和元件）。
+
+本项目的库（双星引擎、Lumina 多方块等）已包在模组 jar 里。
+
+各版本的更新内容在 [`changelogs/`](changelogs)。
+
+### 构建
+
+需要 JDK 17。`core/` 和 `lumina-multiblock/` 是**私有**的 git 子模块，要有访问权限才能构建。
+
+```sh
+git clone --recurse-submodules -b 1.20.1 https://github.com/AE2-Gravity-Tech/AE2-Gravity-Tech.git
+cd AE2-Gravity-Tech
+./gradlew build
+```
+
+产出的 jar 在 `build/libs/`。开发时用 `./gradlew runClient` 启动游戏。
+
+| 文件夹 | 内容 |
+|---|---|
+| `src/` | 模组本体 |
+| `core/` | 双星：合成引擎、API 和 AE2 端（子模块） |
+| `lumina-multiblock/` | 多方块结构库（子模块） |
+| `lumina-lib/` | 共用的基础库 |
+
+### 授权
+
+保留所有权利（All Rights Reserved），见 [`LICENSE`](LICENSE)。`TEMPLATE_LICENSE.txt` 只适用于本项目起始时使用的模组模板。
