@@ -1,8 +1,10 @@
 {
   "values": [
     "ae2_gvt:accretion_generator",
+    "ae2_gvt:almost_flawless_budding_paradox",
     "ae2_gvt:antigravity_block",
     "ae2_gvt:antigravity_cluster",
+    "ae2_gvt:antigravity_ore",
     "ae2_gvt:black_hole_core",
     "ae2_gvt:blank_unit",
     "ae2_gvt:chipped_budding_paradox",
@@ -10,14 +12,15 @@
     "ae2_gvt:crystal_generator",
     "ae2_gvt:damaged_budding_paradox",
     "ae2_gvt:energy_port",
+    "ae2_gvt:ethereal_ore",
     "ae2_gvt:flawed_budding_paradox",
-    "ae2_gvt:almost_flawless_budding_paradox",
     "ae2_gvt:fusion_controller",
     "ae2_gvt:graviton_collector",
     "ae2_gvt:graviton_generator",
     "ae2_gvt:gravity_block",
     "ae2_gvt:gravity_cluster",
     "ae2_gvt:gravity_constrainer",
+    "ae2_gvt:gravity_ore",
     "ae2_gvt:gravity_processing_factory",
     "ae2_gvt:hub_helix_black",
     "ae2_gvt:hub_helix_white",
@@ -38,6 +41,7 @@
     "ae2_gvt:paradox_cluster",
     "ae2_gvt:paradox_computing_unit",
     "ae2_gvt:paradox_crafting_unit",
+    "ae2_gvt:paradox_ore",
     "ae2_gvt:planck_computing_unit",
     "ae2_gvt:planck_crafting_unit",
     "ae2_gvt:quantum_controller",
@@ -47,9 +51,13 @@
     "ae2_gvt:small_gravity_bud",
     "ae2_gvt:small_paradox_bud",
     "ae2_gvt:space_elevator",
+    "ae2_gvt:stardust_ore",
     "ae2_gvt:structure_frame",
     "ae2_gvt:twin_star_hub",
     "ae2_gvt:white_hole_core",
-    "ae2_gvt:white_hole_energy_cell"
+    "ae2_gvt:white_hole_energy_cell",
+    "ae2_gvt:l_gate_frame",
+    "ae2_gvt:l_gate_node",
+    "ae2_gvt:l_gate_constrainer"
   ]
 }

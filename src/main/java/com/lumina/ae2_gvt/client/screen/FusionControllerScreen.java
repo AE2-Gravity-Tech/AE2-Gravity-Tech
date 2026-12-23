@@ -65,7 +65,8 @@ public class FusionControllerScreen extends AEBaseScreen<FusionControllerMenu> {
             }
         });
         addToLeftToolbar(new EffectsToggleButton(com.lumina.ae2_gvt.config.ClientConfig.FUSION_EFFECTS));
-        widgets.add("setCap", new TabButton(Icon.LEVEL_ENERGY, Component.translatable("gui.ae2_gvt.fusion.cap"),
+        widgets.add("setCap", new com.maixr.ae2_gvt.client.screen.FusionCapTabButton(
+                Component.translatable("gui.ae2_gvt.fusion.cap"),
                 btn -> switchToScreen(new FusionCapScreen(this))));
         if (menu.getToolbox().isPresent())
             widgets.add("toolbox", new appeng.client.gui.widgets.ToolboxPanel(style, menu.getToolbox().getName()));

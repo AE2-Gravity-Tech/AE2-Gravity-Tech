@@ -7,6 +7,7 @@ import org.joml.Vector3f;
 
 import com.lumina.ae2_gvt.hole.GravityHole;
 import com.lumina.ae2_gvt.hole.GravityHoleBlockEntity;
+import com.maixr.ae2_gvt.hole.HoleVariant;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -39,14 +40,14 @@ public final class HoleRipples {
                     .setCullState(RenderStateShard.NO_CULL)
                     .createCompositeState(false));
 
-    /** Small ripples: ticks apart (each runs that long), how far out (blocks), push at the start (blocks). */
-    private static final float AMBIENT_PERIOD = 50, AMBIENT_REACH = 6, AMBIENT_PUSH = 0.12f;
+    /** Small ripples: how far out (blocks), push at the start (blocks); the period comes from the hole variant. */
+    private static final float AMBIENT_REACH = 6, AMBIENT_PUSH = 0.12f;
     /** Big ripple: ticks it runs, and for one 48 blocks far (larger ones scale): push at the start, gap between its shells. */
     private static final float BURST_LIFE = 60, BURST_PUSH = 1.0f, BURST_GAP = 1.4f;
     /** A ripple this far or further also flashes white (an 湮滅 TNT, not a hole), for this many ticks. */
     private static final float FLASH_REACH = 100, FLASH_LIFE = 24;
 
-    private record Burst(Vec3 at, double start, float reach) {
+    private record Burst(Vec3 at, double start, float reach, int tint) {
     }
 
     private static final List<Burst> BURSTS = new ArrayList<>();
@@ -54,25 +55,32 @@ public final class HoleRipples {
     private HoleRipples() {
     }
 
-    /** A big ripple runs out from {@code pos}, {@code reach} blocks far. */
+    /** A big white ripple runs out from {@code pos}, {@code reach} blocks far (original holes, annihilation TNT). */
     public static void burst(net.minecraft.core.BlockPos pos, float reach) {
+        burst(pos, reach, 0xFFFFFF);
+    }
+
+    /** A big ripple in the given palette colour runs out from {@code pos}, {@code reach} blocks far. */
+    public static void burst(net.minecraft.core.BlockPos pos, float reach, int tint) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null)
-            BURSTS.add(new Burst(Vec3.atCenterOf(pos), mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(true), reach));
+            BURSTS.add(new Burst(Vec3.atCenterOf(pos), mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(true), reach, tint));
     }
 
     /** The hole's small ripple, bent over the frame (only the part of the screen the shell covers is worked on). */
     static void ambient(MultiBufferSource.BufferSource buffers, Vec3 cam, GravityHoleBlockEntity hole, double now, Vector3f right,
                         Vector3f up) {
-        int offset = Math.floorMod(hole.getBlockPos().hashCode(), (int) AMBIENT_PERIOD);
-        double t = ((now + offset) % AMBIENT_PERIOD) / AMBIENT_PERIOD;
+        HoleVariant variant = hole.variant();
+        float period = variant.ripplePeriod();
+        int offset = Math.floorMod(hole.getBlockPos().hashCode(), variant.ripplePeriod());
+        double t = ((now + offset) % period) / period;
         float fadeIn = (float) Math.min(1, t / 0.08);
         float fade = (float) ((1 - t) * (1 - t)) * fadeIn;
         float radius = GravityHole.RADIUS + (float) t * (AMBIENT_REACH - GravityHole.RADIUS);
-        Vec3 at = Vec3.atCenterOf(hole.getBlockPos()).subtract(cam);
+        Vec3 at = variant.visualCentre(hole.visualAnchor()).subtract(cam);
         if (!LensPass.begin(Minecraft.getInstance().getMainRenderTarget(), shellRect(at, radius, right, up)))
             return;
-        shell(buffers.getBuffer(RIPPLE), at, radius, AMBIENT_PUSH * fade, 0.03f * fade, 24, 48);
+        shell(buffers.getBuffer(RIPPLE), at, radius, AMBIENT_PUSH * fade, 0.03f * fade, 24, 48, variant.tintRgb());
         buffers.endBatch(RIPPLE);
         LensPass.end();
     }
@@ -107,7 +115,7 @@ public final class HoleRipples {
             for (int k = 0; k < push.length; k++) {
                 float radius = out * b.reach() - k * BURST_GAP * b.reach() / 48;
                 if (radius > 0.2f)
-                    shell(vc, at, radius, BURST_PUSH * b.reach() / 48 * push[k] * fade, k == 0 ? 0.12f * fade : 0, 48, 96);
+                    shell(vc, at, radius, BURST_PUSH * b.reach() / 48 * push[k] * fade, k == 0 ? 0.12f * fade : 0, 48, 96, b.tint());
             }
             buffers.endBatch(RIPPLE);
             LensPass.end();
@@ -123,26 +131,26 @@ public final class HoleRipples {
         return white;
     }
 
-    /** A sphere; UV0 carries the push and the glow to the shader, Normal the outward normal. */
-    private static void shell(VertexConsumer vc, Vec3 at, float radius, float push, float glow, int lats, int lons) {
+    /** A sphere; UV0 carries the push and the glow to the shader, Color the glow tint, Normal the outward normal. */
+    private static void shell(VertexConsumer vc, Vec3 at, float radius, float push, float glow, int lats, int lons, int tint) {
         PoseStack.Pose pose = new PoseStack().last();
         Vector3f c = new Vector3f((float) at.x, (float) at.y, (float) at.z);
         for (int i = 0; i < lats; i++) {
             for (int j = 0; j < lons; j++) {
-                vertex(vc, pose, c, radius, i, j, lats, lons, push, glow);
-                vertex(vc, pose, c, radius, i, j + 1, lats, lons, push, glow);
-                vertex(vc, pose, c, radius, i + 1, j + 1, lats, lons, push, glow);
-                vertex(vc, pose, c, radius, i + 1, j, lats, lons, push, glow);
+                vertex(vc, pose, c, radius, i, j, lats, lons, push, glow, tint);
+                vertex(vc, pose, c, radius, i, j + 1, lats, lons, push, glow, tint);
+                vertex(vc, pose, c, radius, i + 1, j + 1, lats, lons, push, glow, tint);
+                vertex(vc, pose, c, radius, i + 1, j, lats, lons, push, glow, tint);
             }
         }
     }
 
     private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int i, int j, int lats, int lons,
-                               float push, float glow) {
+                               float push, float glow, int tint) {
         double theta = Math.PI * i / lats, phi = 2 * Math.PI * j / lons;
         float x = (float) (Math.sin(theta) * Math.cos(phi)), y = (float) Math.cos(theta), z = (float) (Math.sin(theta) * Math.sin(phi));
         vc.addVertex(pose, c.x + x * r, c.y + y * r, c.z + z * r)
-                .setColor(255, 255, 255, 255)
+                .setColor((tint >> 16) & 0xFF, (tint >> 8) & 0xFF, tint & 0xFF, 255)
                 .setUv(push, glow)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightTexture.FULL_BRIGHT)

@@ -51,6 +51,7 @@ public class AE2GravityTech {
         com.lumina.ae2_gvt.structure.FusionStructure.register();   // the fusion chamber's lumina-multiblock definition
         com.lumina.ae2_gvt.hub.HexagramHub.register();   // the Twin-Star Hub's lumina-multiblock definition
         com.lumina.ae2_gvt.elevator.SpaceElevator.register();   // the space elevator: controller block + lumina-multiblock definition
+        com.maixr.ae2_gvt.lgate.LGateMultiblock.register();   // the L-Gate framework: JEI + builder + player-built gates
         com.lumina.ae2_gvt.quantum.QuantumController.init();   // quantum controller
         com.lumina.ae2_gvt.graviton.Gravitons.init();   // graviton storage type and cells
         com.lumina.ae2_gvt.storage.FeCells.init();      // cells that keep FE
@@ -95,6 +96,7 @@ public class AE2GravityTech {
                 for (CrystalLine line : List.of(GRAVITY, ANTIGRAVITY, PARADOX)) {
                     line.all().forEach(item -> output.accept(item.get()));
                 }
+                com.maixr.ae2_gvt.ore.CrystalOres.addToCreativeTab(output);
                 output.accept(Items.PARADOX_ALLOY_PLATE);
                 output.accept(Items.ALMOST_FLAWLESS_BUDDING_PARADOX);
                 output.accept(Items.FLAWED_BUDDING_PARADOX);
@@ -106,6 +108,9 @@ public class AE2GravityTech {
                 output.accept(Items.CHAOS_MATTER);
                 output.accept(com.lumina.ae2_gvt.hole.GravityHole.BLACK_HOLE_ITEM);
                 output.accept(com.lumina.ae2_gvt.hole.GravityHole.WHITE_HOLE_ITEM);
+                output.accept(com.maixr.ae2_gvt.hole.StellarHoles.ASTRAL_RIFT_ITEM);
+                output.accept(com.maixr.ae2_gvt.hole.StellarHoles.L_GATES_ITEM);
+                com.maixr.ae2_gvt.lgate.LGateBlocks.addToCreativeTab(output);
                 output.accept(Items.ANTIGRAVITY_ARMOR_HELMET);
                 output.accept(Items.ANTIGRAVITY_ARMOR_CHESTPLATE);
                 output.accept(Items.ANTIGRAVITY_ARMOR_LEGGINGS);
@@ -119,6 +124,7 @@ public class AE2GravityTech {
 
         ITEMS.register(modEventBus);
         Items.register(modEventBus);
+        com.maixr.ae2_gvt.ore.CrystalOres.register(modEventBus);
         com.lumina.ae2_gvt.compat.CrystalScience.init(modEventBus);
         com.lumina.ae2_gvt.items.DispatchMarker.register();
         com.lumina.ae2_gvt.compat.ModCompat.register();
@@ -134,6 +140,7 @@ public class AE2GravityTech {
                     com.lumina.ae2_gvt.items.parts.MachineAccessInterface.class);
         });
         com.lumina.ae2_gvt.recipes.Recipes.register(modEventBus);
+        com.maixr.ae2_gvt.trade.LGateTradeRecipes.register(modEventBus);
         // AE2 upgrade cards our machines take (registered once the items exist)
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.BlackHoleCell::registerHandler));
@@ -194,9 +201,13 @@ public class AE2GravityTech {
         AntigravityArmor.register(modEventBus);
         com.lumina.ae2_gvt.terminal.TwinStarTerminal.register(modEventBus);
         // the quantum twin-star terminal exists only with AE2 Wireless Terminals
-        if (net.neoforged.fml.ModList.get().isLoaded("ae2wtlib"))
-            com.lumina.ae2_gvt.compat.wtlib.QuantumTerminal.register();
+        if (com.lumina.ae2_gvt.compat.wtlib.WtlibCompat.isLoaded())
+            com.lumina.ae2_gvt.compat.wtlib.WtlibCompat.register();
         com.lumina.ae2_gvt.hole.GravityHole.register(modEventBus);
+        com.maixr.ae2_gvt.hole.StellarHoles.register(modEventBus);   // force registration of the visual blue/green holes before registry events
+        com.maixr.ae2_gvt.lgate.LGateBlocks.register(modEventBus);
+        com.maixr.ae2_gvt.lgate.LGateLocateStructure.register(modEventBus);   // /locate structure ae2_gvt:l_gate
+        com.maixr.ae2_gvt.dimension.LClusterDimension.register(modEventBus);
         com.lumina.ae2_gvt.hole.BlackHoleCrater.register(modEventBus);   // natural black holes
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.lumina.ae2_gvt.structure.FusionCommands::register);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.lumina.ae2_gvt.blocks.WrenchDismantle::onRightClickBlock);
@@ -220,6 +231,8 @@ public class AE2GravityTech {
                 .playToClient(com.lumina.ae2_gvt.payload.HoleBurstPayload.TYPE, com.lumina.ae2_gvt.payload.HoleBurstPayload.STREAM_CODEC,
                         com.lumina.ae2_gvt.payload.HoleBurstPayload::handle)
                 .playToClient(com.lumina.ae2_gvt.payload.BigAmountsPayload.TYPE, com.lumina.ae2_gvt.payload.BigAmountsPayload.STREAM_CODEC,
-                        com.lumina.ae2_gvt.payload.BigAmountsPayload::handle);
+                        com.lumina.ae2_gvt.payload.BigAmountsPayload::handle)
+                .playToClient(com.maixr.ae2_gvt.lgate.LGateHighlightPayload.TYPE, com.maixr.ae2_gvt.lgate.LGateHighlightPayload.STREAM_CODEC,
+                        com.maixr.ae2_gvt.lgate.LGateHighlightPayload::handle);
     }
 }

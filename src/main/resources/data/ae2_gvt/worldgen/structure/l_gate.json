@@ -1,0 +1,6 @@
+{
+  "type": "ae2_gvt:l_gate",
+  "biomes": "#ae2_gvt:l_gate_biomes",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

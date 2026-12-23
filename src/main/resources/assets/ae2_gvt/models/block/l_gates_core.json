@@ -1,0 +1,8 @@
+{
+  "parent": "ae2_gvt:block/lit_unit",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "ae2_gvt:block/l_gates_core",
+    "lights": "ae2_gvt:block/l_gates_core_light"
+  }
+}

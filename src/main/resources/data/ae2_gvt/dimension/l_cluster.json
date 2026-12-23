@@ -1,0 +1,10 @@
+{
+  "type": "ae2_gvt:l_cluster",
+  "generator": {
+    "type": "ae2_gvt:l_cluster",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "ae2_gvt:l_cluster"
+    }
+  }
+}

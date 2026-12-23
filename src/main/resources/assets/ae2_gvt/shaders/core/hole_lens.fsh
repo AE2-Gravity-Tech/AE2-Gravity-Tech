@@ -7,11 +7,15 @@
 //  - white hole: the opposite - a magnifier: near the hole each pixel shows a smaller piece of the
 //    scene (ZOOM times larger), easing back to no change at the panel edge; never flipped or
 //    folded - plus a tight white glow
-// The panel's size on screen comes from the UV derivatives, so no screen-space data is passed in.
+//  - Astral Rift / L-Gate: the black-hole lens, with the rings and glow tinted blue / green
+// Colour channels: Color.r = white hole, Color.g = flat panel (no bending), Color.b = variant
+// (0 original, 128 Astral Rift, 255 L-Gate). The panel's size on screen comes from the UV
+// derivatives, so no screen-space data is passed in.
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;   // depth of the frame itself (full size)
 uniform mat4 ProjMat;
+uniform float GameTime;
 
 // The frame is read as it is, and its texture is not filtered: smooth it by hand.
 vec3 linear(vec2 uv, vec2 size) {
@@ -38,20 +42,32 @@ const float BEHIND_MIN = 0.5;    // blocks behind the hole's plane where the ben
 const float BEHIND_FULL = 5.0;   // ... and where it is complete
 const float IN_FRONT = 2.5;      // blocks: what is nearer than the hole by more than this hides the panel (a floor just under the hole does not)
 
+vec3 ringColor(int variant) {
+    if (variant == 2) return vec3(0.55, 0.84, 1.00);   // Astral Rift: blue-white
+    if (variant == 3) return vec3(0.42, 1.00, 0.60);   // L-Gate: emerald
+    return vec3(1.0);
+}
+
 void main() {
     float r = length(local);
     if (r < 1.0 || r > EXTENT) {
         discard;
     }
-    bool white = flags.r > 0.5;
+    int variant = flags.b > 0.9 ? 3 : (flags.b > 0.25 ? 2 : (flags.r > 0.5 ? 1 : 0));
+    bool white = variant == 1;
+    // The coloured gates have a slow rotating brightness lobe on their Einstein ring.
+    float ringSpeed = variant == 2 ? 2.0 : (variant == 3 ? 1.2 : 0.0);
+    float sweep = variant >= 2 ? 0.68 + 0.32 * sin(atan(local.y, local.x) * 2.0 - GameTime * 1200.0 * ringSpeed) : 1.0;
+    float flare = variant == 2 ? clamp(1.0 - flags.a, 0.0, 1.0) : 0.0;
+    vec3 ring = mix(ringColor(variant), vec3(1.0), flare * 0.9);
     if (flags.g > 0.5) {
         // lowest detail: no copy of the frame to bend, only the rings over the scene
         float a = white ? pow(clamp(1.0 - (r - 1.0) / 0.8, 0.0, 1.0), 2.0) * 0.6
-                        : max(exp(-pow((r - 1.9) / 0.12, 2.0)) * 0.55, exp(-pow((r - 1.05) / 0.05, 2.0)) * 0.6);
+                        : max(exp(-pow((r - 1.9) / 0.12, 2.0)) * 0.55, exp(-pow((r - 1.05) / 0.05, 2.0)) * 0.6) * sweep;
         if (a < 0.004) {
             discard;
         }
-        fragColor = vec4(1.0, 1.0, 1.0, a);
+        fragColor = vec4(ring, a);
         return;
     }
     vec2 pxPerUnit = vec2(1.0 / length(vec2(dFdx(local.x), dFdy(local.x))),
@@ -78,10 +94,10 @@ void main() {
     float bend = smoothstep(BEHIND_MIN, BEHIND_FULL, min(behindHere, behindThere));
     vec3 c = linear(mix(plain, uv, bend), size);
     if (!white) {
-        c = mix(c, vec3(1.0), exp(-pow((r - 1.9) / 0.12, 2.0)) * 0.55);    // Einstein ring
-        c = mix(c, vec3(1.0), exp(-pow((r - 1.05) / 0.05, 2.0)) * 0.6);    // photon ring
+        c = mix(c, ring, exp(-pow((r - 1.9) / 0.12, 2.0)) * 0.55 * sweep);    // rotating Einstein ring
+        c = mix(c, ring, exp(-pow((r - 1.05) / 0.05, 2.0)) * 0.6 * sweep);    // photon ring
     } else {
-        c = mix(c, vec3(1.0), pow(clamp(1.0 - (r - 1.0) / 0.8, 0.0, 1.0), 2.0) * 0.6);
+        c = mix(c, ring, pow(clamp(1.0 - (r - 1.0) / 0.8, 0.0, 1.0), 2.0) * 0.6);
     }
     fragColor = vec4(c, 1.0);
 }

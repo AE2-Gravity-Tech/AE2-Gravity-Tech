@@ -7,7 +7,10 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.lumina.ae2_gvt.hole.GravityHole;
+import com.lumina.ae2_gvt.hole.GravityHoleBlock;
 import com.lumina.ae2_gvt.hole.GravityHoleBlockEntity;
+import com.maixr.ae2_gvt.hole.HoleVariant;
+import com.maixr.ae2_gvt.hole.StellarHoleBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -17,6 +20,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,13 +43,15 @@ import com.lumina.ae2_gvt.AE2GravityTech;
  *   <li>its small gravitational-wave ripple ({@link HoleRipples}), over another copy</li>
  * </ol>
  * Then the big ripples of holes blown up.
- * Vertex colour flags (red = white hole, green = disc layer) and UV0 (position in hole radii) carry
- * the per-vertex data to the shaders.
+ * Vertex colour flags (red = white hole, green = disc/flat-panel layer, blue = palette variant)
+ * and UV0 (position in hole radii) carry the per-vertex data to the shaders. The blue Astral Rift
+ * and green L-Gate columns share this exact pipeline; {@link HoleVariant} supplies their disc radii,
+ * disc tilt and ripple period, while the shaders hold their palettes.
  */
 @EventBusSubscriber(modid = AE2GravityTech.MODID, value = Dist.CLIENT)
 public final class HoleRenderer {
-    /** Lens panel half-size and accretion disc radii, in hole radii. */
-    static final float LENS = 7f, DISC_IN = 1.25f, DISC_OUT = 2.7f;
+    /** Lens panel half-size, in hole radii. Disc radii live in {@link HoleVariant}. */
+    static final float LENS = 7f;
     /** By the client's hole detail (low, medium, high): how far a hole is drawn, and the mesh of its body and disc. */
     private static final double[] RANGES = {48, 72, 96};
     private static final int[] LAT_STEPS = {10, 16, 24}, LON_STEPS = {14, 22, 32}, DISC_STEPS = {24, 40, 64};
@@ -102,12 +108,16 @@ public final class HoleRenderer {
         PoseStack.Pose pose = new PoseStack().last();
         Vector3f right = new Vector3f(camera.getLeftVector()).negate();
         Vector3f up = new Vector3f(camera.getUpVector());
-        float r = GravityHole.RADIUS;
         for (GravityHoleBlockEntity hole : holes) {
-            Vec3 at = centre(hole).subtract(cam);
+            HoleVariant variant = hole.variant();
+            float r = variant.radius();
+            BlockPos anchor = hole.visualAnchor();
+            Vec3 at = variant.visualCentre(anchor).subtract(cam);
             boolean bends = at.length() < LENS_RANGES[detail];
             Vector3f c = new Vector3f((float) at.x, (float) at.y, (float) at.z);
-            int white = hole.isWhite() ? 255 : 0;
+            int variantFlag = variant.vertexFlag();
+            int flash = flashByte(variant, hole, now); // 255 when idle; Astral Rift dims alpha only during its flare
+            int redFlag = variant.isWhite() ? 255 : 0;
 
             // far away (or at the lowest detail) nothing is bent: only the rings, over the scene. Otherwise the bent picture is made over the part of
             // the screen the panel covers, reading the frame where it stands, and laid over the frame (if the frame cannot be read
@@ -124,17 +134,17 @@ public final class HoleRenderer {
                     Vector3f p = new Vector3f(c).add(new Vector3f(right).mul(k[0] * LENS * r)).add(new Vector3f(up).mul(k[1] * LENS * r));
                     if (!bends)
                         p.mul(toward);
-                    vertex(lens, pose, p, k[0] * LENS, k[1] * LENS, white, bends ? 0 : 255, 0, 0, 1);
+                    vertex(lens, pose, p, k[0] * LENS, k[1] * LENS, redFlag, bends ? 0 : 255, variantFlag, flash, 0, 0, 1);
                 }
                 buffers.endBatch(lensType);
                 if (bends)
                     LensPass.end();
             }
 
-            sphere(buffers.getBuffer(HoleRenderTypes.BODY), pose, c, r, white);
+            sphere(buffers.getBuffer(HoleRenderTypes.BODY), pose, c, r, redFlag, variantFlag, flash, now);
             buffers.endBatch(HoleRenderTypes.BODY);
 
-            disc(buffers.getBuffer(HoleRenderTypes.DISC), pose, c, r, white, tilt(hole));
+            disc(buffers.getBuffer(HoleRenderTypes.DISC), pose, c, r, redFlag, variant, flash, tilt(hole, variant), now);
             buffers.endBatch(HoleRenderTypes.DISC);
 
             // the small ripple warps the frame with the hole in it (only at the highest detail, and near)
@@ -151,8 +161,13 @@ public final class HoleRenderer {
     @SubscribeEvent
     static void noHoleOutline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.level.getBlockState(event.getTarget().getBlockPos()).getBlock() instanceof com.lumina.ae2_gvt.hole.GravityHoleBlock)
-            event.setCanceled(true);
+        if (mc.level != null) {
+            var block = mc.level.getBlockState(event.getTarget().getBlockPos()).getBlock();
+            // The original black/white holes remain outline-free; the large Stellar structures need a
+            // visible selection shape so players can actually break any occupied cell of them.
+            if (block instanceof GravityHoleBlock)
+                event.setCanceled(true);
+        }
     }
 
     /** The white flash of an 湮滅 TNT, over everything. */
@@ -168,53 +183,82 @@ public final class HoleRenderer {
                     (int) (white * 255) << 24 | 0xFFFFFF);
     }
 
-    /** The middle of the hole's block. */
+    /** The actual visual middle of the one-cell core or its 2x2x2 / 3x3x3 stellar footprint. */
     private static Vec3 centre(GravityHoleBlockEntity hole) {
-        return net.minecraft.world.phys.Vec3.atCenterOf(hole.getBlockPos());
+        HoleVariant variant = hole.variant();
+        return variant.visualCentre(hole.visualAnchor());
     }
 
-    /** Each hole's disc leans its own way (fixed by where it is). */
-    private static Quaternionf tilt(GravityHoleBlockEntity hole) {
+    /** Each disc leans its own way (fixed by where it is); rotation is applied to annulus vertices separately. */
+    private static Quaternionf tilt(GravityHoleBlockEntity hole, HoleVariant variant) {
         int id = Math.floorMod(hole.getBlockPos().hashCode(), 100_000);
-        return new Quaternionf().rotateY((float) Math.toRadians((id * 47) % 360)).rotateX((float) Math.toRadians(18 + (id * 13) % 22));
+        return new Quaternionf().rotateY((float) Math.toRadians((id * 47) % 360))
+                .rotateX((float) Math.toRadians(variant.tiltMin() + (id * 13) % variant.tiltRange()));
     }
 
-    private static void sphere(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int white) {
+    private static int flashByte(HoleVariant variant, GravityHoleBlockEntity hole, double now) {
+        if (variant != HoleVariant.ASTRAL)
+            return 255;
+        int seed = hole.getBlockPos().hashCode();
+        int interval = 160 + Math.floorMod(seed * 13, 141); // 8–15 seconds at 20 ticks/second
+        int offset = Math.floorMod(seed * 31 + 97, interval);
+        double cycle = Math.floorMod((long) Math.floor(now) + offset, interval);
+        double pulse = cycle < 5.0 ? Math.sin(Math.PI * cycle / 5.0) : 0.0;
+        return 255 - (int) Math.round(pulse * 220.0);
+    }
+
+    private static void sphere(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int redFlag, int variant, int flash, double now) {
         for (int i = 0; i < LATS; i++) {
             for (int j = 0; j < LONS; j++) {
                 // counter-clockwise seen from outside
-                sphereVertex(vc, pose, c, r, i, j, white);
-                sphereVertex(vc, pose, c, r, i, j + 1, white);
-                sphereVertex(vc, pose, c, r, i + 1, j + 1, white);
-                sphereVertex(vc, pose, c, r, i + 1, j, white);
+                sphereVertex(vc, pose, c, r, i, j, redFlag, variant, flash, now);
+                sphereVertex(vc, pose, c, r, i, j + 1, redFlag, variant, flash, now);
+                sphereVertex(vc, pose, c, r, i + 1, j + 1, redFlag, variant, flash, now);
+                sphereVertex(vc, pose, c, r, i + 1, j, redFlag, variant, flash, now);
             }
         }
     }
 
-    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int i, int j, int white) {
+    private static void sphereVertex(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int i, int j,
+                                     int redFlag, int variant, int flash, double now) {
         double theta = Math.PI * i / LATS, phi = 2 * Math.PI * j / LONS;
         float x = (float) (Math.sin(theta) * Math.cos(phi)), y = (float) Math.cos(theta), z = (float) (Math.sin(theta) * Math.sin(phi));
-        vertex(vc, pose, new Vector3f(c).add(x * r, y * r, z * r), 0, 0, white, 0, x, y, z);
+        float u = (float) (Math.cos(phi) * now * 0.0015), v = (float) (Math.sin(phi) * now * 0.0015);
+        vertex(vc, pose, new Vector3f(c).add(x * r, y * r, z * r), u, v, redFlag, 0, variant, flash, x, y, z);
     }
 
-    /** Flat annulus in the hole's tilted plane; UV0 = position in that plane, in hole radii. */
-    private static void disc(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int white, Quaternionf tilt) {
+    /** Rotating flat annulus in the hole's tilted plane; UV0 remains in hole radii for the shader. */
+    private static void disc(VertexConsumer vc, PoseStack.Pose pose, Vector3f c, float r, int redFlag, HoleVariant variant,
+                             int flash, Quaternionf tilt, double now) {
         Vector3f n = tilt.transform(new Vector3f(0, 1, 0));
+        float discIn = variant.discIn(), discOut = variant.discOut();
+        int variantFlag = variant.vertexFlag();
+        double rotation = Math.toRadians(now * variant.discRotationSpeed());
+        // Keep UV0 anchored to the unrotated disc while the geometry turns: rotating both together would
+        // make the pattern look static because the shader is procedural and rotationally consistent.
         for (int s = 0; s < DISC_SEGMENTS; s++) {
-            double a0 = 2 * Math.PI * s / DISC_SEGMENTS, a1 = 2 * Math.PI * (s + 1) / DISC_SEGMENTS;
-            float[][] corners = {{DISC_IN, (float) a0}, {DISC_OUT, (float) a0}, {DISC_OUT, (float) a1}, {DISC_IN, (float) a1}};
-            for (float[] k : corners) {
-                float u = (float) (k[0] * Math.cos(k[1])), v = (float) (k[0] * Math.sin(k[1]));
-                Vector3f p = tilt.transform(new Vector3f(u * r, 0, v * r)).add(c);
-                vertex(vc, pose, p, u, v, white, 255, n.x, n.y, n.z);
+            double base0 = 2 * Math.PI * s / DISC_SEGMENTS;
+            double base1 = 2 * Math.PI * (s + 1) / DISC_SEGMENTS;
+            double angle0 = base0 + rotation;
+            double angle1 = base1 + rotation;
+            double[] radii = {discIn, discOut, discOut, discIn};
+            double[] bases = {base0, base0, base1, base1};
+            double[] angles = {angle0, angle0, angle1, angle1};
+            for (int k = 0; k < 4; k++) {
+                float u = (float) (radii[k] * Math.cos(bases[k]));
+                float v = (float) (radii[k] * Math.sin(bases[k]));
+                Vector3f p = tilt.transform(new Vector3f(
+                        (float) (radii[k] * Math.cos(angles[k]) * r), 0,
+                        (float) (radii[k] * Math.sin(angles[k]) * r))).add(c);
+                vertex(vc, pose, p, u, v, redFlag, 255, variantFlag, flash, n.x, n.y, n.z);
             }
         }
     }
 
-    private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vector3f p, float u, float v, int white, int disc,
-                               float nx, float ny, float nz) {
+    private static void vertex(VertexConsumer vc, PoseStack.Pose pose, Vector3f p, float u, float v, int redFlag, int disc,
+                               int variant, int flash, float nx, float ny, float nz) {
         vc.addVertex(pose, p.x, p.y, p.z)
-                .setColor(white, disc, 0, 255)
+                .setColor(redFlag, disc, variant, flash)
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightTexture.FULL_BRIGHT)

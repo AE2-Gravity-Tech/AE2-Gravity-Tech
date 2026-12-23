@@ -1,0 +1,21 @@
+{
+  "type": "ae2_gvt:l_gate_trade",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:gravity_crystal",
+      "count": 1
+    },
+    {
+      "item": "ae2_gvt:antigravity_crystal",
+      "count": 1
+    },
+    {
+      "item": "ae2:sky_dust",
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "ae2_gvt:stardust",
+    "count": 1
+  }
+}

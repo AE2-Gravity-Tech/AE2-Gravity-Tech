@@ -1,0 +1,8 @@
+{
+  "parent": "ae2_gvt:block/lit_unit",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "all": "ae2_gvt:block/astral_rift_core",
+    "lights": "ae2_gvt:block/astral_rift_core_light"
+  }
+}

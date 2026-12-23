@@ -1,0 +1,13 @@
+{
+  "type": "ae2_gvt:l_gate_trade",
+  "ingredients": [
+    {
+      "item": "ae2:fluix_dust",
+      "count": 2
+    }
+  ],
+  "result": {
+    "id": "ae2_gvt:antigravity_crystal",
+    "count": 1
+  }
+}
