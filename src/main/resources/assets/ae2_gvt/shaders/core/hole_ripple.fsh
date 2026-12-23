@@ -27,6 +27,7 @@ vec3 linear(vec2 uv, vec2 size) {
 in vec3 viewPos;
 in vec3 viewNormal;
 in vec2 params;
+in vec4 flags;
 
 out vec4 fragColor;
 
@@ -49,5 +50,5 @@ void main() {
     float pxPerBlock = ProjMat[1][1] * 0.5 * size.y / max(-viewPos.z, 0.5);
     vec2 uv = (gl_FragCoord.xy - dir * push * pxPerBlock) / size;
     vec3 c = linear(clamp(uv, vec2(0.0), vec2(1.0)), size);
-    fragColor = vec4(c + vec3(glow), 1.0);
+    fragColor = vec4(c + flags.rgb * glow, 1.0);
 }

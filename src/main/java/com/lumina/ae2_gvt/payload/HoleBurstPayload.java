@@ -10,10 +10,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Server → client: a big ripple runs out from {@code pos}, {@code reach} blocks far (a hole blown up, an 湮滅 TNT). */
-public record HoleBurstPayload(BlockPos pos, float reach) implements CustomPacketPayload {
+public record HoleBurstPayload(BlockPos pos, float reach, int tint) implements CustomPacketPayload {
     public static final Type<HoleBurstPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "hole_burst"));
     public static final StreamCodec<ByteBuf, HoleBurstPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, HoleBurstPayload::pos, ByteBufCodecs.FLOAT, HoleBurstPayload::reach, HoleBurstPayload::new);
+            BlockPos.STREAM_CODEC, HoleBurstPayload::pos,
+            ByteBufCodecs.FLOAT, HoleBurstPayload::reach,
+            ByteBufCodecs.INT, HoleBurstPayload::tint,
+            HoleBurstPayload::new);
+
+    /** The original black/white holes and annihilation TNT keep their plain white ripple. */
+    public HoleBurstPayload(BlockPos pos, float reach) {
+        this(pos, reach, 0xFFFFFF);
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -21,6 +29,6 @@ public record HoleBurstPayload(BlockPos pos, float reach) implements CustomPacke
     }
 
     public static void handle(HoleBurstPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> com.lumina.ae2_gvt.client.HoleRipples.burst(payload.pos(), payload.reach()));
+        context.enqueueWork(() -> com.lumina.ae2_gvt.client.HoleRipples.burst(payload.pos(), payload.reach(), payload.tint()));
     }
 }

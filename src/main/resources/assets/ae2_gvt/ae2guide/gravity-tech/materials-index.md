@@ -2,7 +2,7 @@
 navigation:
   parent: ae2_gvt:index.md
   title: Materials
-  position: 1
+  position: 2
 ---
 
 # Materials and Items
@@ -12,6 +12,7 @@ The materials and core items of Gravity Tech.
 ## Crystals
 
 * [The Three Crystals](materials/three-crystals.md)
+* [Crystal Ores](materials/crystal-ores.md)
 
 ## Network resources
 

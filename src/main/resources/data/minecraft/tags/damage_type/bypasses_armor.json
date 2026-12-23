@@ -1,6 +1,5 @@
 {
-  "replace": false,
   "values": [
-    "ae2_gvt:annihilation"
+    "ae2_gvt:l_cluster_gravity"
   ]
 }

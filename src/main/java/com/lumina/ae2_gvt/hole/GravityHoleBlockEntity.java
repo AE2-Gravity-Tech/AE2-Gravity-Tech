@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import com.lumina.ae2_gvt.AE2GravityTech;
+import com.maixr.ae2_gvt.hole.HoleVariant;
 import com.lumina.ae2_gvt.recipes.HoleConversionRecipe;
 import com.lumina.ae2_gvt.recipes.Recipes;
 import net.minecraft.core.BlockPos;
@@ -52,11 +53,25 @@ public class GravityHoleBlockEntity extends BlockEntity {
     private Direction fedFrom;
 
     public GravityHoleBlockEntity(BlockPos pos, BlockState state) {
-        super(GravityHole.BLOCK_ENTITY.get(), pos, state);
+        this(GravityHole.BLOCK_ENTITY.get(), pos, state);
+    }
+
+    /** For the L-Gate core, whose block entity type is registered separately. */
+    protected GravityHoleBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    public HoleVariant variant() {
+        return HoleVariant.of(getBlockState().getBlock());
+    }
+
+    /** Rendering/lensing centre for a multi-block stellar hole, not the inventory/placement anchor. */
+    public BlockPos visualAnchor() {
+        return variant().corePos(worldPosition);
     }
 
     public boolean isWhite() {
-        return getBlockState().getBlock() instanceof GravityHoleBlock b && b.isWhite();
+        return variant() == HoleVariant.WHITE;
     }
 
     public long nutrients() {

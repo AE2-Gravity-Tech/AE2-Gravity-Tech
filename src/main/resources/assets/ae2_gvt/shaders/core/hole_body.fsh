@@ -2,9 +2,13 @@
 
 // Hole body and accretion disc.
 //  - body: the twin-star hub's hole look - stars fixed to the screen inside the sphere (dark
-//    stars on white for the white hole), a rim so it still reads as a sphere
+//    stars on white for the white hole), a rim so it still reads as a sphere. Astral Rift stars
+//    are deep blue/cyan, L-Gate stars are dark green/emerald (whole-starfield tint).
 //  - disc: black hole - violet-white matter glowing as it spirals in; white hole - dark matter
-//    thrown out, turning the other way
+//    thrown out, turning the other way; Astral Rift - cyan/electric-blue, 1.15x brighter and
+//    radii 1.30-2.55; L-Gate - emerald/yellow-green, radii 1.15-2.85
+// Colour channels: Color.r = white hole, Color.g = disc layer, Color.b = variant
+// (0 original, 128 Astral Rift, 255 L-Gate).
 
 uniform float GameTime;
 
@@ -14,8 +18,6 @@ in vec3 viewPos;
 in vec3 viewNormal;
 
 out vec4 fragColor;
-
-const float DISC_IN = 1.25, DISC_OUT = 2.7;   // HoleRenderer
 
 float hash13(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -73,22 +75,44 @@ float starfield(vec2 px, float t) {
 
 void main() {
     float t = GameTime * 1200.0;
-    bool white = flags.r > 0.5;
+    int variant = flags.b > 0.9 ? 3 : (flags.b > 0.25 ? 2 : (flags.r > 0.5 ? 1 : 0));
+    bool white = variant == 1;
     if (flags.g < 0.5) {
         float stars = starfield(gl_FragCoord.xy, t);
         float ndv = abs(dot(normalize(viewNormal), normalize(-viewPos)));
         float rim = pow(1.0 - ndv, 3.0);
         float g = white ? clamp(1.0 - stars - rim * 110.0 / 255.0, 0.0, 1.0) : clamp(stars + rim * 140.0 / 255.0, 0.0, 1.0);
-        fragColor = vec4(vec3(g), 1.0);
+        // Astral Rift occasionally erupts in blue-white; Color.a is 1 normally and falls only during the flash.
+        if (variant == 2) g = clamp(g + (1.0 - flags.a) * 0.65, 0.0, 1.0);
+        vec3 base = vec3(0.0);
+        vec3 glow = vec3(1.0);
+        if (variant == 2) {
+            base = vec3(0.015, 0.035, 0.12);
+            glow = vec3(0.55, 0.84, 1.00);
+        } else if (variant == 3) {
+            base = vec3(0.012, 0.05, 0.03);
+            glow = vec3(0.42, 1.00, 0.60);
+        }
+        fragColor = vec4(mix(base, glow, g), 1.0);
         return;
     }
     float rd = length(local);
     float ang = atan(local.y, local.x);
+    float discIn = variant == 2 ? 1.30 : (variant == 3 ? 1.15 : 1.25);
+    float discOut = variant == 2 ? 2.55 : (variant == 3 ? 2.85 : 2.70);
     float spin = white ? -1.0 : 1.0;
     float swirl = 0.5 + 0.5 * sin(ang * 3.0 - rd * 2.2 + spin * t * 2.0);
-    float fall = clamp((DISC_OUT - rd) / (DISC_OUT - DISC_IN), 0.0, 1.0);
-    float inner = smoothstep(DISC_IN, DISC_IN + 0.15, rd);
-    if (!white) {
+    float fall = clamp((discOut - rd) / (discOut - discIn), 0.0, 1.0);
+    float inner = smoothstep(discIn, discIn + 0.15, rd);
+    if (variant == 2) {
+        float b = pow(fall, 1.5) * (0.55 + 0.45 * swirl) * 1.15;
+        vec3 col = mix(vec3(0.22, 0.55, 1.0), vec3(0.78, 0.97, 1.0), pow(clamp(b, 0.0, 1.0), 0.35)) * (0.60 + 0.50 * b);
+        fragColor = vec4(col, clamp(b * 1.4, 0.0, 1.0) * inner);
+    } else if (variant == 3) {
+        float b = pow(fall, 1.5) * (0.55 + 0.45 * swirl);
+        vec3 col = mix(vec3(0.10, 0.85, 0.42), vec3(0.72, 1.0, 0.45), pow(b, 0.35)) * (0.60 + 0.50 * b);
+        fragColor = vec4(col, clamp(b * 1.4, 0.0, 1.0) * inner);
+    } else if (!white) {
         float b = pow(fall, 1.5) * (0.55 + 0.45 * swirl);
         vec3 col = vec3(1.0, 0.78 * pow(b, 0.3), 1.0) * (0.55 + 0.45 * b);
         fragColor = vec4(col, clamp(b * 1.4, 0.0, 1.0) * inner);

@@ -13,6 +13,7 @@ The machines, armor, components and module cards that Gravity Tech adds.
 * [System Components and Base](gravity-tech/components.md)
 * [Module Cards](gravity-tech/module-cards.md)
 * [Black Holes and White Holes](gravity-tech/holes.md)
+* [Astral Rift and L-Gate](gravity-tech/stellar-holes.md)
 * [Multiblock Structures](gravity-tech/multiblocks-index.md)
 * [Black Hole Storage Disk and White Hole Energy Cell](gravity-tech/storage-and-energy.md)
 * [Materials and Items](gravity-tech/materials-index.md)

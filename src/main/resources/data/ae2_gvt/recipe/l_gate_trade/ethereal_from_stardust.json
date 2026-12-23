@@ -1,0 +1,17 @@
+{
+  "type": "ae2_gvt:l_gate_trade",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:stardust",
+      "count": 8
+    },
+    {
+      "item": "ae2_gvt:paradox_dust",
+      "count": 8
+    }
+  ],
+  "result": {
+    "id": "ae2_gvt:ethereal_dust",
+    "count": 1
+  }
+}

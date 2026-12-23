@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "ae2_gvt:l_gate_fixed",
+    "salt": 0,
+    "separation": 0,
+    "spacing": 256
+  },
+  "structures": [
+    {
+      "structure": "ae2_gvt:l_gate",
+      "weight": 1
+    }
+  ]
+}

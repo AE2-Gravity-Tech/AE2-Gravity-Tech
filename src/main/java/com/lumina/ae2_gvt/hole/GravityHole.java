@@ -17,10 +17,15 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Black and white holes: blocks, so crystal buds can grow on them (black: gravity crystal, white:
- * anti-gravity crystal, as from AE2's budding certus, but they never decay). Only black holes will
- * spawn naturally (not yet); both can be made artificially ({@link HoleCollapse}). They can't be
- * mined: only an explosion destroys one, leaving chaos matter.
+ * Black and white holes, plus two visual-only Stellaris-inspired variants: the blue Astral Rift and
+ * the green L-Gate. The original holes are blocks, so crystal buds can grow on them (black: gravity
+ * crystal, white: anti-gravity crystal, as from AE2's budding certus, but they never decay). Only
+ * black holes will spawn naturally (not yet); both can be made artificially ({@link HoleCollapse}).
+ * They can't be mined: only an explosion destroys one, leaving chaos matter.
+ * <p>
+ * The Astral Rift and L-Gate share the block entity type and the entire {@code HoleRenderer}
+ * pipeline but are decorative: they never eat items, grow crystals or release gravitons, and are
+ * creative-only.
  */
 public final class GravityHole {
     /** Hole radius in blocks: what is drawn, and what an item must touch to be swallowed. */
@@ -38,7 +43,8 @@ public final class GravityHole {
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, AE2GravityTech.MODID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GravityHoleBlockEntity>> BLOCK_ENTITY =
             BLOCK_ENTITY_TYPES.register("gravity_hole",
-                    () -> BlockEntityType.Builder.of(GravityHoleBlockEntity::new, BLACK_HOLE.get(), WHITE_HOLE.get()).build(null));
+                    () -> BlockEntityType.Builder.of(GravityHoleBlockEntity::new, BLACK_HOLE.get(), WHITE_HOLE.get(),
+                            com.maixr.ae2_gvt.hole.StellarHoles.ASTRAL_RIFT.get()).build(null));
 
     private GravityHole() {
     }

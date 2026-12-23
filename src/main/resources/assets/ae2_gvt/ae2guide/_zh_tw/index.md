@@ -13,6 +13,7 @@ navigation:
 * [系統元件與基底](gravity-tech/components.md)
 * [模組卡](gravity-tech/module-cards.md)
 * [黑洞與白洞](gravity-tech/holes.md)
+* [星界裂隙與 L 星門](gravity-tech/stellar-holes.md)
 * [多方塊結構](gravity-tech/multiblocks-index.md)
 * [黑洞存儲盤與白洞能源元件](gravity-tech/storage-and-energy.md)
 * [材料與物品](gravity-tech/materials-index.md)

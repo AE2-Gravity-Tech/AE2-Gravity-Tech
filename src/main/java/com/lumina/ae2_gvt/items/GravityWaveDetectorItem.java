@@ -55,9 +55,13 @@ public class GravityWaveDetectorItem extends Item {
             return;
         if (!selected && player.getOffhandItem() != stack)
             return;
-        BlockPos found = nearest(server, entity.blockPosition());
+        boolean upgraded = com.maixr.ae2_gvt.lgate.LGateDetectorUpgradeItem.isUpgraded(stack);
+        ServerLevel ruinLevel = server.getServer().getLevel(com.maixr.ae2_gvt.lgate.LGateStructures.STARFIELD);
+        BlockPos found = upgraded
+                ? (ruinLevel == null ? null : com.maixr.ae2_gvt.lgate.LGateStructures.nearestRuin(ruinLevel, entity.blockPosition()))
+                : nearest(server, entity.blockPosition());
         LodestoneTracker target = found == null ? null
-                : new LodestoneTracker(Optional.of(GlobalPos.of(level.dimension(), found)), false);
+                : new LodestoneTracker(Optional.of(GlobalPos.of(upgraded ? com.maixr.ae2_gvt.lgate.LGateStructures.STARFIELD : level.dimension(), found)), false);
         LodestoneTracker now = stack.get(DataComponents.LODESTONE_TRACKER);
         if (target == null ? now != null : !target.equals(now))
             stack.set(DataComponents.LODESTONE_TRACKER, target);

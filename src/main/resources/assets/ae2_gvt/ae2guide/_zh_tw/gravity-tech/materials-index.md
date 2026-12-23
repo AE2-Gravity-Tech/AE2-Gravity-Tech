@@ -2,7 +2,7 @@
 navigation:
   parent: ae2_gvt:index.md
   title: 材料介紹與收集
-  position: 1
+  position: 2
 ---
 
 # 材料與物品
@@ -12,6 +12,7 @@ navigation:
 ## 水晶
 
 * [三種水晶](materials/three-crystals.md)
+* [水晶礦石](materials/crystal-ores.md)
 
 ## 網路資源
 
