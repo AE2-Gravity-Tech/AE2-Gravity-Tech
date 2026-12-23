@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.hole;
 
+import com.lumina.twinstar.platform.BulkDrop;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -100,10 +101,7 @@ public final class HoleCollapse {
             take(near, need.ingredient(), need.count() * times);
         }
         for (ItemStack result : recipe.results()) {
-            ItemStack made = result.copyWithCount(result.getCount() * times);
-            while (!made.isEmpty()) {
-                level.addFreshEntity(new ItemEntity(level, core.getX(), core.getY(), core.getZ(), made.split(made.getMaxStackSize())));
-            }
+            BulkDrop.spawn(level, core.getX(), core.getY(), core.getZ(), result, (long) result.getCount() * times, 0);
         }
         recipe.block().ifPresent(id -> {
             // in the block the center lies in (over whatever loose thing is there: grass, water). Put there a tick later,
@@ -121,7 +119,9 @@ public final class HoleCollapse {
     }
 
     private static int count(List<ItemEntity> items, Predicate<ItemStack> what) {
-        return items.stream().filter(i -> what.test(i.getItem())).mapToInt(i -> i.getItem().getCount()).sum();
+        long sum = items.stream().filter(i -> what.test(i.getItem())).mapToLong(i -> i.getItem().getCount()).sum();
+        // large dropped stacks: far more than an explosion can use, and times a recipe's count still an int
+        return (int) Math.min(sum, 10_000_000);
     }
 
     private static void take(List<ItemEntity> items, Predicate<ItemStack> what, int amount) {

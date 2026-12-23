@@ -13,8 +13,6 @@ import appeng.crafting.pattern.AEStonecuttingPattern;
 import appeng.helpers.patternprovider.PatternContainer;
 import com.lumina.ae2_gvt.blockentities.cpu.TwinStarHostBlockEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Moves the molecular assembler patterns (crafting table, stonecutter, smithing table) of a network's pattern providers into a
@@ -50,32 +48,6 @@ public final class PatternMigration {
                 moved++;
             }
         return moved;
-    }
-
-    /**
-     * Takes a freshly encoded pattern into a running hub of the grid.
-     *
-     * @return null if it stays where it is without a word (not an assembler pattern, no running hub with room); otherwise what
-     *         to tell the player, with {@code true} when the hub took it
-     */
-    public static @Nullable Boolean upload(IGrid grid, Level level, ItemStack stack) {
-        IPatternDetails details = PatternDetailsHelper.decodePattern(stack, level);
-        if (!isAssemblerPattern(details))
-            return null;
-        List<TwinStarHostBlockEntity> hubs = new ArrayList<>();
-        for (Class<?> machineClass : grid.getMachineClasses())
-            if (TwinStarHostBlockEntity.class.isAssignableFrom(machineClass))
-                for (Object machine : grid.getActiveMachines(machineClass))
-                    if (machine instanceof TwinStarHostBlockEntity hub && hub.isHostActive())
-                        hubs.add(hub);
-        for (TwinStarHostBlockEntity hub : hubs)
-            for (IPatternDetails stored : hub.getAvailablePatterns())
-                if (stored.getDefinition().equals(details.getDefinition()))
-                    return false;
-        for (TwinStarHostBlockEntity hub : hubs)
-            if (hub.getInsertOnlyHandler().insertItem(0, stack.copyWithCount(1), false).isEmpty())
-                return true;
-        return null;
     }
 
     private static boolean isAssemblerPattern(IPatternDetails details) {

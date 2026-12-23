@@ -1,13 +1,8 @@
 package com.lumina.ae2_gvt.elevator;
 
-import java.util.Map;
-import java.util.stream.Collectors;
-
 import com.lumina.lmb.api.Multiblocks;
 import com.lumina.lmb.core.Engine;
 import com.lumina.lmb.core.Instance;
-import com.lumina.lmb.core.Pos;
-import com.lumina.lmb.core.Problem;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -29,8 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * Controller of the space elevator ({@link SpaceElevator}): goes on the core's face at the top of a ramp,
  * facing out (placed facing the player). The lib finds and tracks the structure on its own; {@code formed}
- * is never set in the world, it is the look the lib draws while the elevator stands complete. Right-click:
- * whether it is formed, and if not, how many cells are wrong per role and where the first few are.
+ * is never set in the world, it is the look the lib draws while the elevator stands complete.
  */
 public class SpaceElevatorBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -70,19 +64,6 @@ public class SpaceElevatorBlock extends Block {
         Instance<BlockState> elevator = engine == null ? null : engine.at(pos.asLong());
         if (elevator == null) {
             player.displayClientMessage(Component.translatable("message.ae2_gvt.space_elevator.unknown"), false);
-        } else if (elevator.isFormed()) {
-            player.displayClientMessage(Component.translatable("message.ae2_gvt.space_elevator.formed"), false);
-        } else {
-            Map<String, Integer> missing = engine.missing(elevator);
-            String byRole = missing.entrySet().stream()
-                    .map(e -> Component.translatable("message.ae2_gvt.space_elevator.role." + e.getKey()).getString() + " " + e.getValue())
-                    .collect(Collectors.joining(", "));
-            player.displayClientMessage(Component.translatable(elevator.state() == Instance.State.DAMAGED
-                    ? "message.ae2_gvt.space_elevator.damaged" : "message.ae2_gvt.space_elevator.pending", byRole), false);
-            for (Problem p : engine.problems(elevator, 3)) {
-                player.displayClientMessage(Component.translatable("message.ae2_gvt.space_elevator.problem",
-                        Component.translatable("message.ae2_gvt.space_elevator.role." + p.role()), Pos.str(p.pos())), false);
-            }
         }
         return InteractionResult.CONSUME;
     }

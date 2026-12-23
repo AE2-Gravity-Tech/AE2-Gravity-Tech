@@ -64,6 +64,7 @@ public class FusionControllerScreen extends AEBaseScreen<FusionControllerMenu> {
                         Component.translatable("gui.ae2_gvt.return_inputs.hint").withStyle(net.minecraft.ChatFormatting.GRAY));
             }
         });
+        addToLeftToolbar(new EffectsToggleButton(com.lumina.ae2_gvt.config.ClientConfig.FUSION_EFFECTS));
         widgets.add("setCap", new TabButton(Icon.LEVEL_ENERGY, Component.translatable("gui.ae2_gvt.fusion.cap"),
                 btn -> switchToScreen(new FusionCapScreen(this))));
         if (menu.getToolbox().isPresent())

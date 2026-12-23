@@ -101,6 +101,8 @@ public final class BlockEntities {
      * created last (placing the block), and drops after a reload.
      */
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                com.lumina.ae2_gvt.hole.GravityHole.BLOCK_ENTITY.get(), (be, side) -> be.itemHandler(side));
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, TWINSTAR_CPU.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, WHITE_HOLE_ENERGY_CELL.get(), (be, ctx) -> be);
         // ME cables: the collector puts gravitons in, the factory takes them out
