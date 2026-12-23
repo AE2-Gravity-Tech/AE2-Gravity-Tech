@@ -56,6 +56,7 @@ public class HubControllerScreen extends AEBaseScreen<HubControllerMenu> {
         // what this network's machines used up lately; comes back to this screen
         addToLeftToolbar(com.lumina.twinstar.client.UsageScreen.button(0, 0, () -> com.lumina.twinstar.client.UsageScreen.open(() -> this)));
         addToLeftToolbar(migrateButton());
+        addToLeftToolbar(new EffectsToggleButton(com.lumina.ae2_gvt.config.ClientConfig.HUB_EFFECTS));
     }
 
     /** Shift-click only: it takes patterns out of providers all over the network. */

@@ -3,7 +3,7 @@
   "ingredients": [
     {
       "item": "ae2_gvt:singular_crafting_unit",
-      "count": 256
+      "count": 64
     },
     {
       "item": "ae2:singularity",
