@@ -63,7 +63,7 @@ public class HexagramHubRenderer implements BlockEntityRenderer<TwinStarHubBlock
 
     @Override
     public void render(TwinStarHubBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
-        if (be.getLevel() == null || !formed(be)) {
+        if (be.getLevel() == null || !formed(be) || !ClientConfig.HUB_EFFECTS.get()) {
             return;
         }
         float time = (be.getLevel().getGameTime() % 1_728_000 + partialTick) / 20f;   // seconds

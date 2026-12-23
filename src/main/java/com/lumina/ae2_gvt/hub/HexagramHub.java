@@ -23,7 +23,6 @@ import com.lumina.lmb.core.StructureListener;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
@@ -56,9 +55,6 @@ public final class HexagramHub {
     /** Ends the name of a role that wants a slab in one half. */
     private static final String UPPER = "#top", LOWER = "#bottom";
 
-    /** Role name → the block it is named after in messages. */
-    private static final Map<String, Supplier<Block>> ROLE_BLOCKS = new HashMap<>();
-
     private HexagramHub() {
     }
 
@@ -70,7 +66,6 @@ public final class HexagramHub {
         for (int i = 1; i < roles.length; i++) {
             Supplier<Block> block = block(i);
             String name = i == HubShape.CTRL ? CONTROLLER : HubShape.BLOCK_IDS[i];
-            ROLE_BLOCKS.put(name, block);
             if (isSlab(i)) {
                 roles[i] = slabRole(byName, block, name, SlabType.BOTTOM);
                 continue;
@@ -84,7 +79,6 @@ public final class HexagramHub {
         Role<BlockState> portPlace = Role.of(PORT_ROLE, matcher(() -> HubStructureBlocks.PILLAR.get().getBlock(),
                 () -> HubStructureBlocks.PORT_BLOCK.get()));
         RoleBlocks.prefer(portPlace, () -> HubStructureBlocks.PILLAR.get().getBlock());
-        ROLE_BLOCKS.put(PORT_ROLE, () -> HubStructureBlocks.PILLAR.get().getBlock());
 
         int r = HubShape.R;
         RoleField.Builder<BlockState> b = RoleField.builder(HubShape.W, HubShape.H, HubShape.W);
@@ -143,7 +137,6 @@ public final class HexagramHub {
     private static Role<BlockState> slabRole(Map<String, Role<BlockState>> byName, Supplier<Block> block, String id, SlabType half) {
         String name = id + (half == SlabType.TOP ? UPPER : LOWER);
         return byName.computeIfAbsent(name, n -> {
-            ROLE_BLOCKS.put(n, block);
             Role<BlockState> role = Role.of(n, s -> s.is(block.get()) && s.getValue(SlabBlock.TYPE) == half
                     ? Match.of(BlockMatchers.id(s)) : null);
             RoleBlocks.place(role, () -> block.get().defaultBlockState().setValue(SlabBlock.TYPE, half));
@@ -161,16 +154,6 @@ public final class HexagramHub {
         BlockState state = block(cell & HubShape.ROLE_MASK).get().defaultBlockState();
         if ((cell & HubShape.TOP) != 0) state = state.setValue(SlabBlock.TYPE, SlabType.TOP);
         return state;
-    }
-
-    /** What a role is called in the controller's messages: the block it wants. */
-    static Component roleName(String role) {
-        Supplier<Block> block = ROLE_BLOCKS.get(role);
-        if (block == null) return Component.literal(role);
-        Component name = block.get().getName();
-        if (role.endsWith(UPPER)) return Component.translatable("message.ae2_gvt.hexagram_hub.slab_top", name);
-        if (role.endsWith(LOWER)) return Component.translatable("message.ae2_gvt.hexagram_hub.slab_bottom", name);
-        return name;
     }
 
     /** Blocks of other mods are looked up when first needed (registries are not filled at construction). */

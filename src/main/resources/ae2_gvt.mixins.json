@@ -12,7 +12,6 @@
     "BlockStateBaseMixin",
     "PlayerPhaseMixin",
     "EcoMountMixin",
-    "PatternEncodingTermMenuMixin",
     "PatternDetailsHelperMixin",
     "EcoStatusScreenMixin",
     "VariantCounterMixin"
