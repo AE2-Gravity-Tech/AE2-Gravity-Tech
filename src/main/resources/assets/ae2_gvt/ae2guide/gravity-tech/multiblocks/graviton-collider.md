@@ -29,7 +29,7 @@ Tip: put the controller down first and let the [multiblock builder](building.md)
 
 ## Running it
 
-* Put a **pattern assembly** or a **stock assembly** in place of any casing of the top or bottom ring and connect it to the ME network. While you hold one, the cells it can go in are boxed in blue.
+* Put a **pattern assembly** or a **stock assembly** in place of a casing beside, above or below the controller, and connect any one of them to the ME network: the others join by themselves. Each takes a channel. While you hold one, the cells it can go in are boxed in blue.
 * **Pattern assembly**: put processing patterns of the collider's recipes in, then order gravitons from the network.
 * **Stock assembly**: mark crystal dust and singularities; the machine keeps making gravitons from them without orders.
 * What it makes, how much and how fast is up to the recipe (see JEI or EMI). The products go into the ME network, so it needs graviton storage cells.

@@ -24,6 +24,7 @@ import com.lumina.twinstar.api.IMachine.PortRole;
 
 import appeng.api.config.Actionable;
 import appeng.api.inventories.InternalInventory;
+import appeng.api.networking.GridFlags;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.IManagedGridNode;
@@ -372,7 +373,7 @@ public class MachineAccessCore implements IMachineAccess, InternalInventoryHost,
 
     /** Picks the interface up on the grid: the host's node runs this. */
     public void setup(IManagedGridNode node) {
-        node.setFlags().setIdlePowerUsage(10).addService(IGridTickable.class, this).addService(ICraftingRequester.class, this);
+        node.setFlags(GridFlags.REQUIRE_CHANNEL).setIdlePowerUsage(10).addService(IGridTickable.class, this).addService(ICraftingRequester.class, this);
     }
 
     private void markForSave() {

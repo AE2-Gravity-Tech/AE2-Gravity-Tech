@@ -23,7 +23,7 @@ import com.lumina.ae2_gvt.elevator.SpaceElevatorBlock;
 import com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity;
 import com.lumina.ae2_gvt.hole.GravityHoleBlock;
 import com.lumina.ae2_gvt.hole.GravityHoleBlockEntity;
-import com.lumina.ae2_gvt.structure.Work;
+import com.lumina.lmb.assembly.Work;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

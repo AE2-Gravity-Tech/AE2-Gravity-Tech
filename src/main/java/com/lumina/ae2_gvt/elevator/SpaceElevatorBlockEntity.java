@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.ae2_gvt.blockentities.BlockEntities;
 import com.lumina.ae2_gvt.recipes.MiningRecipe;
-import com.lumina.ae2_gvt.structure.OrderMachineBlockEntity;
+import com.lumina.ae2_gvt.structure.GravityMachineBlockEntity;
 import com.lumina.lmb.assembly.AssemblyOrder;
 import com.lumina.lmb.assembly.AssemblyRecipe;
 
@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** The space elevator's controller: sends probes out for minerals ({@link MiningRecipes}). */
-public class SpaceElevatorBlockEntity extends OrderMachineBlockEntity {
+public class SpaceElevatorBlockEntity extends GravityMachineBlockEntity {
     public SpaceElevatorBlockEntity(BlockPos pos, BlockState state) {
         super(BlockEntities.SPACE_ELEVATOR.get(), pos, state, SpaceElevator.ID, MiningRecipes.INSTANCE,
                 ServerConfig.of(ServerConfig.ELEVATOR_LINES));

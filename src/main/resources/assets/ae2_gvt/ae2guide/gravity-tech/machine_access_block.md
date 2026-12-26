@@ -17,7 +17,7 @@ The block form of the <ItemLink id="ae2_gvt:machine_access_interface" />. It doe
 
 ## How to use
 
-1. Place it and cable it to the ME network (no channel used).
+1. Place it and cable it to the ME network (uses one channel).
 2. Link machines with the linker, up to 64 blocks away in the same dimension.
 3. Right click it: the screen and settings are those of the machine access interface.
 

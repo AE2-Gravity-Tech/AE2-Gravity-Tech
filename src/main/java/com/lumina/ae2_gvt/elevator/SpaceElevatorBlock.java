@@ -2,7 +2,7 @@ package com.lumina.ae2_gvt.elevator;
 
 import com.lumina.ae2_gvt.blockentities.BlockEntities;
 import com.lumina.ae2_gvt.menus.Menus;
-import com.lumina.ae2_gvt.structure.OrderMachineBlockEntity;
+import com.lumina.lmb.assembly.OrderMachineBlockEntity;
 
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;

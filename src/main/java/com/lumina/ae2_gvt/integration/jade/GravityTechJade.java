@@ -6,7 +6,7 @@ import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blocks.FusionController;
 import com.lumina.ae2_gvt.collider.GravitonColliderBlock;
 import com.lumina.ae2_gvt.elevator.SpaceElevatorBlock;
-import com.lumina.ae2_gvt.structure.Work;
+import com.lumina.lmb.assembly.Work;
 
 import appeng.api.integrations.igtooltip.TooltipProvider;
 import appeng.api.stacks.GenericStack;

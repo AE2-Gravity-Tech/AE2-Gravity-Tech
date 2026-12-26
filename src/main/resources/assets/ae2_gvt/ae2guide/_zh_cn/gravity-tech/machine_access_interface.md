@@ -13,7 +13,7 @@ item_ids:
 <RecipeFor id="ae2_gvt:machine_access_interface" />
 </Row>
 
-贴在机器上的 AE2 线缆部件，让机器接上 ME 网络，不占频道。它的方块版本是 <ItemLink id="ae2_gvt:machine_access_block" />，可以从远处绑定机器。
+贴在机器上的 AE2 线缆部件，让机器接上 ME 网络，占一个频道。它的方块版本是 <ItemLink id="ae2_gvt:machine_access_block" />，可以从远处绑定机器。
 
 ## 两种模式
 

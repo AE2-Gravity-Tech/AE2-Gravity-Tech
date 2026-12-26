@@ -194,6 +194,9 @@ dependencies {
     localRuntime "curse.maven:building-gadgets-298187:${building_gadgets_file}"
     // dev client only: stops the game swallowing keystrokes from Chinese / other IMEs
     localRuntime "maven.modrinth:imblocker-original:${imblocker_version}"
+
+    // profiler for the dev runs: /spark (server), /sparkc (client)
+    localRuntime "maven.modrinth:spark:${spark_version}"
 }
 
 repositories {

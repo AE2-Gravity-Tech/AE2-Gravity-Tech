@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
  */
 @EventBusSubscriber(modid = AE2GravityTech.MODID, value = Dist.CLIENT)
 public final class ClientShaders {
-    static ShaderInstance holeLens, holeBody, holeRipple, fusionPlasma, collectorLens, spaceRift, starfieldSky, starfieldBake;
+    static ShaderInstance holeLens, holeBody, holeRipple, fusionPlasma, collectorLens, colliderGlow, spaceRift, starfieldSky, starfieldBake;
 
     private ClientShaders() {
     }
@@ -35,6 +35,7 @@ public final class ClientShaders {
         event.registerShader(new ShaderInstance(provider, id("starfield_bake"), DefaultVertexFormat.NEW_ENTITY), s -> starfieldBake = s);
         event.registerShader(new ShaderInstance(provider, id("fusion_plasma"), DefaultVertexFormat.NEW_ENTITY), s -> fusionPlasma = s);
         event.registerShader(new ShaderInstance(provider, id("collector_lens"), DefaultVertexFormat.NEW_ENTITY), s -> collectorLens = s);
+        event.registerShader(new ShaderInstance(provider, id("collider_glow"), DefaultVertexFormat.NEW_ENTITY), s -> colliderGlow = s);
     }
 
     private static ResourceLocation id(String name) {

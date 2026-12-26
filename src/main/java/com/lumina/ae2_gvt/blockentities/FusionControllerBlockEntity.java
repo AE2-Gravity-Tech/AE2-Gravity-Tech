@@ -45,7 +45,7 @@ import com.lumina.ae2_gvt.recipes.FusionRecipe;
 import com.lumina.ae2_gvt.recipes.FusionPower;
 import com.lumina.ae2_gvt.recipes.FusionReactions;
 import com.lumina.ae2_gvt.structure.FusionStructure;
-import com.lumina.ae2_gvt.structure.Work;
+import com.lumina.lmb.assembly.Work;
 import com.lumina.lmb.api.Multiblocks;
 import com.lumina.lmb.core.Instance;
 import net.minecraft.network.chat.Component;
@@ -245,7 +245,7 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
             // then the FE the network holds in its storage (disks): the network's power is spent last, since the disks are of no use without it
             if (burning < energyCap)
                 burning += Math.max(0, fromNetwork(com.lumina.ae2_gvt.storage.FeEnergy.key(), energyCap - burning));
-            if (burning < energyCap && getMainNode().isActive() && getMainNode().getGrid() != null) {
+            if (burning < energyCap && online() && getMainNode().getGrid() != null) {
                 double wanted = PowerUnit.FE.convertTo(PowerUnit.AE, energyCap - burning);
                 double got = getMainNode().getGrid().getEnergyService().extractAEPower(wanted, Actionable.MODULATE, PowerMultiplier.CONFIG);
                 burning = Math.min(energyCap, burning + (long) PowerUnit.AE.convertTo(PowerUnit.FE, got));
@@ -327,14 +327,20 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
         return Math.min(MAX_RUNS, work.ready());
     }
 
+    /** On the network by a port or assembly that has a channel: AE2 lets the network through one that has none. */
+    private boolean online() {
+        IGridNode own = getMainNode().getNode();
+        return own != null && own.isActive() && links.values().stream().anyMatch(link -> link.getOtherSide(own).meetsChannelRequirements());
+    }
+
     private long intoNetwork(AEKey key, long amount, Actionable mode) {
-        if (!getMainNode().isActive() || getMainNode().getGrid() == null)
+        if (!online() || getMainNode().getGrid() == null)
             return 0;
         return getMainNode().getGrid().getStorageService().getInventory().insert(key, amount, mode, source);
     }
 
     private long fromNetwork(AEKey key, long amount) {
-        if (!getMainNode().isActive() || getMainNode().getGrid() == null)
+        if (!online() || getMainNode().getGrid() == null)
             return 0;
         return getMainNode().getGrid().getStorageService().getInventory().extract(key, amount, Actionable.MODULATE, source);
     }
@@ -346,7 +352,7 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
         long left = giving;
         // the network's power first, as far as it has room: a network that is full, or one that swallows without end (a creative
         // energy cell: its maximum is what it holds) takes nothing and the energy goes to the energy ports
-        if (getMainNode().isActive() && getMainNode().getGrid() != null) {
+        if (online() && getMainNode().getGrid() != null) {
             var energy = getMainNode().getGrid().getEnergyService();
             double room = energy.getMaxStoredPower() - energy.getStoredPower();
             if (room > 0) {
@@ -444,10 +450,13 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
         Long found = null;
         for (long p : assemblies) {
             BlockPos at = BlockPos.of(p);
-            if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof AssemblyBlockEntity assembly) || assembly.activeGrid() == null)
+            if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof AssemblyBlockEntity assembly))
                 continue;
-            if (links.containsKey(at))
+            // the link itself makes the network start again, and nothing on it is active until it has
+            if (links.containsKey(at) && (assembly.activeGrid() != null || !assembly.getMainNode().hasGridBooted()))
                 return Set.of(p);
+            if (assembly.activeGrid() == null)
+                continue;
             if (found == null || p < found)
                 found = p;
         }
@@ -568,7 +577,7 @@ public class FusionControllerBlockEntity extends AENetworkedBlockEntity implemen
                 : Component.translatable("message.ae2_gvt.fusion.reaction", reaction.id().toString(), progress, reaction.value().time());
         return Component.translatable("message.ae2_gvt.fusion.info",
                 Component.translatable(formed() ? "message.ae2_gvt.fusion.formed" : "message.ae2_gvt.fusion.not_formed"),
-                Component.translatable(getMainNode().isActive() ? "message.ae2_gvt.fusion.online" : "message.ae2_gvt.fusion.offline"),
+                Component.translatable(online() ? "message.ae2_gvt.fusion.online" : "message.ae2_gvt.fusion.offline"),
                 (long) temperature, energyCap, burning, giving, doing);
     }
 
