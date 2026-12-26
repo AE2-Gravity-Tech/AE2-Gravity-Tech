@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.compat.wtlib;
 
 import appeng.client.gui.style.ScreenStyle;
+import appeng.client.gui.widgets.BackgroundPanel;
 import appeng.init.client.InitScreens;
 import com.lumina.ae2_gvt.client.screen.TwinStarPatternTermScreen;
 import com.lumina.ae2_gvt.terminal.TwinStarPatternTermMenu;
@@ -20,6 +21,7 @@ public class QuantumTerminalScreen extends TwinStarPatternTermScreen implements 
         super(menu, playerInventory, title, style);
         if (((QuantumTerminalMenuHost) menu.getHost()).getItemStack().getItem() instanceof ItemWUT)
             addToLeftToolbar(new CycleTerminalButton(button -> cycleTerminal()));
+        widgets.add("singularityBackground", new BackgroundPanel(style.getImage("singularityBackground")));
     }
 
     public static void register(MenuType<TwinStarPatternTermMenu> menuType, String style) {

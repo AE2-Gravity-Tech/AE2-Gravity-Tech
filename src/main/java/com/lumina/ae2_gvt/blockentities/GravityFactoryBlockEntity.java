@@ -32,10 +32,13 @@ import appeng.util.inv.AppEngInternalInventory;
 import appeng.util.inv.InternalInventoryHost;
 import appeng.util.inv.filter.IAEItemFilter;
 import appeng.blockentity.grid.AENetworkBlockEntity;
+import appeng.util.SettingsFrom;
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.ae2_gvt.graviton.GravitonKey;
 import com.lumina.ae2_gvt.storage.BlackHoleCell;
 import com.lumina.ae2_gvt.recipes.RecipeAmounts;
 import com.lumina.ae2_gvt.blocks.Blocks;
+import com.lumina.ae2_gvt.blocks.GravityFactory;
 import com.lumina.ae2_gvt.items.Items;
 import com.lumina.ae2_gvt.recipes.BorrowedRecipes;
 import com.lumina.ae2_gvt.recipes.GravityProcessingRecipe;
@@ -51,6 +54,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import com.lumina.twinstar.algorithm.ae2.RecipeHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,7 +89,6 @@ import org.jetbrains.annotations.Nullable;
 public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements InternalInventoryHost, IUpgradeableObject,
         ICraftingMachine {
     public static final int MAX_SPEED_CARDS = 4;
-    public static final long ENERGY_CAPACITY = 10_000_000, ENERGY_INPUT = 1_000_000;   // FE, FE/t, without chaos matter
     public static final int MAX_CHAOS_MATTER = 16;
     /** What a slot holds: items, or buckets and the like. */
     public static final long SLOT_UNITS = 262_144;
@@ -119,6 +122,10 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
     /** Moves the outputs into the ME network as they come. */
     private boolean ejecting;
     private static final int EJECT_EVERY_TICKS = 10;
+    /** The jets stay on this long after the last step, so short gaps between runs do not rebuild the chunk mesh each time. */
+    private static final int WORKING_HOLD_TICKS = 20;
+    /** ticks left to show the factory as working */
+    private int workingTicks;
 
     public GravityFactoryBlockEntity(BlockPos pos, BlockState state) {
         super(BlockEntities.GRAVITY_FACTORY.get(), pos, state);
@@ -325,6 +332,15 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GravityFactoryBlockEntity factory) {
         factory.tick(level);
+        factory.updateWorking(level, pos, state);
+    }
+
+    private void updateWorking(Level level, BlockPos pos, BlockState state) {
+        boolean working = workingTicks > 0;
+        if (working)
+            workingTicks--;
+        if (state.getValue(GravityFactory.WORKING) != working)
+            level.setBlock(pos, state.setValue(GravityFactory.WORKING, working), Block.UPDATE_CLIENTS);
     }
 
     private void tick(Level level) {
@@ -415,7 +431,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
 
     /** Tops the buffer up from the ME network it is cabled to, as much as the buffer takes in a tick. */
     private void drawPower() {
-        long room = Math.min(ENERGY_INPUT * parallel(), energy.capacity() - energy.stored);
+        long room = Math.min(ServerConfig.of(ServerConfig.FACTORY_INPUT) * parallel(), energy.capacity() - energy.stored);
         if (room <= 0 || !getMainNode().isActive() || getMainNode().getGrid() == null)
             return;
         double got = getMainNode().getGrid().getEnergyService().extractAEPower(PowerUnits.FE.convertTo(PowerUnits.AE, room),
@@ -445,6 +461,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
             return false;
         if (!last) {
             energy.use(perStep);
+            workingTicks = WORKING_HOLD_TICKS;
             progress++;
             setChanged();
             return true;
@@ -464,6 +481,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
             return false;
         }
         energy.use(perStep);
+        workingTicks = WORKING_HOLD_TICKS;
         setChanged();
         progress = 0;
         for (int i = 0; i < taken.length; i++)
@@ -719,6 +737,24 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         }
     }
 
+    // ── memory card: the speed cards and the custom name are AE2's own part ──
+
+    private static final String EJECT_SETTING = "ae2_gvt:eject";
+
+    @Override
+    public void exportSettings(SettingsFrom mode, CompoundTag output, @Nullable Player player) {
+        super.exportSettings(mode, output, player);
+        if (mode == SettingsFrom.MEMORY_CARD)
+            output.putBoolean(EJECT_SETTING, ejecting);
+    }
+
+    @Override
+    public void importSettings(SettingsFrom mode, CompoundTag input, @Nullable Player player) {
+        super.importSettings(mode, input, player);
+        if (input.contains(EJECT_SETTING))
+            setEjecting(input.getBoolean(EJECT_SETTING));
+    }
+
     /** A recipe a pattern provider ordered, and the runs of it still to do. */
     private static final class Order {
         final ResourceLocation recipe;
@@ -750,7 +786,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
         long stored;
 
         long capacity() {
-            return ENERGY_CAPACITY * parallel();
+            return ServerConfig.of(ServerConfig.FACTORY_ENERGY) * parallel();
         }
 
         void add(long amount) {
@@ -764,7 +800,7 @@ public class GravityFactoryBlockEntity extends AENetworkBlockEntity implements I
 
         @Override
         public int receiveEnergy(int toReceive, boolean simulate) {
-            int got = (int) Math.min(toReceive, Math.min(ENERGY_INPUT * parallel(), Math.max(0, capacity() - stored)));
+            int got = (int) Math.min(toReceive, Math.min(ServerConfig.of(ServerConfig.FACTORY_INPUT) * parallel(), Math.max(0, capacity() - stored)));
             if (got > 0 && !simulate)
                 add(got);
             return got;

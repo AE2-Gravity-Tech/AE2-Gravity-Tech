@@ -75,11 +75,11 @@ public final class GravitonClient {
             AEKeyRendering.register(FeKeyType.INSTANCE, FeKey.class, new Renderer<>(k -> new ItemStack(FeEnergy.ICON.get())));
             for (Gravitons.Tier t : Gravitons.Tier.values()) {
                 StorageCellModels.registerModel(t.cell().get(),
-                        new ResourceLocation("ae2", "block/drive/cells/" + t.size + "_item_cell"));
+                        new ResourceLocation("ae2", t.driveModel()));
             }
-            for (com.lumina.ae2_gvt.storage.FeCells.Tier t : com.lumina.ae2_gvt.storage.FeCells.Tier.values()) {
+            for (com.lumina.ae2_gvt.storage.UniversalCells.Tier t : com.lumina.ae2_gvt.storage.UniversalCells.Tier.values()) {
                 StorageCellModels.registerModel(t.cell().get(),
-                        new ResourceLocation("ae2", "block/drive/cells/" + t.size + "_item_cell"));
+                        new ResourceLocation("ae2", t.driveModel()));
             }
             StorageCellModels.registerModel(Gravitons.INFINITE_CELL.get(),
                     new ResourceLocation("ae2", "block/drive/cells/256k_item_cell"));

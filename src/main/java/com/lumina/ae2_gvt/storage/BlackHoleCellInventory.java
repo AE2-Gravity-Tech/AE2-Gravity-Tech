@@ -14,6 +14,7 @@ import appeng.api.stacks.KeyCounter;
 import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.twinstar.api.IBigStorage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -25,19 +26,18 @@ import net.minecraft.world.item.ItemStack;
  */
 final class BlackHoleCellInventory implements StorageCell, IBigStorage {
     private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
-    private static final double IDLE_DRAIN = 10;
 
     private final ItemStack stack;
     private final boolean recovery;
-    private final BlackHoleDisks disks;
+    private final BlackHoleDisk disk;
     private final Map<AEKey, BigInteger> contents;
     private final ISaveProvider host;
 
-    BlackHoleCellInventory(ItemStack stack, BlackHoleDisks disks, Map<AEKey, BigInteger> contents, ISaveProvider host) {
+    BlackHoleCellInventory(ItemStack stack, BlackHoleDisk disk, ISaveProvider host) {
         this.stack = stack;
         this.recovery = stack.getItem() instanceof BlackHoleCell cell && cell.recovery;
-        this.disks = disks;
-        this.contents = contents;
+        this.disk = disk;
+        this.contents = disk.contents;
         this.host = host;
     }
 
@@ -48,12 +48,12 @@ final class BlackHoleCellInventory implements StorageCell, IBigStorage {
 
     @Override
     public double getIdleDrain() {
-        return IDLE_DRAIN;
+        return ServerConfig.of(ServerConfig.BLACK_HOLE_DISK_DRAIN);
     }
 
     @Override
     public void persist() {
-        disks.setDirty();
+        // a change says so itself; AE2 also asks when nothing did
     }
 
     @Override
@@ -135,7 +135,7 @@ final class BlackHoleCellInventory implements StorageCell, IBigStorage {
     }
 
     private void saved() {
-        disks.setDirty();
+        disk.setDirty();
         if (host != null)
             host.saveChanges();
     }

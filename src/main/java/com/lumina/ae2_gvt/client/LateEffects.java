@@ -70,7 +70,7 @@ public final class LateEffects<T extends BlockEntity> implements BlockEntityRend
 
     /**
      * The frame's depth as it was before the translucent blocks. A block entity draw comes before them, so what is put off has to
-     * be hidden by the same depth, or a star behind containment glass is hidden by the glass.
+     * be hidden by the same depth, or a star behind crystal glass is hidden by the glass.
      */
     private static TextureTarget opaque;
     private static boolean captured;

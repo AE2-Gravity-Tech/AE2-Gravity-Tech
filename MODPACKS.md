@@ -70,3 +70,29 @@ ServerEvents.recipes(event => {
   }).id('kubejs:borrow_circuit_cutter')
 })
 ```
+
+## Space Elevator / 太空電梯
+
+`ae2_gvt:space_mining` has a probe's amounts, time and FE; `ae2_gvt:mining_rock` says which rock an ore takes. Ores that no
+`mining_rock` recipe names get theirs from the world generation settings of a normal world.
+`ae2_gvt:space_mining` 是每種探測器的數量、時間和 FE；`ae2_gvt:mining_rock` 指定礦石要用哪種岩石。沒寫到的礦石，照標準世界的生成設定決定。
+
+```json
+{
+  "type": "ae2_gvt:mining_rock",
+  "rock": "minecraft:deepslate",
+  "level": 2,
+  "ores": ["minecraft:deepslate_gold_ore"]
+}
+```
+
+`level` is the probe: 1 gravity, 2 anti-gravity, 3 paradox; leave it out to go by how rare the ore is. Items in `ores` need not be
+in an ore tag. A recipe of a pack goes before the mod's own for the same ore. Item tags `ae2_gvt:mining/excluded`, `extra`,
+`precious` and `rare` work as well; `precious` and `rare` count only where `level` is left out.
+`level` 是探測器等級：1 引力、2 反引力、3 悖論，不寫就照稀有度。`ores` 裡的物品不必有礦石標籤。同一種礦石，整合包的配方優先於模組內建的。
+
+## Numbers / 數值
+
+The balance of the machines (the fusion generator's output limit, the parallel's graviton cost, gravitons from holes and more) is in
+`<world>/serverconfig/ae2_gvt-server.toml` (for new worlds: `defaultconfigs/`); generators and the armor are in `config/ae2_gvt-common.toml`.
+機器的平衡數值（核融合產電上限、並行的引力子消耗、黑洞放出的引力子等）在 `<world>/serverconfig/ae2_gvt-server.toml` （新世界的預設放 `defaultconfigs/`）；發電機和護甲在 `config/ae2_gvt-common.toml`。

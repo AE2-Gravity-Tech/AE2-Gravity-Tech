@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "item": "ae2_gvt:antigravity_machine_casing"
+    }
+  },
+  "pattern": [
+    "C  ",
+    "CC ",
+    "CCC"
+  ],
+  "result": {
+    "item": "ae2_gvt:antigravity_machine_casing_stairs",
+    "count": 4
+  }
+}

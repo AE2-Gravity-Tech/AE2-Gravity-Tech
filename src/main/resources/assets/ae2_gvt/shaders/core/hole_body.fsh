@@ -5,6 +5,7 @@
 //    stars on white for the white hole), a rim so it still reads as a sphere
 //  - disc: black hole - violet-white matter glowing as it spirals in; white hole - dark matter
 //    thrown out, turning the other way
+//  - blue flag: the large gravity factory's amber disc, and (without the disc flag) the squares falling into it
 
 uniform float GameTime;
 
@@ -16,6 +17,7 @@ in vec3 viewNormal;
 out vec4 fragColor;
 
 const float DISC_IN = 1.25, DISC_OUT = 2.7;   // HoleRenderer
+const float AMBER_IN = 1.25, AMBER_OUT = 3.03;   // LargeGravityFactoryRenderer
 
 float hash13(vec3 p) {
     return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -71,9 +73,25 @@ float starfield(vec2 px, float t) {
     return clamp(val, 0.0, 1.0);
 }
 
+// slow three-armed spiral, from dull orange at the edge to pale yellow at the hole
+vec4 amberDisc(float t) {
+    const vec3 RAMP[5] = vec3[5](vec3(0.62, 0.22, 0.05), vec3(0.93, 0.45, 0.08), vec3(1.0, 0.68, 0.16), vec3(1.0, 0.87, 0.5), vec3(1.0, 0.97, 0.85));
+    float rd = length(local);
+    float fall = clamp((AMBER_OUT - rd) / (AMBER_OUT - AMBER_IN), 0.0, 1.0);
+    float turn = atan(local.y, local.x) * 3.0 - log(max(rd, 0.01)) * 7.0 + t * 1.5708;
+    float b = pow(fall, 0.9) * (0.45 + 0.4 * (0.5 + 0.5 * sin(turn)) + 0.15 * (0.5 + 0.5 * sin(turn * 2.0 + 1.3)));
+    float heat = clamp(pow(b, 0.8) * pow(fall, 0.35) * 4.3, 0.0, 3.999);
+    int i = int(heat);
+    return vec4(mix(RAMP[i], RAMP[i + 1], heat - float(i)), clamp(b * 1.7, 0.0, 0.97) * clamp((rd - AMBER_IN) / 0.14, 0.0, 1.0));
+}
+
 void main() {
     float t = GameTime * 1200.0;
     bool white = flags.r > 0.5;
+    if (flags.b > 0.5) {
+        fragColor = flags.g > 0.5 ? amberDisc(t) : vec4(mix(vec3(1.0, 0.72, 0.22), vec3(1.0, 0.93, 0.62), local.x), flags.a);
+        return;
+    }
     if (flags.g < 0.5) {
         float stars = starfield(gl_FragCoord.xy, t);
         float ndv = abs(dot(normalize(viewNormal), normalize(-viewPos)));

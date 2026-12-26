@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.hole;
 
 import appeng.decorative.solid.BuddingCertusQuartzBlock;
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.CrystalLine;
 
@@ -32,15 +33,19 @@ import com.lumina.ae2_gvt.graviton.GravitonKey;
  * an item lands on and is swallowed by); towards its neighbours it counts as a full block, so crystal
  * buds can stand on all six faces.
  * <p>
- * Growth: as AE2's budding certus (a random tick, then one in five, picks a face and grows the bud
+ * Growth: as AE2's budding certus (a random tick, then one in five by default, picks a face and grows the bud
  * there a stage), but only while the hole has nutrients - each stage eats one - and it never decays.
- * Each stage lets {@link #GRAVITONS_PER_STAGE} gravitons go, caught in full by every 引力子收集器 near.
+ * Each stage lets {@link #gravitonsPerStage} gravitons go, caught in full by every 引力子收集器 near.
  */
 public class GravityHoleBlock extends Block implements EntityBlock {
     /** Gravitons let go by each bud stage grown (anti-gravitons on a white hole). */
-    public static final int GRAVITONS_PER_STAGE = 16;
+    public static int gravitonsPerStage() {
+        return ServerConfig.of(ServerConfig.HOLE_STAGE_GRAVITONS);
+    }
     /** Gravitons let go when the hole is blown up (anti-gravitons on a white hole). */
-    public static final int GRAVITONS_ON_EXPLOSION = 128;
+    public static int gravitonsOnExplosion() {
+        return ServerConfig.of(ServerConfig.HOLE_BLAST_GRAVITONS);
+    }
     private static final Direction[] DIRECTIONS = Direction.values();
     private static final double LO = 0.5 - GravityHole.RADIUS, HI = 0.5 + GravityHole.RADIUS;
     private static final VoxelShape HOLE = Shapes.box(LO, LO, LO, HI, HI, HI);
@@ -116,12 +121,12 @@ public class GravityHoleBlock extends Block implements EntityBlock {
             return;
         com.lumina.ae2_gvt.payload.ModNet.near(server, pos.getX() + 0.5, pos.getY() + 0.5,
                 pos.getZ() + 0.5, 160, new com.lumina.ae2_gvt.payload.HoleBurstPayload(pos, 48));
-        GravitonCollector.release(level, pos, white ? GravitonKey.ANTIGRAVITON : GravitonKey.GRAVITON, GRAVITONS_ON_EXPLOSION);
+        GravitonCollector.release(level, pos, white ? GravitonKey.ANTIGRAVITON : GravitonKey.GRAVITON, gravitonsOnExplosion());
     }
 
     @Override
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(5) != 0 || !(level.getBlockEntity(pos) instanceof GravityHoleBlockEntity hole) || hole.nutrients() <= 0)
+        if (random.nextInt(ServerConfig.of(ServerConfig.HOLE_GROWTH_ODDS)) != 0 || !(level.getBlockEntity(pos) instanceof GravityHoleBlockEntity hole) || hole.nutrients() <= 0)
             return;
         Direction direction = Util.getRandom(DIRECTIONS, random);
         BlockPos at = pos.relative(direction);
@@ -142,7 +147,7 @@ public class GravityHoleBlock extends Block implements EntityBlock {
                 .setValue(AmethystClusterBlock.WATERLOGGED, there.getFluidState().getType() == Fluids.WATER));
         hole.eat();
         // the stage grown lets gravitons (white: anti-gravitons) go; every networked collector near catches them all, else they are lost
-        GravitonCollector.release(level, pos, white ? GravitonKey.ANTIGRAVITON : GravitonKey.GRAVITON, GRAVITONS_PER_STAGE);
+        GravitonCollector.release(level, pos, white ? GravitonKey.ANTIGRAVITON : GravitonKey.GRAVITON, gravitonsPerStage());
     }
 
     private static boolean grows(BlockState there, Block stage, Direction direction) {

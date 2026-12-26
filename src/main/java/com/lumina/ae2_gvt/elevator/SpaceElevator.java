@@ -1,9 +1,13 @@
 package com.lumina.ae2_gvt.elevator;
 
-import java.util.List;
 import java.util.function.Supplier;
 
 import com.lumina.ae2_gvt.AE2GravityTech;
+import com.lumina.ae2_gvt.blocks.Blocks;
+import com.lumina.ae2_gvt.hub.HubStructureBlocks;
+import com.lumina.lmb.assembly.Assemblies;
+import com.lumina.lmb.assembly.AssemblyContent;
+import com.lumina.lmb.api.MultiblockParts;
 import com.lumina.lmb.api.BlockMatchers;
 import com.lumina.lmb.api.FormedLooks;
 import com.lumina.lmb.api.Multiblocks;
@@ -11,7 +15,6 @@ import com.lumina.lmb.api.RoleBlocks;
 import com.lumina.lmb.core.Definition;
 import com.lumina.lmb.core.Instance;
 import com.lumina.lmb.core.Match;
-import com.lumina.lmb.core.Matcher;
 import com.lumina.lmb.core.Pos;
 import com.lumina.lmb.core.Role;
 import com.lumina.lmb.core.RoleField;
@@ -19,29 +22,28 @@ import com.lumina.lmb.core.Shape;
 import com.lumina.lmb.core.StructureListener;
 
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.MapColor;
 import com.lumina.ae2_gvt.reg.DeferredBlock;
 import com.lumina.ae2_gvt.reg.DeferredItem;
 
 /**
- * The space elevator (太空電梯) for the lumina-multiblock lib: shape in {@link SpaceElevatorShape}, 320
- * tall (161×319×161 box), about 143,000 blocks. Built from AE2's decorative blocks so a player can make
- * them in bulk; only the controller is ours.
+ * The space elevator (太空電梯) for the lumina-multiblock lib: shape in {@link SpaceElevatorShape}, 160 tall and 81 across, about
+ * 27,600 blocks, all of them our own building blocks.
  * <ul>
- *   <li>shell (white): AE2 smooth quartz block</li>
- *   <li>frame (dark): AE2 smooth sky stone block</li>
- *   <li>deck (floors, ramp steps): AE2 sky stone brick, and its slab for the ramp's half steps</li>
- *   <li>conduit (cyan glow): AE2 vibrant quartz glass</li>
- *   <li>light (warm): ochre froglight</li>
- *   <li>cable (between the rings): AE2 sky stone brick wall</li>
+ *   <li>shell, legs, ramps: antigravity machine casing; the ramps' half steps: its slab</li>
+ *   <li>dark (floors, core): gravity machine casing</li>
+ *   <li>frame (openwork of the legs, railings): antigravity frame</li>
+ *   <li>light (windows, stripes): antigravity crystal glass, lit once the elevator stands</li>
  * </ul>
+ * It mines ({@link MiningRecipes}): any casing of the lowest rows of the outer wall may be a pattern or stock assembly instead,
+ * which is how it gets its work.
  * The controller sits on the core's face at the top of a ramp and faces out of it; the rest is the same
  * all round, so it may face any of the four sides (the lib turns the structure to match).
  */
@@ -50,12 +52,11 @@ public final class SpaceElevator {
 
     public static final DeferredBlock<SpaceElevatorBlock> BLOCK = AE2GravityTech.BLOCKS.registerBlock("space_elevator",
             SpaceElevatorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(2.2f, 11f)
-                    .sound(SoundType.METAL).lightLevel(s -> s.getValue(SpaceElevatorBlock.FORMED) ? 12 : 0));
-    public static final DeferredItem<BlockItem> ITEM = AE2GravityTech.ITEMS.registerSimpleBlockItem("space_elevator", BLOCK);
+                    .sound(SoundType.METAL).lightLevel(s -> s.getValue(SpaceElevatorBlock.FORMED) ? 12 : 0).noOcclusion());
+    public static final DeferredItem<BlockItem> ITEM = MultiblockParts.controller(
+            AE2GravityTech.ITEMS.registerSimpleBlockItem("space_elevator", BLOCK));
 
-    /** The main block of each role (index = role id in {@link SpaceElevatorShape}); also what /gvt elevator build places. */
-    static final String[] BLOCK_IDS = {null, "ae2:smooth_quartz_block", "ae2:smooth_sky_stone_block", "ae2:sky_stone_brick",
-            "ae2:quartz_vibrant_glass", "minecraft:ochre_froglight", "ae2:sky_stone_brick_wall", null, "ae2:sky_stone_brick_slab"};
+    private static final String LIGHT_ROLE = SpaceElevatorShape.ROLE_NAMES[SpaceElevatorShape.LIGHT];
 
     private SpaceElevator() {
     }
@@ -65,27 +66,37 @@ public final class SpaceElevator {
         @SuppressWarnings("unchecked")
         Role<BlockState>[] roles = new Role[SpaceElevatorShape.ROLE_NAMES.length];
         for (int i = 1; i < roles.length; i++) {
-            Supplier<Block> block = i == SpaceElevatorShape.CTRL ? BLOCK::get : lookup(BLOCK_IDS[i]);
-            roles[i] = Role.of(SpaceElevatorShape.ROLE_NAMES[i], matcher(block));
+            Supplier<? extends Block> block = blockOf(i);
+            boolean slab = i == SpaceElevatorShape.SLAB;
+            roles[i] = Role.of(SpaceElevatorShape.ROLE_NAMES[i],
+                    s -> s.is(block.get()) && (!slab || s.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) ? Match.of(BlockMatchers.id(s)) : null);
             if (i != SpaceElevatorShape.CTRL) RoleBlocks.prefer(roles[i], block);
         }
+        Supplier<? extends Block> shell = blockOf(SpaceElevatorShape.SHELL);
+        Role<BlockState> port = Role.of("port", s -> s.is(shell.get()) || s.is(AssemblyContent.PATTERN.get()) || s.is(AssemblyContent.STOCK.get())
+                ? Match.of(BlockMatchers.id(s)) : null);
+        RoleBlocks.prefer(port, shell);
         int r = SpaceElevatorShape.R;
         RoleField.Builder<BlockState> b = RoleField.builder(SpaceElevatorShape.W, SpaceElevatorShape.H, SpaceElevatorShape.W);
         for (int y = 0; y < SpaceElevatorShape.H; y++) {
             for (int z = -r; z <= r; z++) {
                 for (int x = -r; x <= r; x++) {
                     int id = SpaceElevatorShape.role(x, y, z);
-                    if (id != 0) b.set(x + r, y, z + r, roles[id]);
+                    if (id != 0) b.set(x + r, y, z + r, SpaceElevatorShape.takesAssembly(x, y, z) ? port : roles[id]);
                 }
             }
         }
         b.anchor(SpaceElevatorShape.CTRL_X + r, SpaceElevatorShape.CTRL_Y, SpaceElevatorShape.CTRL_Z + r);
 
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(SpaceElevatorCommands::register);   // /gvt elevator build
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(MiningRecipes::sync);
+        Assemblies.register(ID, MiningRecipes.INSTANCE);
         FormedLooks.set(ID, "controller", s -> s.hasProperty(SpaceElevatorBlock.FORMED) ? s.setValue(SpaceElevatorBlock.FORMED, true) : s);
+        FormedLooks.set(ID, LIGHT_ROLE, s -> HubStructureBlocks.ANTIGRAVITY_WINDOW_LIT.get().defaultBlockState());
         Multiblocks.register(Definition.builder(ID, Shape.fixed(b.build()))
                 // the unturned controller faces south, out of the core's south face
                 .facing(new int[]{0, 0, 1}, SpaceElevator::frontOf)
+                .hatchKinds(AssemblyContent.PATTERN_KIND, AssemblyContent.STOCK_KIND)
                 .listener(new StructureListener<>() {
                     @Override
                     public void formed(Instance<BlockState> s) {
@@ -120,22 +131,16 @@ public final class SpaceElevator {
         return new int[]{d.getStepX(), d.getStepY(), d.getStepZ()};
     }
 
-    /** A block from another mod, looked up when first needed (registries are not filled at construction). */
-    static Supplier<Block> lookup(String id) {
-        ResourceLocation key = new ResourceLocation(id);
-        Block[] cache = new Block[1];
-        return () -> {
-            if (cache[0] == null) cache[0] = BuiltInRegistries.BLOCK.get(key);
-            return cache[0];
+    /** The block of a role of {@link SpaceElevatorShape}; also what /gvt elevator build places. */
+    static Supplier<? extends Block> blockOf(int role) {
+        return switch (role) {
+            case SpaceElevatorShape.SHELL -> Blocks.ANTIGRAVITY_MACHINE_CASING;
+            case SpaceElevatorShape.DARK -> Blocks.GRAVITY_MACHINE_CASING;
+            case SpaceElevatorShape.FRAME -> Blocks.ANTIGRAVITY_FRAME;
+            case SpaceElevatorShape.LIGHT -> Blocks.ANTIGRAVITY_WINDOW;
+            case SpaceElevatorShape.SLAB -> Blocks.ANTIGRAVITY_MACHINE_CASING_SLAB;
+            case SpaceElevatorShape.CTRL -> BLOCK;
+            default -> throw new IllegalArgumentException("role " + role);
         };
-    }
-
-    private static Matcher<BlockState> matcher(Supplier<Block> block) {
-        return s -> s.is(block.get()) ? Match.of(BlockMatchers.id(s)) : null;
-    }
-
-    /** Creative tab entries. */
-    public static List<DeferredItem<BlockItem>> items() {
-        return List.of(ITEM);
     }
 }

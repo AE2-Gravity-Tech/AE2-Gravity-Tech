@@ -6,6 +6,7 @@ import java.util.List;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.client.FactoryRecipeLook;
+import com.lumina.ae2_gvt.factory.FactoryCircuits;
 import com.lumina.ae2_gvt.recipes.BorrowedRecipes;
 import com.lumina.ae2_gvt.recipes.SizedFluid;
 import mezz.jei.api.forge.ForgeTypes;
@@ -122,6 +123,7 @@ public class GravityFactoryJei implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(Blocks.GRAVITY_FACTORY.get(), TYPE);
+        registration.addRecipeCatalyst(com.lumina.ae2_gvt.factory.LargeGravityFactory.CONTROLLER.get(), TYPE);
         registration.addRecipeCatalyst(Items.CHAOS_MATTER.get(), TYPE);
     }
 
@@ -247,13 +249,13 @@ public class GravityFactoryJei implements IModPlugin {
 
         @Override
         public void draw(RecipeHolder<GravityProcessingRecipe> holder, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
-            FactoryRecipeLook.draw(g, holder.value(), FactoryRecipeLook::inSlot, true);
+            FactoryRecipeLook.draw(g, holder.value(), FactoryCircuits.of(holder.id()), FactoryRecipeLook::inSlot, true);
         }
 
         @Override
         public List<Component> getTooltipStrings(RecipeHolder<GravityProcessingRecipe> holder, IRecipeSlotsView slots,
                                                  double mouseX, double mouseY) {
-            return FactoryRecipeLook.tooltip(holder.value(), mouseX, mouseY);
+            return FactoryRecipeLook.tooltip(holder.value(), FactoryCircuits.of(holder.id()), mouseX, mouseY);
         }
     }
 }

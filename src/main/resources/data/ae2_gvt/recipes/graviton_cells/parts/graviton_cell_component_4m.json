@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": {
+      "item": "ae2_gvt:paradox_dust"
+    },
+    "b": {
+      "item": "ae2_gvt:paradox_processor"
+    },
+    "c": {
+      "item": "ae2_gvt:graviton_cell_component_1m"
+    },
+    "d": {
+      "item": "ae2_gvt:paradox_alloy_plate"
+    }
+  },
+  "pattern": [
+    "aba",
+    "cdc",
+    "aca"
+  ],
+  "result": {
+    "item": "ae2_gvt:graviton_cell_component_4m",
+    "count": 1
+  }
+}

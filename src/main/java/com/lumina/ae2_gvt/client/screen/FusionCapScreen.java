@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.client.screen;
 
 import com.lumina.ae2_gvt.blockentities.FusionControllerBlockEntity;
+import com.lumina.ae2_gvt.recipes.FusionPower;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.menus.FusionControllerMenu;
 
@@ -23,7 +24,7 @@ public class FusionCapScreen extends AESubScreen<FusionControllerMenu, FusionCon
         cap = widgets.addNumberEntryWidget("cap", NumberEntryType.UNITLESS);
         ((AmountEntry) cap).ae2_gvt$enableAmounts();
         cap.setTextFieldStyle(style.getWidget("capInput"));
-        cap.setMinValue((long) FusionControllerBlockEntity.AMBIENT);
+        cap.setMinValue((long) FusionPower.ambient());
         cap.setMaxValue(temperatureOf(FusionControllerBlockEntity.MAX_CAP));
         cap.setLongValue(temperatureOf(getMenu().energyCap));
         cap.setOnChange(() -> cap.getLongValue().ifPresent(k -> getMenu().setEnergyCap(energyFor(k))));
@@ -31,10 +32,10 @@ public class FusionCapScreen extends AESubScreen<FusionControllerMenu, FusionCon
     }
 
     private static long temperatureOf(long fePerTick) {
-        return Math.round(FusionControllerBlockEntity.AMBIENT + fePerTick * FusionControllerBlockEntity.KELVIN_PER_FE);
+        return Math.round(FusionPower.ambient() + fePerTick * FusionPower.kelvinPerFe());
     }
 
     private static long energyFor(long kelvin) {
-        return Math.round((kelvin - FusionControllerBlockEntity.AMBIENT) / FusionControllerBlockEntity.KELVIN_PER_FE);
+        return Math.round((kelvin - FusionPower.ambient()) / FusionPower.kelvinPerFe());
     }
 }

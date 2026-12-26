@@ -1,0 +1,22 @@
+{
+  "type": "ae2_gvt:graviton_collider",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:antigravity_dust",
+      "count": 64
+    },
+    {
+      "item": "ae2:singularity",
+      "count": 1
+    }
+  ],
+  "results": [
+    {
+      "#c": "ae2_gvt:graviton",
+      "id": "antigraviton",
+      "#": 262144
+    }
+  ],
+  "time": 20,
+  "energy": 5000000000
+}

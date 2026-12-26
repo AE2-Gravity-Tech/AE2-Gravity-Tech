@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": {
+      "item": "ae2:quartz_glass"
+    },
+    "b": {
+      "item": "ae2:fluix_dust"
+    },
+    "c": {
+      "item": "ae2_gvt:gravity_alloy_ingot"
+    },
+    "d": {
+      "item": "ae2:fluix_crystal"
+    }
+  },
+  "pattern": [
+    "aba",
+    "b b",
+    "cdc"
+  ],
+  "result": {
+    "item": "ae2_gvt:universal_cell_housing",
+    "count": 1
+  }
+}

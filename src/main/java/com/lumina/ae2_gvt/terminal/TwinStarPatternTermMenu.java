@@ -102,6 +102,7 @@ public class TwinStarPatternTermMenu extends PatternEncodingTermMenu {
             subMachineSlots.add(sub);
             this.addSlot(sub, TwinStarTerminal.SUB_MACHINE_SLOTS);
         }
+        host.addSlots(this::addSlot);
 
         // one combined pattern type: no crafting / smithing / stonecutting modes
         this.mode = EncodingMode.PROCESSING;

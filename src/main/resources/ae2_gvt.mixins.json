@@ -8,6 +8,8 @@
   "mixins": [
     "CraftingServiceMixins",
     "ControllerValidatorMixin",
+    "CraftingCpuLogicMixin",
+    "TwinStarServiceMixin",
     "GridMixin",
     "NetworkStatusMenuMixin",
     "BlockStateBaseMixin",

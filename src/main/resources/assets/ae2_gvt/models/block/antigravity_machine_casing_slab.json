@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ae2_gvt:block/antigravity_machine_casing",
+    "top": "ae2_gvt:block/antigravity_machine_casing",
+    "side": "ae2_gvt:block/antigravity_machine_casing"
+  }
+}

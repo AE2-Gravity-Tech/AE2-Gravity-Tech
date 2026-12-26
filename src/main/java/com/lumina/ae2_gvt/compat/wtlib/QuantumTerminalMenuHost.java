@@ -3,13 +3,17 @@ package com.lumina.ae2_gvt.compat.wtlib;
 import java.util.function.BiConsumer;
 
 import appeng.helpers.IPatternTerminalLogicHost;
+import appeng.menu.SlotSemantic;
+import appeng.menu.slot.RestrictedInputSlot;
 import com.lumina.ae2_gvt.terminal.ITwinStarTermHost;
 import com.lumina.ae2_gvt.terminal.TwinStarTermState;
+import de.mari_023.ae2wtlib.AE2wtlibSlotSemantics;
 import de.mari_023.ae2wtlib.terminal.WTMenuHost;
 import appeng.menu.ISubMenu;
 import appeng.parts.encoding.PatternEncodingLogic;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
@@ -29,6 +33,7 @@ public class QuantumTerminalMenuHost extends WTMenuHost implements ITwinStarTerm
     public QuantumTerminalMenuHost(Player player, Integer slot, ItemStack stack, BiConsumer<Player, ISubMenu> returnToMainMenu) {
         super(player, slot, stack, returnToMainMenu);
         this.openedAt = player.level().getGameTime();
+        readFromNbt();      // the singularity and the view cells: ae2wtlib leaves it to each terminal
         CompoundTag tag = getItemStack().getTag();
         if (tag != null && tag.contains(KEY)) {
             CompoundTag saved = tag.getCompound(KEY);
@@ -51,6 +56,13 @@ public class QuantumTerminalMenuHost extends WTMenuHost implements ITwinStarTerm
         if (getPlayer().isCreative())
             return amount;
         return super.extractAEPower(amount, mode, multiplier);
+    }
+
+    /** The quantum entangled singularity the quantum bridge card works with. */
+    @Override
+    public void addSlots(BiConsumer<Slot, SlotSemantic> to) {
+        to.accept(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.QE_SINGULARITY, getSubInventory(INV_SINGULARITY), 0),
+                AE2wtlibSlotSemantics.SINGULARITY);
     }
 
     @Override

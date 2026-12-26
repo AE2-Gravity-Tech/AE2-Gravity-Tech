@@ -175,7 +175,7 @@ public final class HexagramHub {
         return new int[]{d.getStepX(), d.getStepY(), d.getStepZ()};
     }
 
-    /** Joined crystals and plates, lit veins and edges; ports keep their own look. */
+    /** Joined crystals and plates, lit veins and edges; a port shows the pillar it stands in for, round its own middle. */
     private static void formedLooks() {
         FormedLooks.set(ID, CONTROLLER, s -> s.hasProperty(TwinStarHubBlock.FORMED) ? s.setValue(TwinStarHubBlock.FORMED, true) : s);
         FormedLooks.set(ID, "ae2_gvt:gravity_block", s -> HubStructureBlocks.GRAVITY_JOINED.get().defaultBlockState());
@@ -187,7 +187,9 @@ public final class HexagramHub {
         lit("ae2_gvt:hub_helix_white", HubLookBlock.FORMED);
         lit("ae2_gvt:hub_ring", HubRingBlock.FORMED);
         lit("ae2_gvt:hub_pillar", HubPillarBlock.FORMED);
-        lit(PORT_ROLE, HubPillarBlock.FORMED);   // a port has no such property and stays as it is
+        lit(PORT_ROLE, HubPillarBlock.FORMED);
+        // in any structure that takes the port, the fusion tower too
+        FormedLooks.hatch(HubStructureBlocks.PORT_BLOCK, new ResourceLocation(AE2GravityTech.MODID, "block/hub_port_overlay"));
     }
 
     private static void lit(String role, BooleanProperty formed) {

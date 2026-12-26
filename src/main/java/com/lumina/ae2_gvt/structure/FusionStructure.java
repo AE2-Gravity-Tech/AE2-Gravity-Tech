@@ -1,87 +1,138 @@
 package com.lumina.ae2_gvt.structure;
 
 import java.util.Arrays;
-import java.util.Map;
+import java.util.List;
 import java.util.function.Supplier;
 
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blocks.Blocks;
-import com.lumina.ae2_gvt.blocks.FusionController;
-import com.lumina.ae2_gvt.blocks.GravityConstrainer;
 import com.lumina.ae2_gvt.blocks.StructureFrameBlock;
+import com.lumina.ae2_gvt.factory.LargeGravityFactory;
 import com.lumina.ae2_gvt.hub.HexagramHub;
 import com.lumina.ae2_gvt.hub.HubStructureBlocks;
+import com.lumina.ae2_gvt.recipes.FusionReactions;
 import com.lumina.lmb.api.BlockMatchers;
+import com.lumina.lmb.api.FormedLooks;
 import com.lumina.lmb.api.Multiblocks;
 import com.lumina.lmb.api.RoleBlocks;
+import com.lumina.lmb.assembly.Assemblies;
+import com.lumina.lmb.assembly.AssemblyContent;
 import com.lumina.lmb.core.Definition;
 import com.lumina.lmb.core.Match;
 import com.lumina.lmb.core.Matcher;
 import com.lumina.lmb.core.Role;
 import com.lumina.lmb.core.RoleField;
 import com.lumina.lmb.core.Shape;
+import com.lumina.lmb.core.Transform;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 
 /**
- * The fusion generator's chamber: a 9x9x9 cube around a 7x7x7 inside.
+ * The fusion generator: a tower of machine casings round a star (shape in {@link FusionTowerShape}), which took the place of
+ * the 9x9x9 chamber on 2026-12-24. The id stays the chamber's, so saves carry on.
  * <ul>
- *   <li>the 12 edges (corners included): structure frame</li>
- *   <li>the faces: containment glass or structure frame, at least one structure port in any such cell, energy
- *       ports for FE as wanted; the
- *       controller in the middle of one of the four side walls, facing out</li>
- *   <li>inside, 7x7x7: six gravity constrainers, one against the middle of each wall on the
- *       inside, pointing at the centre (turned to do so when it forms, so they can be placed any
- *       way round); everything else empty, for the plasma</li>
+ *   <li>frame: antigravity machine casing, its stairs and slabs; side walls and foot plate: gravity machine casing;
+ *       base: paradox machine casing; lights: antigravity crystal glass, lit once the tower stands</li>
+ *   <li>any block of the foot plate may be a structure port, an energy port, a pattern assembly or a stock assembly
+ *       instead; at least one port or assembly, to reach the network through</li>
+ *   <li>the controller stands in the middle of the base and may face any way; the star and its rings are drawn by the
+ *       client</li>
  * </ul>
- * The multiblock lib finds and watches it (definition
- * {@link #ID}); this class only says what it looks like, and does what forming changes in the world.
  */
 public final class FusionStructure {
     public static final String ID = AE2GravityTech.MODID + ":fusion_chamber";
-    /** The kind of an energy port among the chamber's members. */
+    /** The kind of an energy port among the tower's members. */
     public static final String ENERGY_PORT_KIND = AE2GravityTech.MODID + ":energy_port";
-    public static final int SIZE = 9;
-    private static final int LAST = SIZE - 1, MID = SIZE / 2;
+    private static final String LIGHT_ROLE = "light";
+    /** The old chamber's size, for {@link #resetOldFrames}. */
+    private static final int OLD_SIZE = 9;
 
     private FusionStructure() {
     }
 
-    /** Registers the chamber with the multiblock lib (during mod construction). */
+    /** Registers the tower with the multiblock lib (during mod construction). */
     public static void register() {
-        Role<BlockState> controller = Role.of("controller", block(Blocks.FUSION_CONTROLLER));
-        Role<BlockState> frame = Role.of("frame", s -> s.getBlock() instanceof StructureFrameBlock ? Match.of(BlockMatchers.id(s)) : null);
-        // the walls: glass or frame, a structure port where an ME cable comes in, an energy port where FE does
-        Role<BlockState> wall = Role.of("wall", block(Blocks.CONTAINMENT_GLASS, Blocks.STRUCTURE_FRAME, () -> HubStructureBlocks.PORT_BLOCK.get(), Blocks.ENERGY_PORT));
-        RoleBlocks.prefer(wall, Blocks.CONTAINMENT_GLASS);
-        Role<BlockState> constrainer = Role.of("constrainer", block(Blocks.GRAVITY_CONSTRAINER));
-        Role<BlockState> inside = Role.of("inside", BlockMatchers.air());
-        Map<Cell, Role<BlockState>> roles = Map.of(Cell.EDGE, frame, Cell.FACE, wall, Cell.CONSTRAINER, constrainer, Cell.INSIDE, inside);
-        // the controller is in the middle of a side wall and faces out of it, so where it stands says where the chamber goes
-        RoleField.Builder<BlockState> b = RoleField.builder(SIZE, SIZE, SIZE);
-        for (int x = 0; x < SIZE; x++) {
-            for (int y = 0; y < SIZE; y++) {
-                for (int z = 0; z < SIZE; z++) {
-                    b.set(x, y, z, x == MID && y == MID && z == 0 ? controller : roles.get(cell(x, y, z)));
+        @SuppressWarnings("unchecked")
+        Role<BlockState>[] roles = new Role[FusionTowerShape.ROLES];
+        roles[FusionTowerShape.CTRL] = Role.of("controller", block(Blocks.FUSION_CONTROLLER));
+        roles[FusionTowerShape.FRAME] = whole("frame", Blocks.ANTIGRAVITY_MACHINE_CASING);
+        roles[FusionTowerShape.SIDE] = whole("side", Blocks.GRAVITY_MACHINE_CASING);
+        roles[FusionTowerShape.BASE] = whole("base", LargeGravityFactory.CASING);
+        roles[FusionTowerShape.LIGHT] = whole(LIGHT_ROLE, Blocks.ANTIGRAVITY_WINDOW);
+        roles[FusionTowerShape.FOOT] = Role.of("foot", block(Blocks.GRAVITY_MACHINE_CASING, () -> HubStructureBlocks.PORT_BLOCK.get(), Blocks.ENERGY_PORT,
+                AssemblyContent.PATTERN, AssemblyContent.STOCK));
+        RoleBlocks.prefer(roles[FusionTowerShape.FOOT], Blocks.GRAVITY_MACHINE_CASING);
+        for (int i = FusionTowerShape.SLAB_BOTTOM; i < roles.length; i++)
+            roles[i] = shaped(i);
+
+        int r = FusionTowerShape.R;
+        RoleField.Builder<BlockState> b = RoleField.builder(FusionTowerShape.W, FusionTowerShape.H, FusionTowerShape.W);
+        for (int y = 0; y < FusionTowerShape.H; y++)
+            for (int z = -r; z <= r; z++)
+                for (int x = -r; x <= r; x++) {
+                    int role = FusionTowerShape.role(x, y, z);
+                    if (role != 0) b.set(x + r, y, z + r, roles[role]);
                 }
-            }
-        }
-        Multiblocks.register(Definition.builder(ID, Shape.fixed(b.anchor(MID, MID, 0).build()))
-                .facing(new int[]{0, 0, -1}, FusionStructure::frontOf)
-                .hatchKinds(HexagramHub.PORT_KIND, ENERGY_PORT_KIND)
-                .limit(HexagramHub.PORT_KIND, 1, Integer.MAX_VALUE)
+        b.anchor(r, FusionTowerShape.CTRL_Y, r);
+        Assemblies.register(ID, FusionReactions.INSTANCE);
+        FormedLooks.set(ID, LIGHT_ROLE, s -> HubStructureBlocks.ANTIGRAVITY_WINDOW_LIT.get().defaultBlockState());
+        FormedLooks.hatch(Blocks.ENERGY_PORT, new ResourceLocation(AE2GravityTech.MODID, "block/energy_port_overlay"));
+        Multiblocks.register(Definition.builder(ID, Shape.fixed(b.build()))
+                // the same from every side, and stairs are not turned with a structure
+                .transforms(List.of(Transform.IDENTITY))
+                .hatchKinds(HexagramHub.PORT_KIND, ENERGY_PORT_KIND, AssemblyContent.PATTERN_KIND, AssemblyContent.STOCK_KIND)
+                // an assembly does the work of a port
+                .limit(List.of(HexagramHub.PORT_KIND, AssemblyContent.PATTERN_KIND, AssemblyContent.STOCK_KIND), 1, Integer.MAX_VALUE)
                 .build());
     }
 
-    private static int[] frontOf(BlockState state) {
-        if (!state.hasProperty(FusionController.FACING))
-            return null;
-        Direction d = state.getValue(FusionController.FACING);
-        return new int[]{d.getStepX(), d.getStepY(), d.getStepZ()};
+    private static Role<BlockState> whole(String name, Supplier<? extends Block> block) {
+        Role<BlockState> role = Role.of(name, block(block));
+        RoleBlocks.prefer(role, block);
+        return role;
+    }
+
+    /** Slabs and stairs count only the right way up and round; how stairs meet at a corner is theirs to decide. */
+    private static Role<BlockState> shaped(int id) {
+        Role<BlockState> role = Role.of("frame#" + id, s -> {
+            BlockState wanted = stateOf(id);
+            boolean right = s.is(wanted.getBlock()) && (wanted.getBlock() instanceof SlabBlock
+                    ? s.getValue(SlabBlock.TYPE) == wanted.getValue(SlabBlock.TYPE)
+                    : s.getValue(StairBlock.HALF) == wanted.getValue(StairBlock.HALF) && s.getValue(StairBlock.FACING) == wanted.getValue(StairBlock.FACING));
+            return right ? Match.of(BlockMatchers.id(s)) : null;
+        });
+        RoleBlocks.place(role, () -> stateOf(id));
+        return role;
+    }
+
+    /** The block of a role of {@link FusionTowerShape}. */
+    static BlockState stateOf(int role) {
+        return switch (role) {
+            case FusionTowerShape.FRAME -> Blocks.ANTIGRAVITY_MACHINE_CASING.get().defaultBlockState();
+            case FusionTowerShape.SIDE, FusionTowerShape.FOOT -> Blocks.GRAVITY_MACHINE_CASING.get().defaultBlockState();
+            case FusionTowerShape.BASE -> LargeGravityFactory.CASING.get().defaultBlockState();
+            case FusionTowerShape.LIGHT -> Blocks.ANTIGRAVITY_WINDOW.get().defaultBlockState();
+            case FusionTowerShape.CTRL -> Blocks.FUSION_CONTROLLER.get().defaultBlockState();
+            case FusionTowerShape.SLAB_BOTTOM -> Blocks.ANTIGRAVITY_MACHINE_CASING_SLAB.get().defaultBlockState();
+            case FusionTowerShape.SLAB_TOP -> Blocks.ANTIGRAVITY_MACHINE_CASING_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
+            default -> Blocks.ANTIGRAVITY_MACHINE_CASING_STAIRS.get().defaultBlockState()
+                    .setValue(StairBlock.HALF, role - FusionTowerShape.STAIRS >= 4 ? Half.TOP : Half.BOTTOM)
+                    .setValue(StairBlock.FACING, switch (role - FusionTowerShape.STAIRS & 3) {
+                        case 0 -> Direction.WEST;
+                        case 1 -> Direction.EAST;
+                        case 2 -> Direction.NORTH;
+                        default -> Direction.SOUTH;
+                    });
+        };
     }
 
     @SafeVarargs
@@ -89,54 +140,12 @@ public final class FusionStructure {
         return s -> Arrays.stream(blocks).anyMatch(b -> s.is(b.get())) ? Match.of(BlockMatchers.id(s)) : null;
     }
 
-    private enum Cell { EDGE, FACE, CONSTRAINER, INSIDE }
-
-    private static Cell cell(int x, int y, int z) {
-        int onBoundary = (x == 0 || x == LAST ? 1 : 0) + (y == 0 || y == LAST ? 1 : 0) + (z == 0 || z == LAST ? 1 : 0);
-        if (onBoundary >= 2) {
-            return Cell.EDGE;
+    /** The 9x9x9 chamber set its frames' formed look in the world: takes it off a chamber that was formed before the tower replaced it. */
+    public static void resetOldFrames(Level level, BlockPos min) {
+        for (BlockPos p : BlockPos.betweenClosed(min, min.offset(OLD_SIZE - 1, OLD_SIZE - 1, OLD_SIZE - 1))) {
+            BlockState state = level.getBlockState(p);
+            if (StructureFrameBlock.isFormedFrame(state))
+                level.setBlock(p, state.setValue(StructureFrameBlock.FORMED, false), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
-        if (onBoundary == 1) {
-            return Cell.FACE;
-        }
-        // inside: the cell just in from the middle of each wall holds a constrainer
-        int centred = (x == MID ? 1 : 0) + (y == MID ? 1 : 0) + (z == MID ? 1 : 0);
-        boolean nextToWall = x == 1 || x == LAST - 1 || y == 1 || y == LAST - 1 || z == 1 || z == LAST - 1;
-        return centred == 2 && nextToWall ? Cell.CONSTRAINER : Cell.INSIDE;
-    }
-
-    /**
-     * Forming: the frames take their formed look and the constrainers turn to face the centre.
-     * Unforming: the frames go back. Only blocks still in place are touched.
-     */
-    public static void setFormed(Level level, BlockPos min, boolean formed) {
-        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < SIZE; x++) {
-            for (int y = 0; y < SIZE; y++) {
-                for (int z = 0; z < SIZE; z++) {
-                    p.setWithOffset(min, x, y, z);
-                    BlockState state = level.getBlockState(p);
-                    Cell cell = cell(x, y, z);
-                    BlockState next = state;
-                    if (cell != Cell.CONSTRAINER && state.getBlock() instanceof StructureFrameBlock) {
-                        next = state.setValue(StructureFrameBlock.FORMED, formed);
-                    } else if (cell == Cell.CONSTRAINER && formed && state.is(Blocks.GRAVITY_CONSTRAINER.get())) {
-                        next = state.setValue(GravityConstrainer.FACING, inward(x, y, z));
-                    }
-                    if (next != state) {
-                        level.setBlock(p, next, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                    }
-                }
-            }
-        }
-    }
-
-    /** From a constrainer's cell (next to a wall) towards the middle of the cube. */
-    private static Direction inward(int x, int y, int z) {
-        if (x < MID) return Direction.EAST;
-        if (x > MID) return Direction.WEST;
-        if (y < MID) return Direction.UP;
-        if (y > MID) return Direction.DOWN;
-        return z < MID ? Direction.SOUTH : Direction.NORTH;
     }
 }

@@ -28,13 +28,18 @@ public final class Gravitons {
 
     public static final DeferredItem<Item> HOUSING = AE2GravityTech.ITEMS.registerSimpleItem("graviton_cell_housing");
 
-    /** Tiers as {name, idle drain, kilobytes, bytes per type} - AE2's item cells. */
+    /** Tiers as {name, idle drain, kilobytes, bytes per type} - AE2's item cells, and on in the same steps. */
     public enum Tier {
         T1K("1k", 0.5, 1, 8),
         T4K("4k", 1.0, 4, 32),
         T16K("16k", 1.5, 16, 128),
         T64K("64k", 2.0, 64, 512),
-        T256K("256k", 2.5, 256, 2048);
+        T256K("256k", 2.5, 256, 2048),
+        T1M("1m", 3.0, 1024, 8192),
+        T4M("4m", 3.5, 4096, 32768),
+        T16M("16m", 4.0, 16384, 131072),
+        T64M("64m", 4.5, 65536, 524288),
+        T256M("256m", 5.0, 262144, 2097152);
 
         public final String size;
         final double idleDrain;
@@ -47,6 +52,11 @@ public final class Gravitons {
             this.idleDrain = idleDrain;
             this.kilobytes = kilobytes;
             this.bytesPerType = bytesPerType;
+        }
+
+        /** AE2's cell model in a drive; it has none above 256k. */
+        public String driveModel() {
+            return "block/drive/cells/" + (kilobytes > 256 ? "256k" : size) + "_item_cell";
         }
 
         public DeferredItem<BasicStorageCell> cell() {

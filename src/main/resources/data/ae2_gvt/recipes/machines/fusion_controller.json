@@ -8,7 +8,7 @@
   ],
   "key": {
     "G": {
-      "item": "ae2_gvt:containment_glass"
+      "item": "ae2_gvt:gravity_constrainer"
     },
     "A": {
       "item": "ae2_gvt:antigravity_processor"

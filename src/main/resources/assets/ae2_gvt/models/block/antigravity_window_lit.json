@@ -1,0 +1,6 @@
+{
+  "loader": "ae2_gvt:joined_look",
+  "sheet": "ae2_gvt:block/antigravity_window_lit",
+  "block": "ae2_gvt:antigravity_window",
+  "glows": true
+}
