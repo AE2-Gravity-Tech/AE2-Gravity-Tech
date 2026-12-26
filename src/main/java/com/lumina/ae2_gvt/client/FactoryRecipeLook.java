@@ -100,11 +100,11 @@ public final class FactoryRecipeLook {
     }
 
     /**
-     * A cost that both recipe viewers show as an ingredient in a slot, not in the text line: lightning, as the factory takes
-     * it from its slots and a pattern carries it. Any other key stays in the text line.
+     * A cost that both recipe viewers show as an ingredient in a slot, not in the text line: every key that is not an item or a fluid
+     * (lightning, a data stream ...), as the factory takes them from its slots and a pattern carries them.
      */
     public static boolean inSlot(GenericStack cost) {
-        return cost.what().getClass().getName().equals("com.moakiee.ae2lt.me.key.LightningKey");
+        return !(cost.what() instanceof appeng.api.stacks.AEItemKey) && !(cost.what() instanceof appeng.api.stacks.AEFluidKey);
     }
 
     /** How many input slots the materials, fluids and kept items fill; the costs shown as slots come after them. */

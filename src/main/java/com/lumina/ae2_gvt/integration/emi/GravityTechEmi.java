@@ -102,8 +102,16 @@ public class GravityTechEmi implements EmiPlugin {
         var level = net.minecraft.client.Minecraft.getInstance().level;
         if (level != null)
             factory.addAll(BorrowedRecipes.build(level));
+        java.util.Set<Class<?>> converted = new java.util.HashSet<>();
         for (RecipeHolder<GravityProcessingRecipe> r : factory) {
             GravityProcessingRecipe v = r.value();
+            // each kind of key a recipe costs can go back into a pattern from its slot (lightning is registered above)
+            for (GenericStack cost : v.networkCosts()) {
+                Class<?> type = cost.what().getClass();
+                if (FactoryRecipeLook.inSlot(cost) && !type.getName().equals("com.moakiee.ae2lt.me.key.LightningKey")
+                        && converted.add(type))
+                    appeng.api.integrations.emi.EmiStackConverters.register(new KeyConverter(type));
+            }
             List<EmiIngredient> in = new java.util.ArrayList<>(ingredients(v.ingredients()));
             for (var fluid : v.fluidIngredients())
                 in.add(EmiIngredient.of(fluid.stacks().stream()
