@@ -1,7 +1,6 @@
 package com.lumina.ae2_gvt.client;
 
 import com.lumina.ae2_gvt.AE2GravityTech;
-import com.lumina.ae2_gvt.client.model.ContainmentGlassModel;
 import com.lumina.ae2_gvt.client.model.JoinedLookModel;
 import com.lumina.ae2_gvt.client.model.StructureFrameModel;
 
@@ -19,7 +18,6 @@ public final class FrameClient {
     @SubscribeEvent
     static void registerLoaders(ModelEvent.RegisterGeometryLoaders event) {
         event.register(StructureFrameModel.ID, StructureFrameModel.LOADER);
-        event.register(ContainmentGlassModel.ID, ContainmentGlassModel.LOADER);
         event.register(JoinedLookModel.ID, JoinedLookModel.LOADER);
     }
 }

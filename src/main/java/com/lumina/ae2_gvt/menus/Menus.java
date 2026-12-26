@@ -23,6 +23,15 @@ public class Menus {
     public static final DeferredHolder<MenuType<?>, MenuType<GravityFactoryMenu>> GRAVITY_FACTORY = MENUS.register("gravity_processing_factory",
             () -> MenuTypeBuilder.create(GravityFactoryMenu::new, GravityFactoryBlockEntity.class)
                     .buildUnregistered(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "gravity_processing_factory")));
+    public static final DeferredHolder<MenuType<?>, MenuType<LargeGravityFactoryMenu>> LARGE_GRAVITY_FACTORY = MENUS.register("large_gravity_factory",
+            () -> MenuTypeBuilder.create(LargeGravityFactoryMenu::new, com.lumina.ae2_gvt.factory.LargeGravityFactoryBlockEntity.class)
+                    .buildUnregistered(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "large_gravity_factory")));
+    public static final DeferredHolder<MenuType<?>, MenuType<OrderMachineMenu>> GRAVITON_COLLIDER = MENUS.register("graviton_collider",
+            () -> MenuTypeBuilder.create(OrderMachineMenu::new, com.lumina.ae2_gvt.collider.GravitonColliderBlockEntity.class)
+                    .buildUnregistered(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "graviton_collider")));
+    public static final DeferredHolder<MenuType<?>, MenuType<OrderMachineMenu>> SPACE_ELEVATOR = MENUS.register("space_elevator",
+            () -> MenuTypeBuilder.create(OrderMachineMenu::new, com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity.class)
+                    .buildUnregistered(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "space_elevator")));
     public static final DeferredHolder<MenuType<?>, MenuType<FusionControllerMenu>> FUSION_CONTROLLER = MENUS.register("fusion_controller",
             () -> MenuTypeBuilder.create(FusionControllerMenu::new, FusionControllerBlockEntity.class)
                     .buildUnregistered(ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "fusion_controller")));

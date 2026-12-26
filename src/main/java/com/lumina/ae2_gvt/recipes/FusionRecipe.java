@@ -52,6 +52,11 @@ public record FusionRecipe(List<SizedIngredient> ingredients, List<GenericStack>
         }
     }
 
+    /** What a reaction makes. */
+    public List<GenericStack> outputs() {
+        return results.stream().map(GenericStack::fromItemStack).toList();
+    }
+
     /** How much each slot gives, or null when the inputs don't cover the reaction. */
     public long[] take(Input input) {
         return take(input, 1);

@@ -5,6 +5,10 @@ import appeng.blockentity.AEBaseBlockEntity;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blockentities.cpu.DummyTwinStarCPUBlockEntity;
 import com.lumina.ae2_gvt.blocks.Blocks;
+import com.lumina.ae2_gvt.collider.GravitonCollider;
+import com.lumina.ae2_gvt.collider.GravitonColliderBlockEntity;
+import com.lumina.ae2_gvt.factory.LargeGravityFactory;
+import com.lumina.ae2_gvt.factory.LargeGravityFactoryBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -13,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class BlockEntities {
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(
             Registries.BLOCK_ENTITY_TYPE, AE2GravityTech.MODID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GravitonCollector>> GRAVITON_COLLECTOR = BLOCK_ENTITIES.register(
@@ -31,6 +35,12 @@ public final class BlockEntities {
                 AEBaseBlockEntity.registerBlockEntityItem(type, Blocks.GRAVITY_FACTORY.get().asItem());
                 return type;
             });
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LargeGravityFactoryBlockEntity>> LARGE_GRAVITY_FACTORY = BLOCK_ENTITIES.register(
+            "large_gravity_factory", () -> BlockEntityType.Builder.of(LargeGravityFactoryBlockEntity::new, LargeGravityFactory.CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GravitonColliderBlockEntity>> GRAVITON_COLLIDER = BLOCK_ENTITIES.register(
+            "graviton_collider", () -> BlockEntityType.Builder.of(GravitonColliderBlockEntity::new, GravitonCollider.CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity>> SPACE_ELEVATOR = BLOCK_ENTITIES.register(
+            "space_elevator", () -> BlockEntityType.Builder.of(com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity::new, com.lumina.ae2_gvt.elevator.SpaceElevator.BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineAccessBlockEntity>> MACHINE_ACCESS_BLOCK = BLOCK_ENTITIES.register(
             "machine_access_block", () -> {
                 var type = BlockEntityType.Builder.of(MachineAccessBlockEntity::new, Blocks.MACHINE_ACCESS_BLOCK.get()).build(null);
@@ -108,6 +118,12 @@ public final class BlockEntities {
         // ME cables: the collector puts gravitons in, the factory takes them out
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, GRAVITON_COLLECTOR.get(), (be, ctx) -> be);
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, GRAVITY_FACTORY.get(), (be, ctx) -> be);
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, LARGE_GRAVITY_FACTORY.get(),
+                (be, ctx) -> be.getEnergy());
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, GRAVITON_COLLIDER.get(),
+                (be, ctx) -> be.getEnergy());
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, SPACE_ELEVATOR.get(),
+                (be, ctx) -> be.getEnergy());
         // 機器接入方塊: on the ME network; what a machine pushes out into it, as with the cable part
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, MACHINE_ACCESS_BLOCK.get(), (be, ctx) -> be);
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, MACHINE_ACCESS_BLOCK.get(),
@@ -124,16 +140,8 @@ public final class BlockEntities {
         event.registerBlockEntity(AECapabilities.GENERIC_INTERNAL_INV, GRAVITY_FACTORY.get(), (be, ctx) -> be.getInputs());
         // pattern providers hand it the whole pattern
         event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE, GRAVITY_FACTORY.get(), (be, ctx) -> be);
-        // the fusion controller: on the ME network; its inputs take anything, as an ME interface's storage
+        // the fusion controller: on the ME network; what it works on is in the assemblies
         event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, FUSION_CONTROLLER.get(), (be, ctx) -> be);
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, FUSION_CONTROLLER.get(),
-                (be, ctx) -> be.getPipeHandler());
-        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, FUSION_CONTROLLER.get(),
-                (be, ctx) -> be.getFluidHandler());
-        event.registerBlockEntity(AECapabilities.ME_STORAGE, FUSION_CONTROLLER.get(), (be, ctx) -> be.getInputs());
-        // pattern providers hand it the whole pattern
-        event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE, FUSION_CONTROLLER.get(), (be, ctx) -> be);
-        event.registerBlockEntity(AECapabilities.GENERIC_INTERNAL_INV, FUSION_CONTROLLER.get(), (be, ctx) -> be.getInputs());
         // FE cables on an energy port feed the controller of the chamber it is built into
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ENERGY_PORT.get(),
                 (be, ctx) -> FusionControllerBlockEntity.energyInput(be.getLevel(), be.getBlockPos()));

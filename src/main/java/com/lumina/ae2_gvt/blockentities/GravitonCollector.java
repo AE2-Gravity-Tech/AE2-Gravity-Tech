@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt.blockentities;
 import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.blockentity.grid.AENetworkedBlockEntity;
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.graviton.GravitonKey;
 import net.minecraft.core.BlockPos;
@@ -15,13 +16,15 @@ import java.util.WeakHashMap;
 
 /**
  * 引力子收集器 (on its bottom block): gravitons and anti-gravitons released by crystals growing on
- * holes (or a hole blown up) within {@link #RANGE} blocks go into the ME network it is cabled to, for
+ * holes (or a hole blown up) within {@link #range} blocks go into the ME network it is cabled to, for
  * every collector in range. Only a collector on a powered network catches anything; what the network
  * can't take (cells full) is lost.
  */
 public class GravitonCollector extends AENetworkedBlockEntity {
     /** How far from a hole a collector still catches its gravitons (blocks, along each axis). */
-    public static final int RANGE = 16;
+    private static int range() {
+        return ServerConfig.of(ServerConfig.COLLECTOR_RANGE);
+    }
 
     private static final Set<GravitonCollector> CLIENT = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<GravitonCollector> SERVER = Collections.newSetFromMap(new WeakHashMap<>());
@@ -36,15 +39,16 @@ public class GravitonCollector extends AENetworkedBlockEntity {
     }
 
     /**
-     * Gravitons released at {@code pos}: every collector on a powered network within {@link #RANGE}
+     * Gravitons released at {@code pos}: every collector on a powered network within {@link #range}
      * catches the whole {@code amount} (a gravitational wave passes through; one collector doesn't use
      * it up), so two collectors catch twice as much.
      */
     public static void release(Level level, BlockPos pos, GravitonKey key, long amount) {
+        int range = range();
         for (GravitonCollector c : SERVER) {
             BlockPos p = c.getBlockPos();
-            if (!c.isRemoved() && c.getLevel() == level && Math.abs(p.getX() - pos.getX()) <= RANGE
-                    && Math.abs(p.getY() - pos.getY()) <= RANGE && Math.abs(p.getZ() - pos.getZ()) <= RANGE)
+            if (!c.isRemoved() && c.getLevel() == level && Math.abs(p.getX() - pos.getX()) <= range
+                    && Math.abs(p.getY() - pos.getY()) <= range && Math.abs(p.getZ() - pos.getZ()) <= range)
                 c.collect(key, amount);
         }
     }

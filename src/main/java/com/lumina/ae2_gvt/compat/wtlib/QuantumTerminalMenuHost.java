@@ -3,8 +3,11 @@ package com.lumina.ae2_gvt.compat.wtlib;
 import java.util.function.BiConsumer;
 
 import appeng.helpers.IPatternTerminalLogicHost;
+import appeng.menu.SlotSemantic;
+import appeng.menu.slot.RestrictedInputSlot;
 import com.lumina.ae2_gvt.terminal.ITwinStarTermHost;
 import com.lumina.ae2_gvt.terminal.TwinStarTermState;
+import de.mari_023.ae2wtlib.api.gui.AE2wtlibSlotSemantics;
 import de.mari_023.ae2wtlib.api.terminal.ItemWT;
 import de.mari_023.ae2wtlib.api.terminal.WTMenuHost;
 import appeng.menu.ISubMenu;
@@ -13,6 +16,7 @@ import appeng.parts.encoding.PatternEncodingLogic;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
@@ -72,6 +76,13 @@ public class QuantumTerminalMenuHost extends WTMenuHost
         if (getPlayer().isCreative())
             return amount;
         return super.extractAEPower(amount, mode, multiplier);
+    }
+
+    /** The quantum entangled singularity the quantum bridge card works with. */
+    @Override
+    public void addSlots(BiConsumer<Slot, SlotSemantic> to) {
+        to.accept(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.QE_SINGULARITY, getSubInventory(INV_SINGULARITY), 0),
+                AE2wtlibSlotSemantics.SINGULARITY);
     }
 
     @Override

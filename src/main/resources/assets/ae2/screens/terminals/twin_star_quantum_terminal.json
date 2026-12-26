@@ -1,0 +1,6 @@
+{
+  "includes": [
+    "twin_star_pattern_terminal.json",
+    "../wtlib/universal_terminal.json"
+  ]
+}

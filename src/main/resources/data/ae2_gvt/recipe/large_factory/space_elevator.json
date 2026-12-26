@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "ae2_gvt:antigravity_machine_casing"
+    },
+    "P": {
+      "item": "ae2_gvt:antigravity_processor"
+    },
+    "G": {
+      "item": "ae2_gvt:gravity_processing_factory"
+    },
+    "A": {
+      "item": "ae2:annihilation_core"
+    },
+    "F": {
+      "item": "ae2:formation_core"
+    }
+  },
+  "pattern": [
+    "CAC",
+    "PGP",
+    "CFC"
+  ],
+  "result": {
+    "id": "ae2_gvt:space_elevator",
+    "count": 1
+  }
+}

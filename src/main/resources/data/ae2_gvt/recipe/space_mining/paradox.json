@@ -1,0 +1,11 @@
+{
+  "type": "ae2_gvt:space_mining",
+  "probe": "ae2_gvt:paradox_mining_probe",
+  "probes": 16,
+  "break_chance": 0.1,
+  "level": 3,
+  "amount": 512,
+  "rock_amount": 128,
+  "time": 80,
+  "energy": 10000000
+}

@@ -12,11 +12,21 @@ item_ids:
   - ae2_gvt:graviton_storage_cell_16k
   - ae2_gvt:graviton_storage_cell_64k
   - ae2_gvt:graviton_storage_cell_256k
+  - ae2_gvt:graviton_storage_cell_1m
+  - ae2_gvt:graviton_storage_cell_4m
+  - ae2_gvt:graviton_storage_cell_16m
+  - ae2_gvt:graviton_storage_cell_64m
+  - ae2_gvt:graviton_storage_cell_256m
   - ae2_gvt:graviton_cell_component_1k
   - ae2_gvt:graviton_cell_component_4k
   - ae2_gvt:graviton_cell_component_16k
   - ae2_gvt:graviton_cell_component_64k
   - ae2_gvt:graviton_cell_component_256k
+  - ae2_gvt:graviton_cell_component_1m
+  - ae2_gvt:graviton_cell_component_4m
+  - ae2_gvt:graviton_cell_component_16m
+  - ae2_gvt:graviton_cell_component_64m
+  - ae2_gvt:graviton_cell_component_256m
 ---
 
 # Gravitons and Anti-gravitons
@@ -51,7 +61,7 @@ They are separate resource types in the network and need a dedicated graviton st
 Graviton storage cells:
 
 <Row>
-<ItemImage id="ae2_gvt:graviton_storage_cell_1k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_4k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_16k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_64k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_256k" scale="3" />
+<ItemImage id="ae2_gvt:graviton_storage_cell_1k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_4k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_16k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_64k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_256k" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_1m" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_4m" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_16m" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_64m" scale="3" /><ItemImage id="ae2_gvt:graviton_storage_cell_256m" scale="3" />
 </Row>
 
 ## Uses

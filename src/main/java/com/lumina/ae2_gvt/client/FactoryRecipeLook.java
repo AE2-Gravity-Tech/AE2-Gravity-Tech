@@ -11,6 +11,7 @@ import net.minecraft.client.gui.Font;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.client.screen.GravityFactoryScreen;
 import com.lumina.ae2_gvt.recipes.GravityProcessingRecipe;
+import com.lumina.lmb.compat.CircuitNumber;
 import com.lumina.lmb.compat.RecipeNumbers;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,6 +27,8 @@ public final class FactoryRecipeLook {
     public static final int WIDTH = 208, HEIGHT = 76;
     /** Item corners of the first input and output slot, as in the GUI. */
     public static final int INPUT_X = 8, OUTPUT_X = 129, SLOT_Y = 6, SLOT = 18, COLUMNS = 4, SLOTS = 12;
+    /** In the last input slot. */
+    public static final int CIRCUIT_X = INPUT_X + 3 * SLOT, CIRCUIT_Y = SLOT_Y + 2 * SLOT;
     private static final int WELL_X = 104, WELL_Y = 21, TEXT = 0xFF404040;
     public static final int LINE_Y = 63;
     private static final int ICON = 10;
@@ -36,11 +39,11 @@ public final class FactoryRecipeLook {
 
     /** Everything but the items, from the recipe's top left corner. */
     public static void draw(GuiGraphics g, GravityProcessingRecipe r) {
-        draw(g, r, cost -> false, false);
+        draw(g, r, 0, cost -> false, false);
     }
 
     /** {@code inSlot}: the costs a viewer shows as ingredients in the slots after the materials (not in the text line). */
-    public static void draw(GuiGraphics g, GravityProcessingRecipe r, java.util.function.Predicate<GenericStack> inSlot, boolean drawCounts) {
+    public static void draw(GuiGraphics g, GravityProcessingRecipe r, int circuit, java.util.function.Predicate<GenericStack> inSlot, boolean drawCounts) {
         // the GUI panel: its top edge, the rows with the slots, a plain stretch for the text, its bottom edge
         g.blit(GUI, 0, 0, 0, 0, WIDTH, 3);
         g.blit(GUI, 0, 3, 0, 16, WIDTH, 59);
@@ -61,6 +64,8 @@ public final class FactoryRecipeLook {
         List<GenericStack> text = new ArrayList<>(r.networkCosts());
         text.removeIf(inSlot);
         drawCosts(g, first, text);
+        if (circuit > 0)
+            CircuitNumber.draw(g, CIRCUIT_X, CIRCUIT_Y, circuit);
         int at = Math.min(FactoryRecipeLook.SLOTS, slotsTaken(r));
         for (GenericStack cost : r.networkCosts())
             if (inSlot.test(cost) && at < SLOTS) {
@@ -110,7 +115,9 @@ public final class FactoryRecipeLook {
     }
 
     /** What to say over the cost line at x, y (from the recipe's corner); nothing elsewhere. */
-    public static List<Component> tooltip(GravityProcessingRecipe r, double x, double y) {
+    public static List<Component> tooltip(GravityProcessingRecipe r, int circuit, double x, double y) {
+        if (circuit > 0 && x >= CIRCUIT_X && x < CIRCUIT_X + 16 && y >= CIRCUIT_Y && y < CIRCUIT_Y + 16)
+            return CircuitNumber.tooltip(circuit);
         if (x < INPUT_X || x >= WIDTH - INPUT_X || y < LINE_Y - 1 || y >= LINE_Y + 10)
             return List.of();
         return networkTooltip(r);

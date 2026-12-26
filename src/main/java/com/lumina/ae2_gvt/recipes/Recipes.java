@@ -31,6 +31,24 @@ public final class Recipes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FusionRecipe>> FUSION_SERIALIZER =
             SERIALIZERS.register("fusion", FusionRecipe.Serializer::new);
 
+    public static final DeferredHolder<RecipeType<?>, RecipeType<ColliderRecipe>> COLLIDER =
+            TYPES.register("graviton_collider", () -> RecipeType.simple(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "graviton_collider")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ColliderRecipe>> COLLIDER_SERIALIZER =
+            SERIALIZERS.register("graviton_collider", ColliderRecipe.Serializer::new);
+    /** What a kind of probe brings back through the space elevator. */
+    public static final DeferredHolder<RecipeType<?>, RecipeType<MiningRecipe>> MINING =
+            TYPES.register("space_mining", () -> RecipeType.simple(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "space_mining")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MiningRecipe>> MINING_SERIALIZER =
+            SERIALIZERS.register("space_mining", MiningRecipe.Serializer::new);
+    /** The rock an ore takes there. */
+    public static final DeferredHolder<RecipeType<?>, RecipeType<MiningRockRecipe>> MINING_ROCK =
+            TYPES.register("mining_rock", () -> RecipeType.simple(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "mining_rock")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<MiningRockRecipe>> MINING_ROCK_SERIALIZER =
+            SERIALIZERS.register("mining_rock", MiningRockRecipe.Serializer::new);
+
     public static final DeferredHolder<RecipeType<?>, RecipeType<HoleConversionRecipe>> HOLE_CONVERSION =
             TYPES.register("hole_conversion", () -> RecipeType.simple(
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(AE2GravityTech.MODID, "hole_conversion")));

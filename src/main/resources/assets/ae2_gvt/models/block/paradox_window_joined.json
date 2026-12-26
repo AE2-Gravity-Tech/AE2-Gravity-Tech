@@ -1,0 +1,6 @@
+{
+  "loader": "ae2_gvt:joined_look",
+  "sheet": "ae2_gvt:block/paradox_window_joined",
+  "block": "ae2_gvt:paradox_window",
+  "translucent": true
+}

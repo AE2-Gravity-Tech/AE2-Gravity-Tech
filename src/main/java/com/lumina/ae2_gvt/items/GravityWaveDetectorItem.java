@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
 
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.ae2_gvt.hole.BlackHoleCrater;
 import com.lumina.ae2_gvt.hole.GoneHoles;
 import com.lumina.ae2_gvt.hole.GravityHole;
@@ -30,7 +31,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * 引力波探測器: like AE2's meteorite compass, its pointer turns to the nearest natural black hole
- * ({@link BlackHoleCrater}) still there within {@link #SEARCH_CHUNKS} chunks, and spins when there is none. Held
+ * ({@link BlackHoleCrater}) still there within {@link #searchChunks} chunks, and spins when there is none. Held
  * in a hand, it looks again every 2 seconds; the target is kept on the stack as a lodestone tracker
  * (the client draws the pointer from it).
  * <p>
@@ -39,8 +40,10 @@ import org.jetbrains.annotations.Nullable;
  * checked and the truly nearest hole wins; what each cell holds is remembered per level.
  */
 public class GravityWaveDetectorItem extends Item {
-    /** How far it looks, in chunks (about 1000 blocks). */
-    public static final int SEARCH_CHUNKS = 64;
+    /** How far it looks, in chunks (by default about 1000 blocks). */
+    private static int searchChunks() {
+        return ServerConfig.of(ServerConfig.DETECTOR_CHUNKS);
+    }
 
     /** per level: chunk (as long) of a placement cell → its black hole, or null when it has none */
     private static final Map<ServerLevel, Map<Long, BlockPos>> HOLES = Collections.synchronizedMap(new WeakHashMap<>());
@@ -63,14 +66,14 @@ public class GravityWaveDetectorItem extends Item {
             stack.set(DataComponents.LODESTONE_TRACKER, target);
     }
 
-    /** The nearest natural black hole within {@link #SEARCH_CHUNKS} chunks of {@code from}, or null. */
+    /** The nearest natural black hole within {@link #searchChunks} chunks of {@code from}, or null. */
     private static @Nullable BlockPos nearest(ServerLevel level, BlockPos from) {
         var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(BlackHoleCrater.KEY).orElse(null);
         if (structure == null)
             return null;
         var state = level.getChunkSource().getGeneratorState();
         Map<Long, BlockPos> known = HOLES.computeIfAbsent(level, l -> new HashMap<>());
-        long range = (long) SEARCH_CHUNKS * 16;
+        long range = (long) searchChunks() * 16;
         BlockPos best = null;
         long bestDistance = range * range;
         for (var placement : state.getPlacementsForStructure(structure)) {
@@ -78,7 +81,7 @@ public class GravityWaveDetectorItem extends Item {
                 continue;
             int spacing = spread.spacing();
             int cellX = Math.floorDiv(from.getX() >> 4, spacing), cellZ = Math.floorDiv(from.getZ() >> 4, spacing);
-            int cells = SEARCH_CHUNKS / spacing + 1;
+            int cells = searchChunks() / spacing + 1;
             for (int x = cellX - cells; x <= cellX + cells; x++) {
                 for (int z = cellZ - cells; z <= cellZ + cells; z++) {
                     ChunkPos chunk = spread.getPotentialStructureChunk(state.getLevelSeed(), x * spacing, z * spacing);

@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import appeng.core.definitions.AEBlocks;
+import com.lumina.ae2_gvt.hole.GravityHoleBlock;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.CrystalLine;
 import com.lumina.ae2_gvt.blocks.Blocks;
@@ -101,9 +102,9 @@ public record WorldInteraction(String name, Scene scene, List<ItemStack> inputs,
         ItemStack collector = stack(Items.GRAVITON_COLLECTOR, 1);
         return List.of(
                 new WorldInteraction("black_hole_blown", Scene.BLOWN, List.of(black), List.of(explosion, collector),
-                        List.of(chaos, GravitonKey.GRAVITON.displayStack().copyWithCount(128))),
+                        List.of(chaos, GravitonKey.GRAVITON.displayStack().copyWithCount(GravityHoleBlock.gravitonsOnExplosion()))),
                 new WorldInteraction("white_hole_blown", Scene.BLOWN, List.of(white), List.of(explosion, collector),
-                        List.of(chaos, GravitonKey.ANTIGRAVITON.displayStack().copyWithCount(128))),
+                        List.of(chaos, GravitonKey.ANTIGRAVITON.displayStack().copyWithCount(GravityHoleBlock.gravitonsOnExplosion()))),
                 new WorldInteraction("black_hole_growth", Scene.GROWTH, List.of(black), List.of(), growth(AE2GravityTech.GRAVITY, GravitonKey.GRAVITON)),
                 new WorldInteraction("white_hole_growth", Scene.GROWTH, List.of(white), List.of(), growth(AE2GravityTech.ANTIGRAVITY, GravitonKey.ANTIGRAVITON)),
                 new WorldInteraction("paradox_seed", Scene.SEED, List.of(stack(Items.PARADOX_CRYSTAL_SEED.get(), 1), stack(AEBlocks.FLUIX_BLOCK, 1)),
@@ -116,7 +117,7 @@ public record WorldInteraction(String name, Scene scene, List<ItemStack> inputs,
 
     private static List<ItemStack> growth(CrystalLine line, GravitonKey gravitons) {
         return List.of(stack(line.smallBud().get(), 1), stack(line.mediumBud().get(), 1), stack(line.largeBud().get(), 1),
-                stack(line.cluster().get(), 1), gravitons.displayStack().copyWithCount(16));
+                stack(line.cluster().get(), 1), gravitons.displayStack().copyWithCount(GravityHoleBlock.gravitonsPerStage()));
     }
 
     private static ItemStack stack(ItemLike item, int count) {

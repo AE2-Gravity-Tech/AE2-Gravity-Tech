@@ -51,9 +51,11 @@ public class AE2GravityTech {
         com.lumina.ae2_gvt.structure.FusionStructure.register();   // the fusion chamber's lumina-multiblock definition
         com.lumina.ae2_gvt.hub.HexagramHub.register();   // the Twin-Star Hub's lumina-multiblock definition
         com.lumina.ae2_gvt.elevator.SpaceElevator.register();   // the space elevator: controller block + lumina-multiblock definition
+        com.lumina.ae2_gvt.factory.LargeGravityFactory.register();   // the large gravity factory: blocks + lumina-multiblock definition
+        com.lumina.ae2_gvt.collider.GravitonCollider.register();   // the graviton collider: controller block + lumina-multiblock definition
         com.lumina.ae2_gvt.quantum.QuantumController.init();   // quantum controller
         com.lumina.ae2_gvt.graviton.Gravitons.init();   // graviton storage type and cells
-        com.lumina.ae2_gvt.storage.FeCells.init();      // cells that keep FE
+        com.lumina.ae2_gvt.storage.UniversalCells.init();      // cells that keep anything
         com.lumina.ae2_gvt.storage.FeEnergy.init();     // FE on the network, without Applied Flux
     }
 
@@ -72,14 +74,7 @@ public class AE2GravityTech {
                 output.accept(Items.GRAVITON_GENERATOR);
                 output.accept(Items.ACCRETION_GENERATOR);
                 output.accept(Items.GRAVITY_CONSTRAINER);
-                output.accept(Items.FUSION_CONTROLLER);
-                output.accept(Items.ENERGY_PORT);
-                output.accept(Items.CONTAINMENT_GLASS);
-                output.accept(Items.MACHINE_FRAME);
-                output.accept(Items.STRUCTURE_FRAME);
                 com.lumina.ae2_gvt.hub.HubUnits.all().forEach(item -> output.accept(item.get()));
-                com.lumina.ae2_gvt.hub.HubStructureBlocks.all().forEach(item -> output.accept(item.get()));
-                com.lumina.ae2_gvt.elevator.SpaceElevator.items().forEach(item -> output.accept(item.get()));
                 output.accept(com.lumina.ae2_gvt.terminal.TwinStarTerminal.ITEM.get());
                 output.accept(com.lumina.ae2_gvt.terminal.TwinStarTerminal.WIRELESS_ITEM.get());
                 output.accept(Items.MACHINE_ACCESS_INTERFACE);
@@ -87,8 +82,7 @@ public class AE2GravityTech {
                 output.accept(Items.MACHINE_LINK_TOOL);
                 output.accept(com.lumina.ae2_gvt.quantum.QuantumController.ITEM.get());
                 com.lumina.ae2_gvt.graviton.Gravitons.all().forEach(item -> output.accept(item.get()));
-                if (com.lumina.ae2_gvt.storage.FeCells.enabled())
-                    com.lumina.ae2_gvt.storage.FeCells.all().forEach(item -> output.accept(item.get()));
+                com.lumina.ae2_gvt.storage.UniversalCells.all().forEach(item -> output.accept(item.get()));
                 output.accept(Items.BLACK_HOLE_STORAGE_CELL);
                 output.accept(Items.WHITE_HOLE_ENERGY_CELL);
                 output.accept(Items.GRAVITON_COLLECTOR);
@@ -104,6 +98,9 @@ public class AE2GravityTech {
                 if (com.lumina.ae2_gvt.compat.CrystalScience.loaded())
                     com.lumina.ae2_gvt.compat.CrystalScience.items().forEach(item -> output.accept(item.get()));
                 output.accept(Items.CHAOS_MATTER);
+                output.accept(Items.GRAVITY_MINING_PROBE);
+                output.accept(Items.ANTIGRAVITY_MINING_PROBE);
+                output.accept(Items.PARADOX_MINING_PROBE);
                 output.accept(com.lumina.ae2_gvt.hole.GravityHole.BLACK_HOLE_ITEM);
                 output.accept(com.lumina.ae2_gvt.hole.GravityHole.WHITE_HOLE_ITEM);
                 output.accept(Items.ANTIGRAVITY_ARMOR_HELMET);
@@ -111,6 +108,30 @@ public class AE2GravityTech {
                 output.accept(Items.ANTIGRAVITY_ARMOR_LEGGINGS);
                 output.accept(Items.ANTIGRAVITY_ARMOR_BOOTS);
                 ArmorModules.all().forEach(item -> output.accept(item.get()));
+            }).build());
+
+    /** What to build with, after the main tab. Rows of nine; the crystal blocks are in the main tab too, with their crystals. */
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> BUILDING_TAB = CREATIVE_MODE_TABS.register("building_blocks", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.ae2_gvt.building_blocks"))
+            .withTabsBefore(EXAMPLE_TAB.getKey())
+            .icon(() -> Items.ANTIGRAVITY_MACHINE_CASING.get().getDefaultInstance())
+            .displayItems((parameters, output) -> {
+                for (CrystalLine line : List.of(GRAVITY, ANTIGRAVITY, PARADOX))
+                    output.accept(line.block());
+                output.accept(Items.GRAVITY_FRAME);
+                output.accept(Items.ANTIGRAVITY_FRAME);
+                output.accept(Items.PARADOX_FRAME);
+                output.accept(Items.GRAVITY_MACHINE_CASING);
+                output.accept(Items.ANTIGRAVITY_MACHINE_CASING);
+                output.accept(com.lumina.ae2_gvt.factory.LargeGravityFactory.CASING_ITEM);
+                output.accept(Items.ANTIGRAVITY_MACHINE_CASING_STAIRS);
+                output.accept(Items.ANTIGRAVITY_MACHINE_CASING_SLAB);
+                output.accept(Items.GRAVITY_WINDOW);
+                output.accept(Items.ANTIGRAVITY_WINDOW);
+                output.accept(com.lumina.ae2_gvt.factory.LargeGravityFactory.WINDOW_ITEM);
+                output.accept(Items.MACHINE_FRAME);
+                output.accept(Items.STRUCTURE_FRAME);
+                com.lumina.ae2_gvt.hub.HubStructureBlocks.all().forEach(item -> output.accept(item.get()));
             }).build());
 
     public AE2GravityTech(IEventBus modEventBus, ModContainer modContainer) {
@@ -137,6 +158,8 @@ public class AE2GravityTech {
         // AE2 upgrade cards our machines take (registered once the items exist)
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.BlackHoleCell::registerHandler));
+        modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
+                com.lumina.ae2_gvt.storage.UniversalCell::register));
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
                 com.lumina.ae2_gvt.storage.RecoveryDrain::register));
         modEventBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(
@@ -204,10 +227,10 @@ public class AE2GravityTech {
         com.lumina.ae2_gvt.quantum.QuantumController.register(modEventBus);
         com.lumina.ae2_gvt.graviton.Gravitons.register(modEventBus);
         com.lumina.ae2_gvt.storage.FeEnergy.register(modEventBus);
-        com.lumina.ae2_gvt.preview.TwinStarPreview.register(modEventBus);
         com.lumina.ae2_gvt.hub.HubStructureBlocks.register(modEventBus);   // hexagram hub controller's block entity
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, com.lumina.ae2_gvt.config.ServerConfig.SPEC);
     }
 
     @SubscribeEvent
@@ -220,6 +243,10 @@ public class AE2GravityTech {
                 .playToClient(com.lumina.ae2_gvt.payload.HoleBurstPayload.TYPE, com.lumina.ae2_gvt.payload.HoleBurstPayload.STREAM_CODEC,
                         com.lumina.ae2_gvt.payload.HoleBurstPayload::handle)
                 .playToClient(com.lumina.ae2_gvt.payload.BigAmountsPayload.TYPE, com.lumina.ae2_gvt.payload.BigAmountsPayload.STREAM_CODEC,
-                        com.lumina.ae2_gvt.payload.BigAmountsPayload::handle);
+                        com.lumina.ae2_gvt.payload.BigAmountsPayload::handle)
+                .playToClient(com.lumina.ae2_gvt.payload.OreFindsPayload.TYPE, com.lumina.ae2_gvt.payload.OreFindsPayload.STREAM_CODEC,
+                        com.lumina.ae2_gvt.payload.OreFindsPayload::handle)
+                .playToClient(com.lumina.ae2_gvt.payload.FactoryCircuitsPayload.TYPE, com.lumina.ae2_gvt.payload.FactoryCircuitsPayload.STREAM_CODEC,
+                        com.lumina.ae2_gvt.payload.FactoryCircuitsPayload::handle);
     }
 }

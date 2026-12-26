@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.items;
 
 import appeng.items.parts.PartItem;
+import com.lumina.lmb.api.MultiblockParts;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.items.armor.AntigravityArmor;
@@ -40,6 +41,15 @@ public class Items {
     public static final DeferredItem<BlockItem> ANNIHILATION_TNT = ITEMS.registerSimpleBlockItem("annihilation_tnt", Blocks.ANNIHILATION_TNT);
     public static final DeferredItem<BlockItem> MACHINE_FRAME = ITEMS.registerSimpleBlockItem("machine_frame", Blocks.MACHINE_FRAME);
     public static final DeferredItem<BlockItem> STRUCTURE_FRAME = ITEMS.registerSimpleBlockItem("structure_frame", Blocks.STRUCTURE_FRAME);
+    public static final DeferredItem<BlockItem> GRAVITY_FRAME = ITEMS.registerSimpleBlockItem("gravity_frame", Blocks.GRAVITY_FRAME);
+    public static final DeferredItem<BlockItem> ANTIGRAVITY_FRAME = ITEMS.registerSimpleBlockItem("antigravity_frame", Blocks.ANTIGRAVITY_FRAME);
+    public static final DeferredItem<BlockItem> PARADOX_FRAME = ITEMS.registerSimpleBlockItem("paradox_frame", Blocks.PARADOX_FRAME);
+    public static final DeferredItem<BlockItem> GRAVITY_MACHINE_CASING = ITEMS.registerSimpleBlockItem("gravity_machine_casing", Blocks.GRAVITY_MACHINE_CASING);
+    public static final DeferredItem<BlockItem> ANTIGRAVITY_MACHINE_CASING = ITEMS.registerSimpleBlockItem("antigravity_machine_casing", Blocks.ANTIGRAVITY_MACHINE_CASING);
+    public static final DeferredItem<BlockItem> ANTIGRAVITY_MACHINE_CASING_STAIRS = ITEMS.registerSimpleBlockItem("antigravity_machine_casing_stairs", Blocks.ANTIGRAVITY_MACHINE_CASING_STAIRS);
+    public static final DeferredItem<BlockItem> ANTIGRAVITY_MACHINE_CASING_SLAB = ITEMS.registerSimpleBlockItem("antigravity_machine_casing_slab", Blocks.ANTIGRAVITY_MACHINE_CASING_SLAB);
+    public static final DeferredItem<BlockItem> GRAVITY_WINDOW = ITEMS.registerSimpleBlockItem("gravity_window", Blocks.GRAVITY_WINDOW);
+    public static final DeferredItem<BlockItem> ANTIGRAVITY_WINDOW = ITEMS.registerSimpleBlockItem("antigravity_window", Blocks.ANTIGRAVITY_WINDOW);
 
     // AE2 part
     public static final DeferredItem<PartItem<MachineAccessInterface>> MACHINE_ACCESS_INTERFACE = ITEMS.registerItem(
@@ -98,6 +108,14 @@ public class Items {
     public static final DeferredItem<Item> CLEANSE_MODULE = ArmorModules.module("cleanse", ArmorModules.CHEST, ArmorModules.ANTIGRAVITY);
     public static final DeferredItem<Item> DIG_AFFINITY_MODULE = ArmorModules.module("dig_affinity", ArmorModules.CHEST, ArmorModules.ANTIGRAVITY);
 
+    // what the space elevator sends out
+    public static final DeferredItem<com.lumina.ae2_gvt.elevator.MiningProbeItem> GRAVITY_MINING_PROBE =
+            ITEMS.registerItem("gravity_mining_probe", properties -> new com.lumina.ae2_gvt.elevator.MiningProbeItem(properties, "gravity"));
+    public static final DeferredItem<com.lumina.ae2_gvt.elevator.MiningProbeItem> ANTIGRAVITY_MINING_PROBE =
+            ITEMS.registerItem("antigravity_mining_probe", properties -> new com.lumina.ae2_gvt.elevator.MiningProbeItem(properties, "antigravity"));
+    public static final DeferredItem<com.lumina.ae2_gvt.elevator.MiningProbeItem> PARADOX_MINING_PROBE =
+            ITEMS.registerItem("paradox_mining_probe", properties -> new com.lumina.ae2_gvt.elevator.MiningProbeItem(properties, "paradox"));
+
     // budding
     public static final DeferredItem<BlockItem> ALMOST_FLAWLESS_BUDDING_PARADOX = ITEMS.registerSimpleBlockItem("almost_flawless_budding_paradox", Blocks.ALMOST_FLAWLESS_BUDDING_PARADOX);
     public static final DeferredItem<BlockItem> FLAWED_BUDDING_PARADOX = ITEMS.registerSimpleBlockItem("flawed_budding_paradox", Blocks.FLAWED_BUDDING_PARADOX);
@@ -110,9 +128,8 @@ public class Items {
     public static final DeferredItem<BlockItem> GRAVITON_GENERATOR = ITEMS.registerSimpleBlockItem("graviton_generator", Blocks.GRAVITON_GENERATOR);
     public static final DeferredItem<BlockItem> ACCRETION_GENERATOR = ITEMS.registerSimpleBlockItem("accretion_generator", Blocks.ACCRETION_GENERATOR);
     public static final DeferredItem<BlockItem> GRAVITY_FACTORY = ITEMS.registerSimpleBlockItem("gravity_processing_factory", Blocks.GRAVITY_FACTORY);
-    public static final DeferredItem<BlockItem> FUSION_CONTROLLER = ITEMS.registerSimpleBlockItem("fusion_controller", Blocks.FUSION_CONTROLLER);
-    public static final DeferredItem<BlockItem> ENERGY_PORT = ITEMS.registerSimpleBlockItem("energy_port", Blocks.ENERGY_PORT);
-    public static final DeferredItem<BlockItem> CONTAINMENT_GLASS = ITEMS.registerSimpleBlockItem("containment_glass", Blocks.CONTAINMENT_GLASS);
+    public static final DeferredItem<BlockItem> FUSION_CONTROLLER = MultiblockParts.controller(ITEMS.registerSimpleBlockItem("fusion_controller", Blocks.FUSION_CONTROLLER));
+    public static final DeferredItem<BlockItem> ENERGY_PORT = MultiblockParts.port(ITEMS.registerSimpleBlockItem("energy_port", Blocks.ENERGY_PORT));
 
     public static final DeferredItem<com.lumina.ae2_gvt.storage.BlackHoleCell> BLACK_HOLE_STORAGE_CELL =
             ITEMS.registerItem("black_hole_storage_cell", com.lumina.ae2_gvt.storage.BlackHoleCell::new);

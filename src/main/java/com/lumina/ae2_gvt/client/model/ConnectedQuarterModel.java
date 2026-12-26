@@ -45,6 +45,9 @@ import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
  */
 abstract class ConnectedQuarterModel implements IDynamicBakedModel {
     private static final int INNER = 16, TILES = 17;
+    private static final int WHOLE = 0xFF;
+    /** The four outer corners, for an item. */
+    private static final int[] OPEN = {9, 3, 12, 6};
     /** [0] = variant row, then 4 tiles per face in Direction order. */
     private static final ModelProperty<int[]> LAYOUT = new ModelProperty<>();
     private static final EnumMap<Direction, List<Vector3f>> CORNERS = faceCorners();
@@ -96,13 +99,15 @@ abstract class ConnectedQuarterModel implements IDynamicBakedModel {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
                                     @Nullable RenderType renderType) {
+        int filled = state == null ? WHOLE : filled(state);
+        int[] layout = data.get(LAYOUT);
+        if (filled != WHOLE)
+            return partQuads(filled, side, layout);
         if (side == null) {
             return List.of();   // every quad belongs to a face and is culled with it
         }
-        int[] layout = data.get(LAYOUT);
         int row = layout == null ? 0 : layout[0];
         int at = 1 + side.ordinal() * 4;
-        int[] open = {9, 3, 12, 6};   // the four outer corners, for an item
         List<Vector3f> c = CORNERS.get(side);
         // four quarters of the same tile make the whole tile: one quad instead of four (most faces of a big structure are plain),
         // a quarter of the vertices to build, keep and draw
@@ -111,11 +116,51 @@ abstract class ConnectedQuarterModel implements IDynamicBakedModel {
         List<BakedQuad> quads = new ArrayList<>(4);
         float[][] quarters = {{0, 0}, {.5f, 0}, {0, .5f}, {.5f, .5f}};
         for (int q = 0; q < 4; q++) {
-            int tile = layout == null ? open[q] : layout[at + q];
+            int tile = layout == null ? OPEN[q] : layout[at + q];
             float u0 = quarters[q][0], v0 = quarters[q][1];
             quads.add(quad(side, c, tile, row, u0, v0, u0 + .5f, v0 + .5f));
         }
         return quads;
+    }
+
+    /** Which eighths of the cell the block fills, a bit each (see {@link #eighth}): slabs and stairs do not fill them all. */
+    protected int filled(BlockState state) {
+        return WHOLE;
+    }
+
+    /** Lit whatever the light around it is. */
+    protected boolean glows() {
+        return false;
+    }
+
+    static int eighth(double x, double y, double z) {
+        return 1 << ((x > .5 ? 1 : 0) | (y > .5 ? 2 : 0) | (z > .5 ? 4 : 0));
+    }
+
+    /** The faces of a slab or stairs: on the cell's side (culled with it), or for no side those half a block in. */
+    private List<BakedQuad> partQuads(int filled, @Nullable Direction side, @Nullable int[] layout) {
+        List<BakedQuad> quads = new ArrayList<>();
+        for (Direction face : side == null ? Direction.values() : new Direction[] {side}) {
+            List<Vector3f> c = CORNERS.get(face);
+            for (int q = 0; q < 4; q++) {
+                float u0 = q % 2 * .5f, v0 = q / 2 * .5f;
+                Vector3f middle = onFace(c, u0 + .25f, v0 + .25f);
+                Vector3f in = face.step().mul(-.25f);
+                boolean outer = has(filled, middle.add(in)), inner = has(filled, middle.add(in).add(in));
+                if (side == null ? outer || !inner : !outer) continue;
+                int tile = layout == null ? OPEN[q] : layout[1 + face.ordinal() * 4 + q];
+                quads.add(quad(face, side == null ? sunk(c, face) : c, tile, layout == null ? 0 : layout[0], u0, v0, u0 + .5f, v0 + .5f));
+            }
+        }
+        return quads;
+    }
+
+    private static boolean has(int filled, Vector3f at) {
+        return (filled & eighth(at.x, at.y, at.z)) != 0;
+    }
+
+    private static List<Vector3f> sunk(List<Vector3f> corners, Direction face) {
+        return corners.stream().map(c -> new Vector3f(c).add(face.step().mul(-.5f))).toList();
     }
 
     @Override
@@ -184,7 +229,7 @@ abstract class ConnectedQuarterModel implements IDynamicBakedModel {
         QuadBakingVertexConsumer builder = new QuadBakingVertexConsumer();
         builder.setSprite(sheet);
         builder.setDirection(side);
-        builder.setShade(true);
+        builder.setShade(!glows());
         vertex(builder, side, c, tile, row, u0, v0);
         vertex(builder, side, c, tile, row, u0, v1);
         vertex(builder, side, c, tile, row, u1, v1);
@@ -194,14 +239,18 @@ abstract class ConnectedQuarterModel implements IDynamicBakedModel {
 
     // corner 0 is texture (0,0), corner 1 is (0,1), corner 3 is (1,0): the face is a parallelogram on those
     private void vertex(QuadBakingVertexConsumer builder, Direction side, List<Vector3f> c, int tile, int row, float u, float v) {
-        Vector3f p = new Vector3f(c.get(0))
-                .add(new Vector3f(c.get(3)).sub(c.get(0)).mul(u))
-                .add(new Vector3f(c.get(1)).sub(c.get(0)).mul(v));
+        Vector3f p = onFace(c, u, v);
         builder.addVertex(p.x(), p.y(), p.z());
         builder.setColor(255, 255, 255, 255);
         builder.setUv(sheet.getU((row + u) / variants), sheet.getV((tile + v) / TILES));
-        builder.setUv2(0, 0);
+        builder.setUv2(glows() ? 240 : 0, glows() ? 240 : 0);
         builder.setNormal(side.getStepX(), side.getStepY(), side.getStepZ());
+    }
+
+    private static Vector3f onFace(List<Vector3f> c, float u, float v) {
+        return new Vector3f(c.get(0))
+                .add(new Vector3f(c.get(3)).sub(c.get(0)).mul(u))
+                .add(new Vector3f(c.get(1)).sub(c.get(0)).mul(v));
     }
 
     // the same corner order AE2's RenderHelper uses, so the edge bits above line up with the texture

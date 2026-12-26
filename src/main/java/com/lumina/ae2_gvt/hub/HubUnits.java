@@ -27,7 +27,7 @@ public final class HubUnits {
 
     public static final DeferredItem<BlockItem> BLANK = unit("blank_unit");
     /** One of each per hub, anywhere among the units. */
-    public static final DeferredItem<BlockItem> BLACK_HOLE_CORE = unit("black_hole_core");
+    public static final DeferredItem<BlockItem> BLACK_HOLE_CORE = unit("black_hole_core", HiddenCoreBlock::new);
     public static final DeferredItem<BlockItem> WHITE_HOLE_CORE = unit("white_hole_core");
     public static final List<DeferredItem<BlockItem>> CRAFTING = new ArrayList<>();
     public static final List<DeferredItem<BlockItem>> COMPUTING = new ArrayList<>();
@@ -87,7 +87,11 @@ public final class HubUnits {
     }
 
     private static DeferredItem<BlockItem> unit(String name) {
-        DeferredBlock<Block> block = AE2GravityTech.BLOCKS.registerSimpleBlock(name,
+        return unit(name, Block::new);
+    }
+
+    private static DeferredItem<BlockItem> unit(String name, java.util.function.Function<BlockBehaviour.Properties, Block> factory) {
+        DeferredBlock<Block> block = AE2GravityTech.BLOCKS.registerBlock(name, factory,
                 BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL));
         return AE2GravityTech.ITEMS.registerSimpleBlockItem(name, block);
     }
