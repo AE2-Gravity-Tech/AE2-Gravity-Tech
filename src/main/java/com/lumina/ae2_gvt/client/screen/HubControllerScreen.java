@@ -117,6 +117,7 @@ public class HubControllerScreen extends AEBaseScreen<HubControllerMenu> {
         Component state = Component.translatable(menu.active ? "gui.ae2_gvt.twin_star_hub.state.running"
                 : !menu.formed ? "gui.ae2_gvt.twin_star_hub.state.not_formed"
                 : menu.ports == 0 ? "gui.ae2_gvt.twin_star_hub.state.no_port"
+                : !menu.channel ? "gui.ae2_gvt.twin_star_hub.state.no_channel"
                 : menu.capacity.isEmpty() || menu.parallel.isEmpty() ? "gui.ae2_gvt.twin_star_hub.state.no_units"
                 : "gui.ae2_gvt.twin_star_hub.state.no_power");
         g.drawString(font, state, 187 - font.width(state), 6, menu.active ? ON : OFF, false);

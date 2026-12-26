@@ -72,9 +72,9 @@ public final class SpaceElevatorCommands {
                 }
             }
         }
-        // one of each, beside the south door
-        level.setBlock(bottom.offset(3, 1, SpaceElevatorShape.R - 1), AssemblyContent.PATTERN.get().defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(bottom.offset(-3, 1, SpaceElevatorShape.R - 1), AssemblyContent.STOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        // one of each, either side of the controller
+        level.setBlock(bottom.offset(2, SpaceElevatorShape.CTRL_Y, SpaceElevatorShape.CTRL_Z), AssemblyContent.PATTERN.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(bottom.offset(-2, SpaceElevatorShape.CTRL_Y, SpaceElevatorShape.CTRL_Z), AssemblyContent.STOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         BlockPos controller = bottom.offset(SpaceElevatorShape.CTRL_X, SpaceElevatorShape.CTRL_Y, SpaceElevatorShape.CTRL_Z);
         level.setBlock(controller, SpaceElevator.BLOCK.get().defaultBlockState().setValue(SpaceElevatorBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
         int total = placed + 1;

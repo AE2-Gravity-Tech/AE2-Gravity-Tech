@@ -61,7 +61,7 @@ Ores of other mods work as well; look them up in JEI or EMI.
 
 ## Running it
 
-* Put a **Pattern Assembly** or **Stock Assembly** in place of a casing in the lowest three rows of the outer wall and cable it to an ME network. The places are outlined in blue while you hold an assembly.
+* Put a **Pattern Assembly** or **Stock Assembly** in place of a casing on either side of the controller, up to two blocks higher, and cable any one of them to an ME network: the others join by themselves. Each takes a channel. The places are outlined in blue while you hold an assembly.
 * **Pattern Assembly**: put in a processing pattern of a mining recipe to order minerals from the network.
 * **Stock Assembly**: mark the probe and the rock, then pick the circuit number of the ore you want in the slot at the bottom right; the elevator keeps mining by itself. JEI and EMI show the number of each ore; one that shares its rock with no other has none, so there is nothing to pick. One assembly mines one ore; build in more for more kinds.
 * It runs up to **8 different recipes at once**, each at full speed. Look at the controller with Jade to see which.

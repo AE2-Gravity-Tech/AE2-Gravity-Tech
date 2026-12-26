@@ -23,16 +23,17 @@ Four towers, 59 blocks high and 61 across, stand on a round plate, with a star h
 
 | Block | Count | Where |
 | :--- | ---: | :--- |
-| Anti-gravity machine casing | 1757 | The towers' frame and the plate's middle |
+| Anti-gravity machine casing | 1762 | The towers' frame, the middle of the base and the cross under the controller |
 | Anti-gravity machine casing stairs / slab | 156 / 108 | The steps up the towers |
 | Gravity machine casing | 2309 | The towers' sides (728) and the foot plate (1581) |
 | Paradox machine casing | 784 | The base |
 | Anti-gravity crystal glass | 352 | The strips of light; they light up when the structure forms |
-| Fusion controller | 1 | In the middle, two blocks above the foot plate's layer |
+| Fusion controller | 1 | On the cross in the middle, three blocks above the foot plate's layer |
 
-* The **foot plate** (the lowest layer) takes these in place of gravity machine casings: structure ports, pattern assemblies, stock assemblies and energy ports. At least one structure port or assembly is needed; only assemblies bring in materials.
+* The **four arms of the cross under the controller**, and the 5x5 of floor round it, take these in place of anti-gravity machine casings: structure ports, pattern assemblies, stock assemblies and energy ports. At least one structure port or assembly is needed; only assemblies bring in materials.
+* Structure ports, pattern assemblies and stock assemblies take **one channel each**. Once one of them is on the ME network, the others in the same machine are too.
 * The controller has no slots: materials and products are all in the assemblies.
-* A **pattern assembly** takes the fusion patterns; pattern providers, pipes and hoppers cannot feed the generator. Put it in the foot plate, connect it to the ME network and put the patterns in: it holds the orders and materials, and the generator makes them from there.
+* A **pattern assembly** takes the fusion patterns; pattern providers, pipes and hoppers cannot feed the generator. Put it by the controller, connect it to the ME network and put the patterns in: it holds the orders and materials, and the generator makes them from there.
 * A **stock assembly** needs no orders: mark materials in it, and the generator draws them from the ME network and puts the products back whenever nothing is ordered.
 * While you hold one of these, the cells it can go in are boxed in blue. Where a casing already stands, break it first.
 * The controller joins the ME network through the structure port, not through a cable of its own. Without a port, a pattern or stock assembly joins it to the network.

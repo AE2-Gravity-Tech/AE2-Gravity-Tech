@@ -35,18 +35,29 @@ public final class LateEffects<T extends BlockEntity> implements BlockEntityRend
     private static final Map<BlockEntity, BiConsumer<PoseStack, Float>> QUEUED = new LinkedHashMap<>();
 
     private final BlockEntityRenderer<T> inner;
+    /** put off without a shader pack too */
+    private final boolean always;
 
-    private LateEffects(BlockEntityRenderer<T> inner) {
+    private LateEffects(BlockEntityRenderer<T> inner, boolean always) {
         this.inner = inner;
+        this.always = always;
     }
 
     public static <T extends BlockEntity> BlockEntityRenderer<T> wrap(BlockEntityRenderer<T> inner) {
-        return new LateEffects<>(inner);
+        return new LateEffects<>(inner, false);
+    }
+
+    /**
+     * For light that leaves no depth: glass drawn after it would be laid over it even from behind. Drawn at the end it shows through
+     * glass, and only the opaque world hides it.
+     */
+    public static <T extends BlockEntity> BlockEntityRenderer<T> overGlass(BlockEntityRenderer<T> inner) {
+        return new LateEffects<>(inner, true);
     }
 
     @Override
     public void render(T be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (!ShaderPacks.inUse()) {
+        if (!always && !ShaderPacks.inUse()) {
             inner.render(be, partialTick, pose, buffers, light, overlay);
             return;
         }

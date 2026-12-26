@@ -32,6 +32,12 @@ public class ClientConfig {
                     "Also switched with the effects button in the fusion controller's screen.")
             .define("fusionEffects", true);
 
+    /** Switched in the collider controller's screen too. */
+    public static final ForgeConfigSpec.BooleanValue COLLIDER_EFFECTS = BUILDER
+            .comment("Whether the particles in a graviton collider at work are drawn. Off leaves only the blocks.",
+                    "Also switched with the effects button in the collider controller's screen.")
+            .define("colliderEffects", true);
+
     public static final ForgeConfigSpec.BooleanValue COLLECTOR_EFFECTS = BUILDER
             .comment("Whether the space around the core of a graviton collector is bent. Off leaves only the blocks.")
             .define("collectorEffects", true);

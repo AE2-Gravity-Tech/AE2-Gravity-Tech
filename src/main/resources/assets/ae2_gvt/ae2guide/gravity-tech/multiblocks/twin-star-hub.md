@@ -31,6 +31,8 @@ What the two units provide:
 
 Tip: the top of the Twin-Star Hub screen shows the number of patterns, jobs, CPUs, the parallelism, the capacity and the current usage.
 
+Tip: the structure port takes a channel; without one the hub does not work.
+
 ## Tiers
 
 The tier is decided by **the black hole / white hole units you put in**. You can swap them for an upgrade at any time, without rebuilding the structure.

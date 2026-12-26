@@ -93,7 +93,9 @@ public final class GravitonCollider {
     /** Called from mod construction: registers the block (static fields), the definition and the command. */
     public static void register() {
         Role<BlockState> controller = role("controller", CONTROLLER);
-        Role<BlockState> bottom = ring("bottom", Blocks.GRAVITY_MACHINE_CASING), top = ring("top", Blocks.ANTIGRAVITY_MACHINE_CASING);
+        Role<BlockState> bottom = role("bottom", Blocks.GRAVITY_MACHINE_CASING), top = role("top", Blocks.ANTIGRAVITY_MACHINE_CASING);
+        Role<BlockState> bottomPart = part("bottom_part", Blocks.GRAVITY_MACHINE_CASING), topPart = part("top_part", Blocks.ANTIGRAVITY_MACHINE_CASING);
+        Role<BlockState> casingPart = part("casing_part", LargeGravityFactory.CASING);
         Role<BlockState> casing = role("casing", LargeGravityFactory.CASING), glass = role("glass", LargeGravityFactory.WINDOW);
         Role<BlockState> black = role("black_core", () -> HubUnits.BLACK_HOLE_CORE.get().getBlock());
         Role<BlockState> white = role("white_core", () -> HubUnits.WHITE_HOLE_CORE.get().getBlock());
@@ -102,8 +104,8 @@ public final class GravitonCollider {
             for (int z = 0; z < WIDTH; z++) {
                 for (int x = 0; x < WIDTH; x++) {
                     Role<BlockState> role = switch (cell(x, y, z)) {
-                        case 'C' -> y == 0 ? bottom : top;
-                        case 'P' -> casing;
+                        case 'C' -> y == 0 ? near(x, z) ? bottomPart : bottom : near(x, z) ? topPart : top;
+                        case 'P' -> near(x, z) ? casingPart : casing;
                         case 'G' -> glass;
                         case 'B' -> black;
                         case 'W' -> white;
@@ -130,6 +132,11 @@ public final class GravitonCollider {
         return (y == CONTROLLER_Y ? TUBE : RING)[z].charAt(x);
     }
 
+    /** Whether an assembly may stand in for a casing there: beside the controller and above and below it. */
+    private static boolean near(int x, int z) {
+        return Math.abs(x - MID) <= 3 && z >= FRONT - 2;
+    }
+
     /** The block of a cell, for a controller facing south; null for none and for the controller. */
     static BlockState stateAt(int x, int y, int z) {
         Block block = switch (cell(x, y, z)) {
@@ -150,7 +157,7 @@ public final class GravitonCollider {
     }
 
     /** That casing, or an assembly. */
-    private static Role<BlockState> ring(String name, Supplier<? extends Block> casing) {
+    private static Role<BlockState> part(String name, Supplier<? extends Block> casing) {
         Role<BlockState> role = Role.of(name, s -> s.is(casing.get()) || s.is(AssemblyContent.PATTERN.get()) || s.is(AssemblyContent.STOCK.get())
                 ? Match.of(BlockMatchers.id(s)) : null);
         RoleBlocks.prefer(role, casing);

@@ -47,6 +47,9 @@ public class HubControllerMenu extends AEBaseMenu {
     public boolean active;
     @GuiSync(14)
     public int ports;
+    /** a port has got a channel */
+    @GuiSync(17)
+    public boolean channel;
     @GuiSync(15)
     public int stored;
     @GuiSync(16)
@@ -125,6 +128,7 @@ public class HubControllerMenu extends AEBaseMenu {
             formed = hub.isFormed();
             active = hub.isHostActive();
             ports = hub.linkedPorts();
+            channel = hub.hasChannel();
             stored = hub.getStoredPatterns();
         }
         super.broadcastChanges();

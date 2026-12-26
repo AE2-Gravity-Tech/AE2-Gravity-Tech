@@ -8,13 +8,13 @@ package com.lumina.ae2_gvt.structure;
  */
 public final class FusionTowerShape {
     public static final int R = 30, W = 2 * R + 1, H = 59;
-    /** The controller stands in the middle of the base, under the star. */
-    public static final int CTRL_Y = 2;
+    /** The controller stands on a cross in the middle of the base, under the star. */
+    public static final int CTRL_Y = 3;
     /** The middle of the star, above the foot plate's lower side. */
     public static final double STAR_Y = 29.5;
 
-    /** Whole blocks. {@link #FOOT} is the foot plate, where the ports may go. */
-    public static final int FRAME = 1, SIDE = 2, BASE = 3, LIGHT = 4, FOOT = 5, CTRL = 6;
+    /** Whole blocks. {@link #PART} is frame round the controller where the ports and assemblies may go. */
+    public static final int FRAME = 1, SIDE = 2, BASE = 3, LIGHT = 4, PART = 5, CTRL = 6;
     /** A frame slab in the lower or the upper half. */
     public static final int SLAB_BOTTOM = 7, SLAB_TOP = 8;
     /** Frame stairs: + 4 for the upside-down ones, + which way the full side looks (0 -x, 1 +x, 2 -z, 3 +z). */
@@ -23,6 +23,8 @@ public final class FusionTowerShape {
 
     /** The plate's radius, and how far out the towers' inner edge stands above the star. */
     private static final int BASE_R = 22;
+    /** How far from the controller the parts may be, across. */
+    private static final int PART_R = 2;
     private static final double INNER = 12.5;
     /** The design's own size is 77 from the middle to a tower's foot; every length below is in its units. */
     private static final double SCALE = R / 77.0;
@@ -58,10 +60,19 @@ public final class FusionTowerShape {
         for (int z = -R; z <= R; z++)
             for (int x = -R; x <= R; x++) {
                 double d = Math.sqrt(x * x + z * z);
-                if (d <= BASE_R + 0.4) g[idx(x, 0, z)] = FOOT;
+                if (d <= BASE_R + 0.4) g[idx(x, 0, z)] = SIDE;
                 g[idx(x, 1, z)] = (byte) floor(d);
             }
         tower(g);
+        for (int z = -PART_R; z <= PART_R; z++)
+            for (int x = -PART_R; x <= PART_R; x++) {
+                int off = Math.abs(x) + Math.abs(z);
+                // the cross, and the floor that it leaves open; its middle cannot be reached
+                if (off <= 1)
+                    g[idx(x, CTRL_Y - 1, z)] = (byte) (off == 0 ? FRAME : PART);
+                else
+                    g[idx(x, CTRL_Y - 2, z)] = PART;
+            }
         g[idx(0, CTRL_Y, 0)] = CTRL;
         return g;
     }

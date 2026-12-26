@@ -22,8 +22,6 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 public final class FusionCommands {
     /** How far the nearest controller is looked for, in blocks. */
     private static final int REACH = 64;
-    /** Where the port goes: at the plate's edge, between two towers. */
-    private static final int PORT_X = 12, PORT_Z = 18;
 
     private FusionCommands() {
     }
@@ -54,7 +52,7 @@ public final class FusionCommands {
                     if (role != 0 && role != FusionTowerShape.CTRL)
                         level.setBlock(foot.offset(x, y, z), FusionStructure.stateOf(role), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
-        level.setBlock(foot.offset(PORT_X, 0, PORT_Z), HubStructureBlocks.PORT_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(foot.offset(0, FusionTowerShape.CTRL_Y - 1, 1), HubStructureBlocks.PORT_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         // last, so the lib sees a complete structure at once
         level.setBlock(foot.above(FusionTowerShape.CTRL_Y), FusionStructure.stateOf(FusionTowerShape.CTRL).setValue(FusionController.FACING, Direction.SOUTH), Block.UPDATE_ALL);
         source.sendSuccess(() -> Component.translatable("message.ae2_gvt.fusion.built"), true);

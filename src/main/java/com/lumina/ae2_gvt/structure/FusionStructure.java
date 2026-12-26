@@ -42,9 +42,9 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  * <ul>
  *   <li>frame: antigravity machine casing, its stairs and slabs; side walls and foot plate: gravity machine casing;
  *       base: paradox machine casing; lights: antigravity crystal glass, lit once the tower stands</li>
- *   <li>any block of the foot plate may be a structure port, an energy port, a pattern assembly or a stock assembly
- *       instead; at least one port or assembly, to reach the network through</li>
- *   <li>the controller stands in the middle of the base and may face any way; the star and its rings are drawn by the
+ *   <li>the four arms of the cross under the controller and the floor round it may be a structure port, an energy port, a
+ *       pattern assembly or a stock assembly instead; at least one port or assembly, to reach the network through</li>
+ *   <li>the controller stands on that cross in the middle of the base and may face any way; the star and its rings are drawn by the
  *       client</li>
  * </ul>
  */
@@ -68,9 +68,9 @@ public final class FusionStructure {
         roles[FusionTowerShape.SIDE] = whole("side", Blocks.GRAVITY_MACHINE_CASING);
         roles[FusionTowerShape.BASE] = whole("base", LargeGravityFactory.CASING);
         roles[FusionTowerShape.LIGHT] = whole(LIGHT_ROLE, Blocks.ANTIGRAVITY_WINDOW);
-        roles[FusionTowerShape.FOOT] = Role.of("foot", block(Blocks.GRAVITY_MACHINE_CASING, () -> HubStructureBlocks.PORT_BLOCK.get(), Blocks.ENERGY_PORT,
+        roles[FusionTowerShape.PART] = Role.of("part", block(Blocks.ANTIGRAVITY_MACHINE_CASING, () -> HubStructureBlocks.PORT_BLOCK.get(), Blocks.ENERGY_PORT,
                 AssemblyContent.PATTERN, AssemblyContent.STOCK));
-        RoleBlocks.prefer(roles[FusionTowerShape.FOOT], Blocks.GRAVITY_MACHINE_CASING);
+        RoleBlocks.prefer(roles[FusionTowerShape.PART], Blocks.ANTIGRAVITY_MACHINE_CASING);
         for (int i = FusionTowerShape.SLAB_BOTTOM; i < roles.length; i++)
             roles[i] = shaped(i);
 
@@ -117,8 +117,8 @@ public final class FusionStructure {
     /** The block of a role of {@link FusionTowerShape}. */
     static BlockState stateOf(int role) {
         return switch (role) {
-            case FusionTowerShape.FRAME -> Blocks.ANTIGRAVITY_MACHINE_CASING.get().defaultBlockState();
-            case FusionTowerShape.SIDE, FusionTowerShape.FOOT -> Blocks.GRAVITY_MACHINE_CASING.get().defaultBlockState();
+            case FusionTowerShape.FRAME, FusionTowerShape.PART -> Blocks.ANTIGRAVITY_MACHINE_CASING.get().defaultBlockState();
+            case FusionTowerShape.SIDE -> Blocks.GRAVITY_MACHINE_CASING.get().defaultBlockState();
             case FusionTowerShape.BASE -> LargeGravityFactory.CASING.get().defaultBlockState();
             case FusionTowerShape.LIGHT -> Blocks.ANTIGRAVITY_WINDOW.get().defaultBlockState();
             case FusionTowerShape.CTRL -> Blocks.FUSION_CONTROLLER.get().defaultBlockState();
