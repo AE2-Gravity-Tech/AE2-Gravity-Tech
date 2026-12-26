@@ -9,6 +9,7 @@ import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.recipes.FusionRecipe;
 import com.lumina.ae2_gvt.recipes.Recipes;
 
+import com.lumina.ae2_gvt.graviton.GravitonKey;
 import com.lumina.ae2_gvt.graviton.Gravitons;
 import com.lumina.lmb.compat.CountedItemRenderer;
 import com.lumina.lmb.compat.RecipeNumbers;
@@ -24,6 +25,7 @@ import com.lumina.lmb.compat.CountedItemRenderer;
 import com.lumina.lmb.compat.RecipeNumbers;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import com.lumina.ae2_gvt.graviton.Gravitons;
 import com.lumina.lmb.compat.CountedItemRenderer;
 import com.lumina.lmb.compat.RecipeNumbers;
@@ -155,6 +157,11 @@ public class FusionJei implements IModPlugin {
             return icon;
         }
 
+        /** Gravitons as the item JEI knows them by; any other key drawn by AE2, which does not draw its wrapped stack here. */
+        private static IRecipeSlotBuilder key(IRecipeSlotBuilder slot, GenericStack key) {
+            return key.what() instanceof GravitonKey ? slot.addItemStack(Gravitons.shown(key)) : slot.addIngredient(KeyIngredient.TYPE, key);
+        }
+
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<FusionRecipe> holder, IFocusGroup focuses) {
             FusionRecipe r = holder.value();
@@ -162,7 +169,7 @@ public class FusionJei implements IModPlugin {
             for (SizedIngredient in : r.ingredients())
                 input(builder, slot++).addItemStacks(Arrays.stream(in.ingredient().getItems()).map(s -> s.copyWithCount(in.count())).toList());
             for (GenericStack key : r.keys())
-                input(builder, slot++).addItemStacks(List.of(Gravitons.shown(key)))
+                key(input(builder, slot++), key)
                         .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("gui.ae2_gvt.fusion.jei.key",
                                 key.what().getDisplayName(), java.text.NumberFormat.getInstance().format(key.amount()))));
             List<ItemStack> results = r.results();

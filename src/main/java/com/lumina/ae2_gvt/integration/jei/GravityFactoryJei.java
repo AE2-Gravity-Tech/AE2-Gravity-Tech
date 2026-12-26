@@ -107,6 +107,12 @@ public class GravityFactoryJei implements IModPlugin {
     }
 
     @Override
+    public void registerIngredients(mezz.jei.api.registration.IModIngredientRegistration registration) {
+        registration.register(KeyIngredient.TYPE, List.of(), KeyIngredient.HELPER, KeyIngredient.RENDERER);
+        KeyIngredient.registerConverter();
+    }
+
+    @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
     }
@@ -215,13 +221,18 @@ public class GravityFactoryJei implements IModPlugin {
                         .addRichTooltipCallback((view, tooltip) ->
                                 tooltip.add(Component.translatable("gui.ae2_gvt.factory.jei.kept")));
             }
-            // lightning is put in the slots, as the factory takes it from there: a pattern then carries it
+            // lightning and the like are put in the slots, as the factory takes them from there: a pattern then carries them
             for (var cost : r.networkCosts()) {
-                var type = FactoryRecipeLook.inSlot(cost) ? ForeignKeyTypes.of(cost.what()) : null;
-                if (type == null || at >= FactoryRecipeLook.SLOTS)
+                if (!FactoryRecipeLook.inSlot(cost) || at >= FactoryRecipeLook.SLOTS)
                     continue;
-                slot(builder, RecipeIngredientRole.INPUT, FactoryRecipeLook.INPUT_X, at++)
-                        .addIngredient((mezz.jei.api.ingredients.IIngredientType<Object>) type, cost.what())
+                // lightning has its own type from its mod; any other key is drawn by AE2 through ours
+                var type = ForeignKeyTypes.of(cost.what());
+                var slot = slot(builder, RecipeIngredientRole.INPUT, FactoryRecipeLook.INPUT_X, at++);
+                if (type == null)
+                    slot.addIngredient(KeyIngredient.TYPE, cost);
+                else
+                    slot.addIngredient((mezz.jei.api.ingredients.IIngredientType<Object>) type, cost.what());
+                slot
                         .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("gui.ae2_gvt.factory.jei.network",
                                 cost.what().getDisplayName(), java.text.NumberFormat.getInstance().format(cost.amount()))));
             }

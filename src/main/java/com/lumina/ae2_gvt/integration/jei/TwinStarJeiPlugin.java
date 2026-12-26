@@ -24,7 +24,6 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.recipe.IRecipeManager;
@@ -299,7 +298,13 @@ public class TwinStarJeiPlugin implements IModPlugin {
             // a key with a JEI type of its own (lightning): the amount is put right when the pattern is encoded
             if (ingredient.getIngredient() instanceof appeng.api.stacks.AEKey key)
                 return new GenericStack(key, 1);
-            return Converters.convert(ingredient);
+            return convert(ingredient);
+        }
+
+        /** Other ingredient types (Mekanism's chemicals, our own keys): by the converters mods register with AE2. */
+        private static <T> @Nullable GenericStack convert(ITypedIngredient<T> ingredient) {
+            var converter = appeng.api.integrations.jei.IngredientConverters.getConverter(ingredient.getType());
+            return converter == null ? null : converter.getStackFromIngredient(ingredient.getIngredient());
         }
 
         /** The category this recipe is shown in. */
@@ -341,42 +346,4 @@ public class TwinStarJeiPlugin implements IModPlugin {
         }
     }
 
-    /**
-     * Other ingredient types (Mekanism's chemicals): the converters other mods register with AE2 JEI
-     * Integration (Applied Mekanistics does for chemicals), found by reflection so that mod stays
-     * optional. Without it only items and fluids come over.
-     */
-    private static final class Converters {
-        private static final String CLASS = "tamaized.ae2jeiintegration.api.integrations.jei.IngredientConverters";
-        private static @Nullable Method getConverter;
-        private static @Nullable Method toStack;
-        private static boolean looked;
-
-        static @Nullable GenericStack convert(ITypedIngredient<?> ingredient) {
-            if (!looked) {
-                looked = true;
-                try {
-                    Class<?> converters = Class.forName(CLASS);
-                    getConverter = converters.getMethod("getConverter", IIngredientType.class);
-                    toStack = Class.forName("tamaized.ae2jeiintegration.api.integrations.jei.IngredientConverter")
-                            .getMethod("getStackFromIngredient", Object.class);
-                } catch (ReflectiveOperationException | LinkageError e) {
-                    getConverter = null;    // AE2 JEI Integration is not installed
-                }
-            }
-            if (getConverter == null || toStack == null) {
-                return null;
-            }
-            try {
-                Object converter = getConverter.invoke(null, ingredient.getType());
-                if (converter == null) {
-                    return null;
-                }
-                return toStack.invoke(converter, ingredient.getIngredient()) instanceof GenericStack stack ? stack : null;
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                AE2GravityTech.LOGGER.debug("AE2 JEI Integration could not convert {}", ingredient, e);
-                return null;
-            }
-        }
-    }
 }
