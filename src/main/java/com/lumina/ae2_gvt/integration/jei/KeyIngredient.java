@@ -115,8 +115,9 @@ final class KeyIngredient {
                     (self, method, args) -> switch (method.getName()) {
                         case "getIngredientType" -> TYPE;
                         case "getStackFromIngredient" -> args[0];
-                        // items and fluids are AE2's own, lightning is its mod's
-                        case "getIngredientFromStack" -> args[0] instanceof GenericStack stack && isOurs(stack) ? stack : null;
+                        // items and fluids are AE2's own, lightning is its mod's, chemicals have a converter of theirs
+                        case "getIngredientFromStack" -> args[0] instanceof GenericStack stack && isOurs(stack)
+                                && !hasOther(api, self, stack) ? stack : null;
                         case "equals" -> self == args[0];
                         case "hashCode" -> System.identityHashCode(self);
                         default -> "ae2_gvt key converter";
@@ -127,6 +128,15 @@ final class KeyIngredient {
         } catch (ReflectiveOperationException | LinkageError e) {
             AE2GravityTech.LOGGER.warn("Could not register the key converter with AE2 JEI Integration", e);
         }
+    }
+
+    /** Another mod's converter knows the key: JEI has recipes for that form, not for ours. */
+    private static boolean hasOther(String api, Object self, GenericStack stack) throws ReflectiveOperationException {
+        var fromStack = Class.forName(api + "IngredientConverter").getMethod("getIngredientFromStack", GenericStack.class);
+        for (Object converter : (List<?>) Class.forName(api + "IngredientConverters").getMethod("getConverters").invoke(null))
+            if (converter != self && fromStack.invoke(converter, stack) != null)
+                return true;
+        return false;
     }
 
     private static boolean isOurs(GenericStack stack) {
