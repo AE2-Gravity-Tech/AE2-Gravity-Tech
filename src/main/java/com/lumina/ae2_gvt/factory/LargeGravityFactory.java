@@ -7,6 +7,7 @@ import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blockentities.BlockEntities;
 import com.lumina.ae2_gvt.hub.HubUnits;
 import com.lumina.ae2_gvt.storage.BlackHoleCell;
+import com.lumina.ae2_gvt.storage.FeEnergy;
 import com.lumina.lmb.api.MultiblockParts;
 import com.lumina.lmb.api.BlockMatchers;
 import com.lumina.lmb.api.FormedLooks;
@@ -102,10 +103,12 @@ public final class LargeGravityFactory {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FactoryCircuits::sync);
         Assemblies.register(ID, FactoryRecipes.INSTANCE);
         Assemblies.recoverInto(BlackHoleCell::recover);
+        Assemblies.energyAs(FeEnergy::key);
         FormedLooks.hide(ID, CORE_ROLE);
         Multiblocks.register(Definition.builder(ID, Shape.fixed(b.build()))
                 // the unturned controller faces south, out of the front
                 .facing(new int[]{0, 0, 1}, LargeGravityFactory::frontOf)
+                .hatchKinds(AssemblyContent.PATTERN_KIND, AssemblyContent.STOCK_KIND)
                 .build());
     }
 

@@ -100,15 +100,34 @@ float surface(vec3 n, float t, bool close) {
     return light + hot * (0.10 + 2.9 * broad * broad + 1.5 * fine * fine);
 }
 
-/** The light along a stretch of a ray. Its streams are wide next to the stretch: they are looked up once, its fall-off in steps. */
-float corona(vec3 ro, vec3 rd, float from, float to, float t, float jitter) {
-    vec3 p = ro + rd * mix(from, to, jitter), n = normalize(p);
+/** Two octaves of clouds instead of three: as bright as those on the whole. */
+const float MEAN = 0.875 / 0.75;
+
+/** How bright the streams are at a place. */
+float streams(vec3 p, float t, float fine) {
+    vec3 n = normalize(p);
+    return 0.42 * smoothstep(0.30, 0.68, clouds(n * 3.2 + vec3(0.0, 0.0, t * 0.02), 2) * MEAN) * (0.45 + 1.1 * fine);
+}
+
+/**
+ * The light along a ray. Its streams are wide: they are looked up at three places round the nearest one to the star and blended
+ * between, and their fine grain, which follows the picture and not the depth, once. Only the fall-off is worked out in steps.
+ */
+float corona(vec3 ro, vec3 rd, float from, float to, float nearest, bool hit, float t) {
+    float middle = hit ? 0.5 * (from + to) : clamp(nearest, from, to), reach = 0.62;
+    vec3 p = ro + rd * middle;
     float h = length(p) - 1.0;
-    if (h > 0.95) return 0.0;
-    float streams = clouds(n * 3.2 + vec3(0.0, 0.0, t * 0.02), 3), fine = clouds(n * 11.0 + vec3(t * 0.05) - n * h * 1.5, 3);
-    float lit = 0.42 * smoothstep(0.30, 0.68, streams) * (0.45 + 1.1 * fine), part = (to - from) / 8.0, e = 0.0;
-    for (int i = 0; i < 8; i++) {
-        float up = length(ro + rd * (from + (float(i) + 0.5) * part)) - 1.0;
+    float fine = clouds(p / (1.0 + h) * 11.0 + vec3(t * 0.05) - p / (1.0 + h) * h * 1.5, 2) * MEAN;
+    float at0 = streams(p, t, fine), before = at0, after = at0;
+    if (!hit) {
+        before = streams(p - rd * reach, t, fine);
+        after = streams(p + rd * reach, t, fine);
+    }
+    const int STEPS = 14;
+    float part = (to - from) / float(STEPS), e = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+        float s = from + (float(i) + 0.5) * part, up = length(ro + rd * s) - 1.0, off = clamp((s - middle) / reach, -1.0, 1.0);
+        float lit = mix(at0, off < 0.0 ? before : after, abs(off));
         e += (exp(-up * 15.0) * 0.62 + exp(-up * 4.6) * lit) * smoothstep(0.95, 0.55, up);
     }
     return e * part;
@@ -162,10 +181,8 @@ void main() {
 
     // fewer steps where the star is small on the screen
     bool close = pixel < 0.02;
-    int steps = hit ? 1 : close ? 6 : 4, loopSteps = close ? 40 : 20;
-    float jitter = hash(vec3(gl_FragCoord.xy, 3.0)), glow = 0.0, part = (to - from) / float(steps);
-    for (int i = 0; i < steps; i++)
-        glow += corona(ro, rd, from + float(i) * part, from + float(i + 1) * part, t, jitter);
+    int loopSteps = close ? 40 : 20;
+    float jitter = hash(vec3(gl_FragCoord.xy, 3.0)), glow = corona(ro, rd, from, to, -b, hit, t);
     for (int i = 0; i < REGIONS; i++) {
         vec3 a, across;
         region(i, a, across);

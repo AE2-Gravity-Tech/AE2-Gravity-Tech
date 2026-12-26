@@ -72,10 +72,10 @@ public final class SpaceElevator {
                     s -> s.is(block.get()) && (!slab || s.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) ? Match.of(BlockMatchers.id(s)) : null);
             if (i != SpaceElevatorShape.CTRL) RoleBlocks.prefer(roles[i], block);
         }
-        Supplier<? extends Block> shell = blockOf(SpaceElevatorShape.SHELL);
-        Role<BlockState> port = Role.of("port", s -> s.is(shell.get()) || s.is(AssemblyContent.PATTERN.get()) || s.is(AssemblyContent.STOCK.get())
+        Supplier<? extends Block> dark = blockOf(SpaceElevatorShape.DARK);
+        Role<BlockState> port = Role.of("port", s -> s.is(dark.get()) || s.is(AssemblyContent.PATTERN.get()) || s.is(AssemblyContent.STOCK.get())
                 ? Match.of(BlockMatchers.id(s)) : null);
-        RoleBlocks.prefer(port, shell);
+        RoleBlocks.prefer(port, dark);
         int r = SpaceElevatorShape.R;
         RoleField.Builder<BlockState> b = RoleField.builder(SpaceElevatorShape.W, SpaceElevatorShape.H, SpaceElevatorShape.W);
         for (int y = 0; y < SpaceElevatorShape.H; y++) {

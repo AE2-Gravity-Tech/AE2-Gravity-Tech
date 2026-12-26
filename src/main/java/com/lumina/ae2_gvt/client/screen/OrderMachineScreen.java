@@ -3,8 +3,10 @@ package com.lumina.ae2_gvt.client.screen;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.lumina.ae2_gvt.config.ClientConfig;
+import com.lumina.ae2_gvt.menus.Menus;
 import com.lumina.ae2_gvt.menus.OrderMachineMenu;
-import com.lumina.ae2_gvt.structure.MachineStatus;
+import com.lumina.lmb.assembly.MachineStatus;
 
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.style.ScreenStyle;
@@ -28,12 +30,18 @@ public class OrderMachineScreen extends AEBaseScreen<OrderMachineMenu> {
 
     public OrderMachineScreen(OrderMachineMenu menu, Inventory playerInventory, Component title, ScreenStyle style) {
         super(menu, playerInventory, title, style);
+        if (hasEffects())
+            addToLeftToolbar(new EffectsToggleButton(ClientConfig.COLLIDER_EFFECTS));
     }
 
-    /** No buttons, so not the empty bar's edge either. */
+    private boolean hasEffects() {
+        return menu.getType() == Menus.GRAVITON_COLLIDER.get();
+    }
+
+    /** Without buttons not the empty bar's edge either. */
     @Override
     protected boolean shouldAddToolbar() {
-        return false;
+        return hasEffects();
     }
 
     @Override

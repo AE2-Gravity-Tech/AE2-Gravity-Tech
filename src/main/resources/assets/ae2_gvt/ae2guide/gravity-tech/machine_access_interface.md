@@ -13,7 +13,7 @@ item_ids:
 <RecipeFor id="ae2_gvt:machine_access_interface" />
 </Row>
 
-An AE2 cable part put on a machine to join it to the ME network. It uses no channel. Its block form is the <ItemLink id="ae2_gvt:machine_access_block" />, which binds machines from a distance.
+An AE2 cable part put on a machine to join it to the ME network. It uses one channel. Its block form is the <ItemLink id="ae2_gvt:machine_access_block" />, which binds machines from a distance.
 
 ## Two modes
 

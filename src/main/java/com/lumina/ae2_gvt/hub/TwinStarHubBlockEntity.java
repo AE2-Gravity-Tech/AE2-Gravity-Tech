@@ -81,9 +81,15 @@ public class TwinStarHubBlockEntity extends TwinStarHostBlockEntity {
 
     // ── engine host ──
 
+    /** On the network by a port that has a channel: AE2 lets the network through one that has none. */
+    public boolean hasChannel() {
+        IGridNode own = getMainNode().getNode();
+        return own != null && links.values().stream().anyMatch(link -> link.getOtherSide(own).meetsChannelRequirements());
+    }
+
     @Override
     public boolean isHostActive() {
-        return formed && getMainNode().isActive() && !units.getStackInSlot(BLACK_SLOT).isEmpty()
+        return formed && getMainNode().isActive() && hasChannel() && !units.getStackInSlot(BLACK_SLOT).isEmpty()
                 && !units.getStackInSlot(WHITE_SLOT).isEmpty();
     }
 

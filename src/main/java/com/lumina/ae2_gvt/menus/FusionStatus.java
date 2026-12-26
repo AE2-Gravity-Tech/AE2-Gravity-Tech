@@ -5,7 +5,7 @@ import appeng.menu.guisync.PacketWritable;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 
 /**
- * What the fusion controller's screen shows; the recipe itself is in Jade ({@link com.lumina.ae2_gvt.structure.Work}).
+ * What the fusion controller's screen shows; the recipe itself is in Jade ({@link com.lumina.lmb.assembly.Work}).
  *
  * @param need      the temperature it takes; 0 when there is no work
  */
