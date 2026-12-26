@@ -4,6 +4,10 @@ import appeng.blockentity.AEBaseBlockEntity;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blockentities.cpu.DummyTwinStarCPUBlockEntity;
 import com.lumina.ae2_gvt.blocks.Blocks;
+import com.lumina.ae2_gvt.collider.GravitonCollider;
+import com.lumina.ae2_gvt.collider.GravitonColliderBlockEntity;
+import com.lumina.ae2_gvt.factory.LargeGravityFactory;
+import com.lumina.ae2_gvt.factory.LargeGravityFactoryBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -29,6 +33,12 @@ public final class BlockEntities {
                 AEBaseBlockEntity.registerBlockEntityItem(type, Blocks.GRAVITY_FACTORY.get().asItem());
                 return type;
             });
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LargeGravityFactoryBlockEntity>> LARGE_GRAVITY_FACTORY = BLOCK_ENTITIES.register(
+            "large_gravity_factory", () -> BlockEntityType.Builder.of(LargeGravityFactoryBlockEntity::new, LargeGravityFactory.CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GravitonColliderBlockEntity>> GRAVITON_COLLIDER = BLOCK_ENTITIES.register(
+            "graviton_collider", () -> BlockEntityType.Builder.of(GravitonColliderBlockEntity::new, GravitonCollider.CONTROLLER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity>> SPACE_ELEVATOR = BLOCK_ENTITIES.register(
+            "space_elevator", () -> BlockEntityType.Builder.of(com.lumina.ae2_gvt.elevator.SpaceElevatorBlockEntity::new, com.lumina.ae2_gvt.elevator.SpaceElevator.BLOCK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MachineAccessBlockEntity>> MACHINE_ACCESS_BLOCK = BLOCK_ENTITIES.register(
             "machine_access_block", () -> {
                 var type = BlockEntityType.Builder.of(MachineAccessBlockEntity::new, Blocks.MACHINE_ACCESS_BLOCK.get()).build(null);

@@ -33,6 +33,8 @@ public final class FusionClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(BlockEntities.FUSION_CONTROLLER.get(), context -> LateEffects.wrap(new FusionPlasmaRenderer()));
+        event.registerBlockEntityRenderer(BlockEntities.LARGE_GRAVITY_FACTORY.get(),
+                context -> LateEffects.wrap(new com.lumina.ae2_gvt.client.renderer.LargeGravityFactoryRenderer()));
         // a hole where the world's drawing does not run (a guide's scene)
         event.registerBlockEntityRenderer(com.lumina.ae2_gvt.hole.GravityHole.BLOCK_ENTITY.get(),
                 context -> new com.lumina.ae2_gvt.client.renderer.SimpleHoleRenderer());

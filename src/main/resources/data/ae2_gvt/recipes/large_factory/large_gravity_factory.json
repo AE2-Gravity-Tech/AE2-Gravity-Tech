@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "ae2_gvt:paradox_machine_casing"
+    },
+    "P": {
+      "item": "ae2_gvt:paradox_processor"
+    },
+    "F": {
+      "item": "ae2_gvt:gravity_processing_factory"
+    },
+    "B": {
+      "item": "ae2_gvt:black_hole_core"
+    }
+  },
+  "pattern": [
+    "CPC",
+    "PFP",
+    "CBC"
+  ],
+  "result": {
+    "item": "ae2_gvt:large_gravity_factory",
+    "count": 1
+  }
+}

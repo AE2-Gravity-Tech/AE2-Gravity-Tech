@@ -1,0 +1,9 @@
+{
+  "loader": "ae2_gvt:joined_look",
+  "sheet": "ae2_gvt:block/antigravity_machine_casing_joined",
+  "block": "ae2_gvt:antigravity_machine_casing",
+  "joins": [
+    "ae2_gvt:antigravity_machine_casing_stairs",
+    "ae2_gvt:antigravity_machine_casing_slab"
+  ]
+}

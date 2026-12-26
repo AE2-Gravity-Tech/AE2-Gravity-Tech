@@ -4,7 +4,6 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import com.lumina.ae2_gvt.AE2GravityTech;
-import com.lumina.ae2_gvt.client.model.ContainmentGlassModel;
 import com.lumina.ae2_gvt.client.model.JoinedLookModel;
 import com.lumina.ae2_gvt.client.model.StructureFrameModel;
 
@@ -21,7 +20,6 @@ public final class FrameClient {
     @SubscribeEvent
     public static void registerLoaders(ModelEvent.RegisterGeometryLoaders event) {
         event.register(StructureFrameModel.ID.getPath(), StructureFrameModel.LOADER);
-        event.register(ContainmentGlassModel.ID.getPath(), ContainmentGlassModel.LOADER);
         event.register(JoinedLookModel.ID.getPath(), JoinedLookModel.LOADER);
     }
 }

@@ -2,6 +2,7 @@ package com.lumina.ae2_gvt.hub;
 
 import java.util.List;
 
+import com.lumina.lmb.api.MultiblockParts;
 import com.lumina.ae2_gvt.AE2GravityTech;
 
 import net.minecraft.core.registries.Registries;
@@ -35,11 +36,11 @@ public final class HubStructureBlocks {
     /** Controller of the hexagram hub, in the middle of its floor. */
     public static final DeferredBlock<TwinStarHubBlock> CONTROLLER_BLOCK = AE2GravityTech.BLOCKS.registerBlock(
             "twin_star_hub", TwinStarHubBlock::new, props(MapColor.METAL, SoundType.METAL, 15));
-    public static final DeferredItem<BlockItem> CONTROLLER = item("twin_star_hub", CONTROLLER_BLOCK);
+    public static final DeferredItem<BlockItem> CONTROLLER = MultiblockParts.controller(item("twin_star_hub", CONTROLLER_BLOCK));
     /** Where an ME cable joins the hub: any cell of the outer circle may hold one instead of a machine frame. */
     public static final DeferredBlock<HubPortBlock> PORT_BLOCK = AE2GravityTech.BLOCKS.registerBlock(
             "hub_port", HubPortBlock::new, props(MapColor.METAL, SoundType.METAL, 0));
-    public static final DeferredItem<BlockItem> PORT = item("hub_port", PORT_BLOCK);
+    public static final DeferredItem<BlockItem> PORT = MultiblockParts.port(item("hub_port", PORT_BLOCK));
 
     /**
      * Never placed and never an item: what the crystal blocks are drawn as while the hub is formed - the
@@ -52,6 +53,9 @@ public final class HubStructureBlocks {
     public static final DeferredBlock<Block> FRAME_JOINED = look("machine_frame_joined");
     /** The structure frame joined, for the formed black / white hole core (client StructureFrameModel). */
     public static final DeferredBlock<Block> STRUCTURE_FRAME_JOINED = look("structure_frame_joined");
+
+    /** The antigravity crystal glass of a formed fusion tower: lit from behind. */
+    public static final DeferredBlock<Block> ANTIGRAVITY_WINDOW_LIT = look("antigravity_window_lit");
 
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, AE2GravityTech.MODID);
@@ -89,9 +93,9 @@ public final class HubStructureBlocks {
         return AE2GravityTech.ITEMS.registerSimpleBlockItem(name, block);
     }
 
-    /** Creative tab order. */
+    /** Creative tab order; the controller and the port are in the multiblock lib's tab. */
     public static List<DeferredItem<BlockItem>> all() {
-        return List.of(CONTROLLER, PORT, HELIX_BLACK, HELIX_WHITE, PILLAR, RING);
+        return List.of(HELIX_BLACK, HELIX_WHITE, PILLAR, RING);
     }
 
     /** Forces the static registrations to run. */

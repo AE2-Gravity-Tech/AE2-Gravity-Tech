@@ -5,7 +5,9 @@ import com.lumina.ae2_gvt.blocks.budding.BuddingParadox;
 import com.lumina.ae2_gvt.blocks.cpu.DummyTwinStarCPU;
 import com.lumina.ae2_gvt.annihilation.AnnihilationTntBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -35,6 +37,38 @@ public final class Blocks {
             "structure_frame", StructureFrameBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.2f, 11f).sound(SoundType.METAL));
 
+    private static BlockBehaviour.Properties crystalFrame(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(2.2f, 11f).sound(SoundType.METAL).noOcclusion()
+                .isValidSpawn((s, l, p, e) -> false)
+                .isRedstoneConductor((s, l, p) -> false)
+                .isSuffocating((s, l, p) -> false)
+                .isViewBlocking((s, l, p) -> false);
+    }
+    /** Shines, as the vibrant quartz glass it is made of. */
+    private static BlockBehaviour.Properties crystalGlass() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.5f, 11f).sound(SoundType.GLASS).lightLevel(s -> 15).noOcclusion()
+                .isValidSpawn((s, l, p, e) -> false)
+                .isRedstoneConductor((s, l, p) -> false)
+                .isSuffocating((s, l, p) -> false)
+                .isViewBlocking((s, l, p) -> false);
+    }
+
+    /** Building blocks of each crystal. The paradox casing and glass are with the large gravity factory, which is built of them. */
+    public static final DeferredBlock<CrystalFrameBlock> GRAVITY_FRAME = BLOCKS.registerBlock("gravity_frame", CrystalFrameBlock::new, crystalFrame(MapColor.COLOR_BLACK));
+    public static final DeferredBlock<CrystalFrameBlock> ANTIGRAVITY_FRAME = BLOCKS.registerBlock("antigravity_frame", CrystalFrameBlock::new, crystalFrame(MapColor.QUARTZ));
+    public static final DeferredBlock<CrystalFrameBlock> PARADOX_FRAME = BLOCKS.registerBlock("paradox_frame", CrystalFrameBlock::new, crystalFrame(MapColor.COLOR_PURPLE));
+    public static final DeferredBlock<Block> GRAVITY_MACHINE_CASING = BLOCKS.registerSimpleBlock("gravity_machine_casing",
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2.2f, 11f).sound(SoundType.METAL));
+    public static final DeferredBlock<Block> ANTIGRAVITY_MACHINE_CASING = BLOCKS.registerSimpleBlock("antigravity_machine_casing",
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(2.2f, 11f).sound(SoundType.METAL));
+
+    /** The fusion tower's curves. */
+    public static final DeferredBlock<StairBlock> ANTIGRAVITY_MACHINE_CASING_STAIRS = BLOCKS.registerBlock("antigravity_machine_casing_stairs",
+            p -> new StairBlock(ANTIGRAVITY_MACHINE_CASING.get().defaultBlockState(), p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(2.2f, 11f).sound(SoundType.METAL));
+    public static final DeferredBlock<SlabBlock> ANTIGRAVITY_MACHINE_CASING_SLAB = BLOCKS.registerBlock("antigravity_machine_casing_slab", SlabBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(2.2f, 11f).sound(SoundType.METAL));
+
     public static final DeferredBlock<BuddingParadox> ALMOST_FLAWLESS_BUDDING_PARADOX = Blocks.BLOCKS.registerBlock(
             "almost_flawless_budding_paradox", BuddingParadox::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 5.0f).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).randomTicks());
@@ -49,15 +83,12 @@ public final class Blocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0f, 5.0f).requiresCorrectToolForDrops().sound(SoundType.AMETHYST).randomTicks());
 
     public static final DeferredBlock<GravityFactory> GRAVITY_FACTORY = Blocks.BLOCKS.registerBlock(
-            "gravity_processing_factory", GravityFactory::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL));
+            "gravity_processing_factory", GravityFactory::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL).noOcclusion());
     public static final DeferredBlock<FusionController> FUSION_CONTROLLER = BLOCKS.registerBlock("fusion_controller",
-            FusionController::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL));
-    public static final DeferredBlock<ContainmentGlassBlock> CONTAINMENT_GLASS = BLOCKS.registerBlock("containment_glass",
-            ContainmentGlassBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(1.5f, 11f).sound(SoundType.GLASS).noOcclusion()
-                    .isValidSpawn((s, l, p, e) -> false)
-                    .isRedstoneConductor((s, l, p) -> false)
-                    .isSuffocating((s, l, p) -> false)
-                    .isViewBlocking((s, l, p) -> false));
+            FusionController::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL)
+                    .lightLevel(s -> s.getValue(FusionController.FORMED) ? 15 : 0).noOcclusion());
+    public static final DeferredBlock<CrystalGlassBlock> GRAVITY_WINDOW = BLOCKS.registerBlock("gravity_window", CrystalGlassBlock::new, crystalGlass());
+    public static final DeferredBlock<CrystalGlassBlock> ANTIGRAVITY_WINDOW = BLOCKS.registerBlock("antigravity_window", CrystalGlassBlock::new, crystalGlass());
 
     public static final DeferredBlock<EnergyPortBlock> ENERGY_PORT = BLOCKS.registerBlock("energy_port", EnergyPortBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.2f, 11f).sound(SoundType.METAL));

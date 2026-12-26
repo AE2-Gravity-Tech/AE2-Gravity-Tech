@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "ae2_gvt:antigravity_machine_casing"
+  },
+  "result": "ae2_gvt:antigravity_machine_casing_stairs",
+  "count": 1
+}

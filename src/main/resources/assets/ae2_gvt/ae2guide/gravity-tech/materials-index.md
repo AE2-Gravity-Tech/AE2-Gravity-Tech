@@ -21,4 +21,4 @@ The materials and core items of Gravity Tech.
 * [Circuits and Processors](materials/circuits.md)
 * [Chaos Matter and Singularities](materials/chaos-matter.md)
 * [Hole Cores](materials/hole-cores.md)
-* [FE Storage Cells](materials/fe-cells.md)
+* [Universal Storage Cells](materials/fe-cells.md)

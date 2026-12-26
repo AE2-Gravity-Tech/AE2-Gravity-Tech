@@ -21,4 +21,4 @@ navigation:
 * [電路板與處理器](materials/circuits.md)
 * [渾沌物質與奇點](materials/chaos-matter.md)
 * [黑洞核心與白洞核心](materials/hole-cores.md)
-* [FE 儲存元件](materials/fe-cells.md)
+* [通用儲存元件](materials/fe-cells.md)

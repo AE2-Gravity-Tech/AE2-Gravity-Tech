@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.items.parts;
 
+import com.lumina.ae2_gvt.config.ServerConfig;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.Positions;
@@ -84,7 +85,9 @@ public class MachineAccessCore implements IMachineAccess, InternalInventoryHost,
     public static final int MAX_SUB_RANGE = 8;
     public static final int STOCK_SLOTS = 9;
     /** wireless range, in blocks, same dimension */
-    public static final int WIRELESS_RANGE = 64;
+    private static int wirelessRange() {
+        return ServerConfig.of(ServerConfig.WIRELESS_RANGE);
+    }
     /** machines one ME interface stands for; provider mode has no limit */
     public static final int MAX_INTERFACE_MACHINES = 9;
     /** a hatch's slot number: far more than any machine has */
@@ -419,7 +422,7 @@ public class MachineAccessCore implements IMachineAccess, InternalInventoryHost,
         if (level == null || !target.dimension().equals(level.dimension()))
             return Component.translatable("message.ae2_gvt.link_tool.other_dimension");
         if (!inWirelessRange(target.pos()))
-            return Component.translatable("message.ae2_gvt.link_tool.too_far", WIRELESS_RANGE);
+            return Component.translatable("message.ae2_gvt.link_tool.too_far", wirelessRange());
         boolean had = entries.removeIf(e -> e.link.pos().equals(target.pos()));
         if (!had) {
             if (mode == Mode.INTERFACE && entries.size() >= MAX_INTERFACE_MACHINES)
@@ -442,7 +445,7 @@ public class MachineAccessCore implements IMachineAccess, InternalInventoryHost,
         if (level == null || !clicked.dimension().equals(level.dimension()))
             return Component.translatable("message.ae2_gvt.link_tool.other_dimension");
         if (!inWirelessRange(clicked.pos()))
-            return Component.translatable("message.ae2_gvt.link_tool.too_far", WIRELESS_RANGE);
+            return Component.translatable("message.ae2_gvt.link_tool.too_far", wirelessRange());
         var kind = level.getBlockState(clicked.pos());
         if (kind.isAir())
             return Component.translatable("message.ae2_gvt.link_tool.nothing_there");
@@ -593,7 +596,7 @@ public class MachineAccessCore implements IMachineAccess, InternalInventoryHost,
         if (here == null)
             return false;
         long dx = target.getX() - here.getX(), dy = target.getY() - here.getY(), dz = target.getZ() - here.getZ();
-        return dx * dx + dy * dy + dz * dz <= (long) WIRELESS_RANGE * WIRELESS_RANGE;
+        return dx * dx + dy * dy + dz * dz <= (long) wirelessRange() * wirelessRange();
     }
 
     /** wireless: same dimension, within range, and the machine's chunk loaded */

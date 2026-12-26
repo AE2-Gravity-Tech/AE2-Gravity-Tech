@@ -1,19 +1,26 @@
 package com.lumina.ae2_gvt.elevator;
 
-import com.lumina.lmb.api.Multiblocks;
-import com.lumina.lmb.core.Engine;
-import com.lumina.lmb.core.Instance;
+import com.lumina.ae2_gvt.blockentities.BlockEntities;
+import com.lumina.ae2_gvt.menus.Menus;
+import com.lumina.ae2_gvt.structure.OrderMachineBlockEntity;
+
+import appeng.menu.MenuOpener;
+import appeng.menu.locator.MenuLocators;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -26,7 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * facing out (placed facing the player). The lib finds and tracks the structure on its own; {@code formed}
  * is never set in the world, it is the look the lib draws while the elevator stands complete.
  */
-public class SpaceElevatorBlock extends Block {
+public class SpaceElevatorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
 
@@ -55,16 +62,23 @@ public class SpaceElevatorBlock extends Block {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    /** An incomplete machine opens too: its screen says what is wrong. */
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
-        if (!(level instanceof ServerLevel server)) {
-            return InteractionResult.SUCCESS;
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof SpaceElevatorBlockEntity elevator) {
+            MenuOpener.open(Menus.SPACE_ELEVATOR.get(), player, MenuLocators.forBlockEntity(elevator));
         }
-        Engine<BlockState> engine = Multiblocks.engine(server);
-        Instance<BlockState> elevator = engine == null ? null : engine.at(pos.asLong());
-        if (elevator == null) {
-            player.displayClientMessage(Component.translatable("message.ae2_gvt.space_elevator.unknown"), false);
-        }
-        return InteractionResult.CONSUME;
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new SpaceElevatorBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide() || type != BlockEntities.SPACE_ELEVATOR.get() ? null
+                : (l, pos, s, be) -> OrderMachineBlockEntity.serverTick(l, s, (SpaceElevatorBlockEntity) be);
     }
 }

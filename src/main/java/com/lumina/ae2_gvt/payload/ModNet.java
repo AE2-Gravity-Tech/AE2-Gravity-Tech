@@ -45,5 +45,9 @@ public final class ModNet {
                 HoleBurstPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, BigAmountsPayload.class, BigAmountsPayload::write, BigAmountsPayload::read,
                 BigAmountsPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, OreFindsPayload.class, OreFindsPayload::write, OreFindsPayload::read,
+                OreFindsPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, FactoryCircuitsPayload.class, FactoryCircuitsPayload::write, FactoryCircuitsPayload::read,
+                FactoryCircuitsPayload::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

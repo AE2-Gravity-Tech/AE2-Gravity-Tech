@@ -1,123 +1,193 @@
 #version 150
 
-// Fusion plasma: a small star, coloured by its temperature (exaggerated blackbody path, picked on
-// the CPU and passed in as the vertex colour).
-//  - surface: boiling granulation - bright cells with thin dark lanes (3D cellular noise on the
-//    sphere, two scales, drifting slowly), limb darkening toward the edge
-//  - corona (the far half of a larger shell, translucent): a soft glow just outside the disc,
-//    flickering a little
-//  - containment shell (layer 2, translucent): almost invisible - a faint rim and a fine lattice -
-//    until an eruption hits it: a flash at the hit and a ring running out over the shell.
-//    UV0.y = angle from the hit point, colour alpha = the hit's age (0 = none)
-//  - prominence fibres and threads (layer 3, added light): thin ribbons, soft across
-//    (UV0.y = -1..1), hot-white in the middle, faded by the colour alpha
-//  - eruption clumps and flash (layer 4, added light): round soft spots; the corner position
-//    (-1..1) comes in the normal
+// The fusion tower's star, after pictures of the real sun in ultraviolet: a surface of glowing threads, light streaming off it,
+// and loops of plasma on the field lines over its active regions. One ray per pixel, in star radii round the star's middle; the
+// colour is the temperature's (picked on the CPU). The disc and the light round it are drawn apart, because only the disc hides
+// what is behind it: each leaves the other's pixels out.
 
 uniform float GameTime;
 
-in vec3 dir;
-in vec4 starColour;
-in float layer;
-in float shellScale;
-in vec3 viewPos;
-in vec3 viewNormal;
+in vec4 colour;
+in vec2 at;
+flat in vec3 eye;
 
 out vec4 fragColor;
 
-// no sin in the hash: it is called for every cell of every pixel of the star
-vec3 hash33(vec3 p) {
+/** How far out the light reaches; FusionPlasmaRenderer.CORONA. */
+const float REACH = 1.95;
+const int REGIONS = 6;
+
+float hash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+vec3 gradient(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
-    return fract((p.xxy + p.yxx) * p.zyx);
+    return fract((p.xxy + p.yxx) * p.zyx) * 2.0 - 1.0;
 }
 
-// F2 - F1 of 3D cellular noise: 0 on the lanes between cells, larger in the cells; the feature
-// points wobble with time so the cells boil. The 27 cells round the point (the big granules, they
-// show), or only the 8 nearest it (the fine ones, a third of the picture: it costs a third)
-float lanes(vec3 p, float t, bool few) {
-    vec3 i = floor(p);
-    vec3 f = fract(p);
-    vec3 side = step(0.5, f) * 2.0 - 1.0;
-    float f1 = 8.0, f2 = 8.0;
-    int lo = few ? 0 : -1;
-    int hi = few ? 1 : 1;
-    for (int z = lo; z <= hi; z++) {
-        for (int y = lo; y <= hi; y++) {
-            for (int x = lo; x <= hi; x++) {
-                vec3 c = few ? vec3(x, y, z) * side : vec3(x, y, z);
-                vec3 h = hash33(i + c);
-                vec3 o = 0.5 + 0.38 * sin(t * (0.6 + h * 0.8) + 6.2831 * h);
-                float d = length(c + o - f);
-                if (d < f1) {
-                    f2 = f1;
-                    f1 = d;
-                } else if (d < f2) {
-                    f2 = d;
-                }
-            }
-        }
+// gradient noise, about 0..1: value noise shows its grid as ladders once it is folded into ridges
+float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+#define CORNER(o) dot(gradient(i + o), f - o)
+    float v = mix(mix(mix(CORNER(vec3(0, 0, 0)), CORNER(vec3(1, 0, 0)), u.x), mix(CORNER(vec3(0, 1, 0)), CORNER(vec3(1, 1, 0)), u.x), u.y),
+                  mix(mix(CORNER(vec3(0, 0, 1)), CORNER(vec3(1, 0, 1)), u.x), mix(CORNER(vec3(0, 1, 1)), CORNER(vec3(1, 1, 1)), u.x), u.y), u.z);
+    return clamp(0.5 + 0.75 * v, 0.0, 1.0);
+}
+
+const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
+
+float clouds(vec3 p, int octaves) {
+    float a = 0.5, s = 0.0;
+    for (int i = 0; i < octaves; i++) {
+        s += a * noise(p);
+        p = TURN * p * 2.03 + 7.1;
+        a *= 0.5;
     }
-    return f2 - f1;
+    return s;
 }
 
-// the star's ramp round its colour: dark limb, the colour, white-hot granule middles
-vec3 ramp(vec3 c, float v) {
-    vec3 dark = c * 0.2, mid = c * 0.62, hot = c + (1.0 - c) * 0.45, top = c + (1.0 - c) * 0.85;
-    if (v < 0.35) return mix(dark, mid, v / 0.35);
-    if (v < 0.65) return mix(mid, c, (v - 0.35) / 0.3);
-    if (v < 0.85) return mix(c, hot, (v - 0.65) / 0.2);
-    return mix(hot, top, clamp((v - 0.85) / 0.15, 0.0, 1.0));
+float threads(vec3 p, int octaves) {
+    float a = 0.55, s = 0.0;
+    for (int i = 0; i < octaves; i++) {
+        float v = 1.0 - abs(2.0 * noise(p) - 1.0);
+        s += a * v * v * v;
+        p = TURN * p * 2.1 + 3.7;
+        a *= 0.55;
+    }
+    return s;
+}
+
+vec3 spin(vec3 p, float a) {
+    float c = cos(a), s = sin(a);
+    return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}
+
+// active regions: where the magnetic field comes out of the surface; loops stand there and the surface below is hot
+void region(int i, out vec3 a, out vec3 b) {
+    float f = float(i);
+    float y = (mod(f, 2.0) < 0.5 ? 1.0 : -1.0) * (0.22 + 0.13 * fract(f * 0.618 + 0.3)), ph = f * 2.39996 + 0.5;
+    a = normalize(vec3(cos(ph), y * 1.5, sin(ph)));
+    b = normalize(cross(a, normalize(vec3(0.25 * sin(f * 4.0), 1.0, 0.3))));
+    b = normalize(b * (0.55 + 0.4 * sin(f * 7.0)) + cross(a, b));
+}
+
+float surface(vec3 n, float t, bool close) {
+    vec3 w = vec3(noise(n * 4.0 + t * 0.05), noise(n * 4.0 + 9.2 - t * 0.04), noise(n * 4.0 + 17.7 + t * 0.045)) - 0.5;
+    vec3 w2 = vec3(noise(n * 13.0 + t * 0.12), noise(n * 13.0 + 5.1 - t * 0.11), noise(n * 13.0 + 23.3 + t * 0.1)) - 0.5;
+    float hot = 0.0;
+    vec3 pull = vec3(0.0);
+    for (int i = 0; i < REGIONS; i++) {
+        vec3 a, b;
+        region(i, a, b);
+        vec3 d = n - a;
+        float x = dot(d, b), k = length(d - b * x), g = exp(-(x * x * 14.0 + k * k * 45.0));
+        hot += g;
+        pull += b * x * g * 0.9;
+    }
+    vec3 q = n + w * 0.30 + w2 * 0.07 - pull;        // the threads are drawn out along the field near a region
+    float big = smoothstep(0.30, 0.72, clouds(q * 2.4 + t * 0.02, 4));
+    float broad = threads(q * 9.0 + vec3(0.0, t * 0.05, 0.0), 4);
+    // far away the finest grain is smaller than a pixel: its mean
+    float fine = close ? threads(q * 31.0 - t * 0.09, 3) : 0.5;
+    float grain = close ? noise(n * 60.0 + vec3(t * 0.6, 0.0, -t * 0.5)) * 0.6 + noise(n * 125.0 - t * 0.8) * 0.4 : 0.5;
+    float dark = smoothstep(0.47, 0.36, clouds(q * 1.9 + 31.0, 3));
+    float light = 0.05 + 0.22 * big + (0.35 + 0.85 * big) * broad * broad * 1.5 + 0.42 * fine * fine * (0.4 + big);
+    light *= (0.62 + 0.76 * grain) * (1.0 - 0.72 * dark);
+    return light + hot * (0.10 + 2.9 * broad * broad + 1.5 * fine * fine);
+}
+
+/** The light along a stretch of a ray. Its streams are wide next to the stretch: they are looked up once, its fall-off in steps. */
+float corona(vec3 ro, vec3 rd, float from, float to, float t, float jitter) {
+    vec3 p = ro + rd * mix(from, to, jitter), n = normalize(p);
+    float h = length(p) - 1.0;
+    if (h > 0.95) return 0.0;
+    float streams = clouds(n * 3.2 + vec3(0.0, 0.0, t * 0.02), 3), fine = clouds(n * 11.0 + vec3(t * 0.05) - n * h * 1.5, 3);
+    float lit = 0.42 * smoothstep(0.30, 0.68, streams) * (0.45 + 1.1 * fine), part = (to - from) / 8.0, e = 0.0;
+    for (int i = 0; i < 8; i++) {
+        float up = length(ro + rd * (from + (float(i) + 0.5) * part)) - 1.0;
+        e += (exp(-up * 15.0) * 0.62 + exp(-up * 4.6) * lit) * smoothstep(0.95, 0.55, up);
+    }
+    return e * part;
+}
+
+float loops(vec3 p, int i, vec3 a, vec3 b, float t) {
+    vec3 d = p - a * 0.965;
+    float x = dot(d, b), y = dot(d, a), z = dot(d, cross(a, b));
+    if (y < 0.0) return 0.0;
+    float f = float(i), cycle = fract(t / 18.0 + f * 0.41), grow = 1.0, fade = 1.0;
+    if (i < 2) {        // two of them swell and let go
+        grow = 1.0 + 1.6 * smoothstep(0.55, 1.0, cycle);
+        fade = smoothstep(0.0, 0.15, cycle) * (1.0 - smoothstep(0.82, 1.0, cycle));
+    }
+    float s = 0.10 + 0.075 * fract(f * 0.77 + 0.2), q = sqrt(y * y + z * z) / grow, az = atan(z, y);
+    float line = atan(2.0 * s * q, x * x + q * q - s * s);        // circles through both feet: one value is one field line, small = tall
+    float window = smoothstep(0.70, 0.9, line) * smoothstep(2.3, 1.6, line) * smoothstep(0.62, 0.12, abs(az + 0.22 * sin(f * 3.0)));
+    if (window <= 0.0) return 0.0;
+    float th = noise(vec3(line * 11.0, az * 5.0 + f * 9.0, f * 5.0)) * 0.5 + noise(vec3(line * 26.0, az * 9.0, f * 3.0 + t * 0.06)) * 0.5;
+    th = smoothstep(0.55, 0.76, th);
+    float along = log(((x + s) * (x + s) + q * q) / ((x - s) * (x - s) + q * q)), flow = 0.45 + noise(vec3(along * 1.6 - t * 0.9, line * 5.0, f));
+    float feet = 1.0 + 1.2 * smoothstep(0.6, 3.0, abs(along));
+    return window * fade * (th * 12.0 * flow * feet + 0.12);
 }
 
 void main() {
-    float t = GameTime * 1200.0;          // seconds-ish (GameTime is the fraction of the day)
-    vec3 c = starColour.rgb;
-    float ndv = clamp(abs(dot(normalize(viewNormal), normalize(-viewPos))), 0.0, 1.0);
-
-    if (layer < 0.5) {
-        vec3 d = normalize(dir);
-        float g1 = 1.0 - exp(-lanes(d * 9.0, t * 0.5, true) * 6.0);
-        float g2 = 1.0 - exp(-lanes(d * 23.0 + 3.1, t * 0.8, true) * 6.0);
-        float g = 0.7 * g1 + 0.3 * g2;
-        float limb = 0.55 + 0.45 * sqrt(ndv);
-        fragColor = vec4(ramp(c, limb * (0.62 + 0.42 * g)), 1.0);
-    } else if (layer > 3.5) {
-        float d2 = dot(dir.xy, dir.xy);
-        float fall = exp(-d2 * 3.125);                              // gaussian, ~0 at the quad's edge
-        vec3 hot = c + (1.0 - c) * (0.3 + 0.5 * fall);
-        fragColor = vec4(hot, clamp(fall * starColour.a, 0.0, 1.0));
-    } else if (layer > 2.5) {
-        float v = shellScale;                                       // across the ribbon
-        float core = exp(-v * v * 4.0);
-        float flick = 0.85 + 0.15 * sin(t * 9.0 + dir.x * 3.0);
-        vec3 hot = c + (1.0 - c) * (0.35 + 0.5 * core);
-        fragColor = vec4(hot, clamp((1.0 - v * v) * starColour.a * flick, 0.0, 1.0));
-    } else if (layer > 1.5) {
-        float rim = pow(1.0 - ndv, 4.0) * 0.22;
-        vec3 d = normalize(dir);
-        float lat = abs(sin(atan(d.z, d.x) * 12.0)) * abs(sin(acos(clamp(d.y, -1.0, 1.0)) * 12.0));
-        float lattice = smoothstep(0.985, 1.0, 1.0 - lat) * 0.06;
-        float glow = 0.0;
-        float age = starColour.a;
-        if (age > 0.0) {
-            float ang = shellScale;
-            float front = age * 2.6;                                  // the ring runs out over the shell
-            float ring = exp(-pow((ang - front) * 7.0, 2.0)) * (1.0 - age);
-            float flash = exp(-ang * ang * 18.0) * pow(1.0 - age, 3.0) * 1.4;
-            float wake = smoothstep(front, 0.0, ang) * (1.0 - age) * 0.18;
-            glow = ring * 0.9 + flash + wake;
-        }
-        vec3 col = mix(vec3(1.0), c, 0.45);
-        fragColor = vec4(col, clamp(rim + lattice + glow, 0.0, 1.0));
-    } else {
-        // the far half of the shell (see the renderer): over the disc the star hides it by depth.
-        // b = this view ray's distance from the centre in star radii; it only shapes the falloff,
-        // so being slightly off under view bobbing doesn't show
-        float b = max(1.0, sqrt(max(0.0, 1.0 - ndv * ndv)) * shellScale);
-        float a = atan(dir.y, dir.x);
-        float flick = 1.0 + 0.08 * sin(a * 7.0 + t) * sin(a * 3.0 - t * 2.0);
-        float glow = pow(clamp((shellScale - b) / (shellScale - 1.0), 0.0, 1.0), 2.2) * flick;
-        fragColor = vec4(c + (1.0 - c) * 0.35, clamp(glow * 0.85, 0.0, 1.0));
+    if (colour.a < 0.25) {
+        fragColor = vec4(colour.rgb, 1.0);
+        return;
     }
+    bool disc = colour.a > 0.75;
+    float pixel = length(vec2(length(dFdx(at)), length(dFdy(at))));
+    // the same square as the renderer laid out
+    vec3 forward = -normalize(eye);
+    vec3 right = normalize(cross(forward, abs(forward.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 ro = eye, rd = normalize(at.x * right + at.y * cross(right, forward) - eye);
+    float t = GameTime * 1200.0;
+
+    float b = dot(ro, rd), c = dot(ro, ro), outer = b * b - c + REACH * REACH, inner = b * b - c + 1.0;
+    float surfaceAt = c < 1.0 ? 0.0 : -b - sqrt(max(inner, 0.0));
+    bool hit = c < 1.0 || (inner > 0.0 && surfaceAt > 0.0);
+    if (hit != disc || outer < 0.0) discard;
+    float from = max(0.0, -b - sqrt(outer)), to = hit ? surfaceAt : -b + sqrt(outer);
+    if (to < from) discard;
+
+    float turned = t * 0.035;
+    ro = spin(ro, turned);
+    rd = spin(rd, turned);
+    vec3 tint = pow(colour.rgb, vec3(2.2));
+    tint /= max(tint.r, max(tint.g, tint.b));
+
+    // fewer steps where the star is small on the screen
+    bool close = pixel < 0.02;
+    int steps = hit ? 1 : close ? 6 : 4, loopSteps = close ? 40 : 20;
+    float jitter = hash(vec3(gl_FragCoord.xy, 3.0)), glow = 0.0, part = (to - from) / float(steps);
+    for (int i = 0; i < steps; i++)
+        glow += corona(ro, rd, from + float(i) * part, from + float(i + 1) * part, t, jitter);
+    for (int i = 0; i < REGIONS; i++) {
+        vec3 a, across;
+        region(i, a, across);
+        // only rays that meet the loops pay for them
+        vec3 m = ro - a * 1.12;
+        float size = i < 2 ? 0.42 : 0.30, mb = dot(m, rd), meets = mb * mb - dot(m, m) + size * size;
+        if (meets <= 0.0) continue;
+        float near = max(0.0, -mb - sqrt(meets)), end = min(to, -mb + sqrt(meets));
+        if (end <= near) continue;
+        float du = (end - near) / float(loopSteps);
+        for (int j = 0; j < loopSteps; j++)
+            glow += loops(ro + rd * (near + (float(j) + jitter) * du), i, a, across, t) * du;
+    }
+    vec3 light = 1.0 - exp(-pow(tint + 0.004, vec3(1.25)) * glow * 1.9);
+    if (hit) {
+        vec3 n = normalize(ro + rd * surfaceAt);
+        float facing = max(0.0, -dot(n, rd));
+        // the edge is bright, as in ultraviolet pictures
+        float s = surface(n, t, close) * (0.80 + 0.3 * facing) + 0.38 * pow(1.0 - facing, 3.5);
+        vec3 deep = pow(tint + 0.004, vec3(1.0 + 0.75 * exp(-s * 1.3)));        // cooler plasma is deeper in colour, not just darker
+        vec3 base = 1.0 - exp(-deep * s * 3.4);
+        light = base + light * (1.0 - base);
+    }
+    fragColor = vec4(pow(light, vec3(1.0 / 2.2)), 1.0);
 }

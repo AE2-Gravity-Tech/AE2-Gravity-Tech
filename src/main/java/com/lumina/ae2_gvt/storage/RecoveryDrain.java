@@ -61,19 +61,19 @@ public final class RecoveryDrain implements IGridServiceProvider {
             UUID id = BlackHoleCell.diskId(stack);
             if (id == null)
                 continue;
-            BlackHoleDisks disks = BlackHoleDisks.of(drive.getLevel().getServer());
-            Map<AEKey, BigInteger> contents = disks.contents(id);
+            BlackHoleDisk disk = BlackHoleDisk.of(drive.getLevel().getServer(), id);
+            if (disk == null)
+                continue;
+            Map<AEKey, BigInteger> contents = disk.contents;
             var storage = grid.getStorageService().getInventory();
             var source = IActionSource.ofMachine((IActionHost) drive);
             // the disk takes nothing in, so this goes elsewhere
             if (Pouring.pour(contents, (key, amount) -> storage.insert(key, amount, Actionable.MODULATE, source))) {
-                disks.setDirty();
+                disk.setDirty();
                 grid.getStorageService().invalidateCache();
             }
-            if (contents.isEmpty()) {
+            if (contents.isEmpty())
                 inventory.setItemDirect(i, ItemStack.EMPTY);
-                disks.remove(id);
-            }
         }
     }
 }

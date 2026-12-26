@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "ae2_gvt:paradox_machine_casing"
+    },
+    "P": {
+      "item": "ae2_gvt:paradox_processor"
+    },
+    "G": {
+      "item": "ae2_gvt:graviton_collector"
+    },
+    "B": {
+      "item": "ae2_gvt:black_hole_core"
+    },
+    "W": {
+      "item": "ae2_gvt:white_hole_core"
+    }
+  },
+  "pattern": [
+    "CBC",
+    "PGP",
+    "CWC"
+  ],
+  "result": {
+    "item": "ae2_gvt:graviton_collider",
+    "count": 1
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "includes": [
+    "common/common.json"
+  ],
+  "background": {
+    "texture": "ae2_gvt:textures/gui/large_gravity_factory.png",
+    "textureWidth": 512,
+    "textureHeight": 256,
+    "srcRect": [
+      0,
+      0,
+      256,
+      238
+    ]
+  },
+  "slots": {
+    "PLAYER_INVENTORY": {
+      "left": 48,
+      "top": 157,
+      "grid": "BREAK_AFTER_9COLS"
+    },
+    "PLAYER_HOTBAR": {
+      "left": 48,
+      "top": 215,
+      "grid": "HORIZONTAL"
+    }
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "multiblock.ae2_gvt.large_gravity_factory"
+      },
+      "position": {
+        "left": 7,
+        "top": 6
+      }
+    }
+  }
+}

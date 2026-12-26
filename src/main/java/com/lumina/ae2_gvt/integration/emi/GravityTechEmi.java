@@ -2,16 +2,23 @@ package com.lumina.ae2_gvt.integration.emi;
 
 import java.util.List;
 
+import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import com.lumina.ae2_gvt.AE2GravityTech;
 import com.lumina.ae2_gvt.blocks.Blocks;
 import com.lumina.ae2_gvt.client.FactoryRecipeLook;
+import com.lumina.ae2_gvt.factory.FactoryCircuits;
+import com.lumina.ae2_gvt.collider.GravitonCollider;
+import com.lumina.ae2_gvt.elevator.MiningRecipes;
+import com.lumina.ae2_gvt.elevator.SpaceElevator;
+import com.lumina.ae2_gvt.recipes.ColliderRecipe;
 import com.lumina.ae2_gvt.hole.GravityHole;
 import com.lumina.ae2_gvt.integration.WorldInteraction;
 import com.lumina.ae2_gvt.client.SequencePattern;
 import com.lumina.ae2_gvt.integration.WorldScene;
 import com.lumina.ae2_gvt.items.Items;
 import com.lumina.ae2_gvt.graviton.Gravitons;
+import com.lumina.lmb.compat.CircuitNumber;
 import com.lumina.lmb.compat.CountedEmiSlot;
 import com.lumina.lmb.compat.RecipeNumbers;
 import com.lumina.ae2_gvt.recipes.BorrowedRecipes;
@@ -55,6 +62,8 @@ import com.lumina.ae2_gvt.recipes.SizedIngredient;
 public class GravityTechEmi implements EmiPlugin {
     private static final EmiRecipeCategory FACTORY = new EmiRecipeCategory(id("gravity_processing"), EmiStack.of(Blocks.GRAVITY_FACTORY.get()));
     private static final EmiRecipeCategory FUSION = new EmiRecipeCategory(id("fusion"), EmiStack.of(Blocks.FUSION_CONTROLLER.get()));
+    private static final EmiRecipeCategory COLLIDER = new EmiRecipeCategory(id("graviton_collider"), EmiStack.of(GravitonCollider.CONTROLLER.get()));
+    private static final EmiRecipeCategory MINING = new EmiRecipeCategory(id("space_mining"), EmiStack.of(SpaceElevator.ITEM.get()));
     private static final EmiRecipeCategory WORLD = new EmiRecipeCategory(id("world_interaction"), EmiStack.of(GravityHole.BLACK_HOLE_ITEM.get()));
     private static final int SLOT = 18;
 
@@ -75,6 +84,8 @@ public class GravityTechEmi implements EmiPlugin {
         registry.removeEmiStacks(EmiStack.of(com.lumina.ae2_gvt.items.Items.DISPATCH_MARKER.get()));
         registry.addCategory(FACTORY);
         registry.addCategory(FUSION);
+        registry.addCategory(COLLIDER);
+        registry.addCategory(MINING);
         registry.addCategory(WORLD);
         registry.addRecipeDecorator(GravityTechEmi::decorate);
         // the pattern terminal's [+]: the recipe becomes a pattern (the part terminal and the wireless one have a menu type each)
@@ -84,6 +95,8 @@ public class GravityTechEmi implements EmiPlugin {
         registry.addWorkstation(FACTORY, EmiStack.of(Blocks.GRAVITY_FACTORY.get()));
         registry.addWorkstation(FACTORY, EmiStack.of(Items.CHAOS_MATTER.get()));
         registry.addWorkstation(FUSION, EmiStack.of(Blocks.FUSION_CONTROLLER.get()));
+        registry.addWorkstation(COLLIDER, EmiStack.of(GravitonCollider.CONTROLLER.get()));
+        registry.addWorkstation(MINING, EmiStack.of(SpaceElevator.ITEM.get()));
         List<RecipeHolder<GravityProcessingRecipe>> factory = new java.util.ArrayList<>(
                 RecipeHolder.allOf(registry.getRecipeManager().getAllRecipesFor(Recipes.GRAVITY_PROCESSING.get())));
         var level = net.minecraft.client.Minecraft.getInstance().level;
@@ -108,6 +121,19 @@ public class GravityTechEmi implements EmiPlugin {
             registry.addRecipe(new Recipe(FUSION, r.id(), 3, in, v.results(), List.of(Component.translatable("gui.ae2_gvt.fusion.jei.info",
                     RecipeNumbers.compact(v.temperature()), String.format("%.1f", v.time() / 20.0), String.format("%.1f", v.power())))).withTips(tips));
         }
+        for (RecipeHolder<ColliderRecipe> r : RecipeHolder.allOf(registry.getRecipeManager().getAllRecipesFor(Recipes.COLLIDER.get()))) {
+            ColliderRecipe v = r.value();
+            registry.addRecipe(new Recipe(COLLIDER, r.id(), 3, ingredients(v.ingredients()), List.of(), List.of(Component.translatable(
+                    "gui.ae2_gvt.collider.jei.info", RecipeNumbers.compact(v.energy()), String.format("%.1f", v.time() / 20.0)))).withResults(v.results()));
+        }
+        for (MiningRecipes.Entry entry : MiningRecipes.list(registry.getRecipeManager())) {
+            var v = entry.recipe();
+            // no file has these: EMI wants such ids to begin with a slash
+            registry.addRecipe(new Recipe(MINING, new ResourceLocation(entry.id().getNamespace(), "/" + entry.id().getPath()), 3,
+                    List.of(EmiStack.of(v.probe(), v.probes()), EmiStack.of(entry.find().rock(), v.rocks())), entry.outputs().stream().map(out -> ((AEItemKey) out.what()).toStack((int) out.amount())).toList(),
+                    List.of(Component.translatable("gui.ae2_gvt.collider.jei.info", RecipeNumbers.compact(v.energy()), String.format("%.1f", entry.time() / 20.0))))
+                    .withCircuit(entry.circuit()).withChance(v.breakChance(), "gui.ae2_gvt.space_elevator.jei.breaks"));
+        }
     }
 
     private static List<EmiIngredient> ingredients(List<SizedIngredient> sized) {
@@ -118,6 +144,8 @@ public class GravityTechEmi implements EmiPlugin {
         private static final int RESULT_COLUMNS = 3;
         private final int columns, rows;
         private final List<Component> lines;
+        private int circuit;
+        private double chance;
         private final java.util.Map<Integer, Component> tips = new java.util.HashMap<>();
 
         Recipe(EmiRecipeCategory category, ResourceLocation id, int columns, List<EmiIngredient> in, List<ItemStack> results, List<Component> lines) {
@@ -127,6 +155,26 @@ public class GravityTechEmi implements EmiPlugin {
             this.lines = lines;
             inputs.addAll(in);
             results.forEach(s -> outputs.add(EmiStack.of(s, s.getCount())));
+        }
+
+        /** Results that are no items: as the keys themselves, so that [+] writes those into the pattern. */
+        Recipe withResults(List<GenericStack> results) {
+            results.forEach(s -> outputs.add(new KeyEmiStack(s.what(), s.amount())));
+            return this;
+        }
+
+        /** In the place after the inputs. */
+        Recipe withCircuit(int number) {
+            circuit = number;
+            return this;
+        }
+
+        /** On the first input, which it may use up; {@code tip} says so. */
+        Recipe withChance(double of, String tip) {
+            chance = of;
+            if (of > 0)
+                tips.put(0, Component.translatable(tip, RecipeNumbers.percent(of)));
+            return this;
         }
 
         /** What the slots of some inputs say besides what they hold (by input index). */
@@ -142,6 +190,13 @@ public class GravityTechEmi implements EmiPlugin {
                 if (tips.containsKey(i))
                     slot.appendTooltip(tips.get(i));
             }
+            if (chance > 0)
+                widgets.addDrawable(1, 1, 16, 16, (g, mouseX, mouseY, delta) -> RecipeNumbers.drawChance(g, chance, 0, 0));
+            if (circuit > 0) {
+                int x = (inputs.size() % columns) * SLOT + 1, y = (inputs.size() / columns) * SLOT + 1;
+                widgets.addDrawable(x, y, 16, 16, (g, mouseX, mouseY, delta) -> CircuitNumber.draw(g, 0, 0, circuit));
+                widgets.addTooltipText(CircuitNumber.tooltip(circuit), x, y, 16, 16);
+            }
             int arrow = columns * SLOT + 3;
             widgets.addTexture(EmiTexture.EMPTY_ARROW, arrow, (rows * SLOT - 17) / 2);
             for (int i = 0; i < outputs.size(); i++)
@@ -156,12 +211,14 @@ public class GravityTechEmi implements EmiPlugin {
 
     /** A factory recipe drawn as the factory's GUI ({@link FactoryRecipeLook}). */
     private static final class FactoryRecipe extends BasicEmiRecipe {
+        private final ResourceLocation holderId;
         private final GravityProcessingRecipe recipe;
         private final int materials;    // inputs that are materials: the costs follow them, drawn after what is kept
         private final List<EmiIngredient> kept;
 
         FactoryRecipe(ResourceLocation id, GravityProcessingRecipe recipe, List<EmiIngredient> in) {
             super(FACTORY, id, FactoryRecipeLook.WIDTH, FactoryRecipeLook.HEIGHT);
+            this.holderId = id;
             this.recipe = recipe;
             this.kept = recipe.catalysts().stream().map(c -> EmiIngredient.of(c)).toList();
             inputs.addAll(in);
@@ -190,8 +247,11 @@ public class GravityTechEmi implements EmiPlugin {
 
         @Override
         public void addWidgets(WidgetHolder widgets) {
+            int circuit = FactoryCircuits.of(holderId);
             widgets.addDrawable(0, 0, FactoryRecipeLook.WIDTH, FactoryRecipeLook.HEIGHT,
-                    (g, mouseX, mouseY, delta) -> FactoryRecipeLook.draw(g, recipe, FactoryRecipeLook::inSlot, false));
+                    (g, mouseX, mouseY, delta) -> FactoryRecipeLook.draw(g, recipe, circuit, FactoryRecipeLook::inSlot, false));
+            if (circuit > 0)
+                widgets.addTooltipText(CircuitNumber.tooltip(circuit), FactoryRecipeLook.CIRCUIT_X, FactoryRecipeLook.CIRCUIT_Y, 16, 16);
             if (!recipe.networkCosts().isEmpty())
                 widgets.addTooltipText(FactoryRecipeLook.networkTooltip(recipe), FactoryRecipeLook.INPUT_X,
                         FactoryRecipeLook.LINE_Y - 1, FactoryRecipeLook.WIDTH - 2 * FactoryRecipeLook.INPUT_X, 11);
