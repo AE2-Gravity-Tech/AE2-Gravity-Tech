@@ -1,0 +1,8 @@
+{
+  "type": "ae2_gvt:mining_rock",
+  "rock": "ae2:sky_stone_block",
+  "level": 2,
+  "ores": [
+    "ae2:certus_quartz_crystal"
+  ]
+}

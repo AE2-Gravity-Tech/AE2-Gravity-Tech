@@ -21,11 +21,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class GravityFactory extends appeng.block.AEBaseEntityBlock<GravityFactoryBlockEntity> {
     private static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty WORKING = BooleanProperty.create("working");
 
     public static final SlotSemantic CATALYST = SlotSemantics.register("GRAVITY_CATALYST", false);
     public static final SlotSemantic[] INPUT_ROWS = rows("GRAVITY_FACTORY_INPUT_ROW_", false);
@@ -42,12 +44,13 @@ public class GravityFactory extends appeng.block.AEBaseEntityBlock<GravityFactor
 
     public GravityFactory(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(WORKING, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(FACING);
+        builder.add(FACING, WORKING);
     }
 
     @Override

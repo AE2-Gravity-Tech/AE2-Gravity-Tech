@@ -1,11 +1,12 @@
 package com.lumina.ae2_gvt.client.renderer;
 
-import com.lumina.ae2_gvt.client.FusionActivity;
-import com.lumina.ae2_gvt.client.FusionPlasmaRenderTypes;
+import org.joml.Vector3f;
 
-import com.lumina.ae2_gvt.blocks.FusionController;
 import com.lumina.ae2_gvt.blockentities.FusionControllerBlockEntity;
-import com.lumina.ae2_gvt.structure.FusionStructure;
+import com.lumina.ae2_gvt.blocks.FusionController;
+import com.lumina.ae2_gvt.client.FusionPlasmaRenderTypes;
+import com.lumina.ae2_gvt.config.ClientConfig;
+import com.lumina.ae2_gvt.structure.FusionTowerShape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -14,52 +15,43 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws the fusion plasma - a small star whose colour follows its temperature - and its corona.
- * The surface itself is the shader's work (fusion_plasma.fsh); this builds the geometry and picks
- * the colour. Drawn at the centre of the formed chamber, inside the containment shell
- * ({@link #SHELL}, transparent; it ripples where an eruption hits it). The prominences and
- * eruptions are {@link FusionActivity}.
+ * Draws what floats between the fusion generator's towers while it is formed: a star whose colour follows its temperature, and
+ * the three rings that hold it. The star is all the shader's work (fusion_plasma.fsh), on one square through its middle that
+ * faces the camera: what stands in front of the middle hides it, what is behind is seen through its light.
  */
 public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControllerBlockEntity> {
-    public static final float RADIUS = 1.5f;
-    static final float CORONA = 1.6f;          // corona shell radius / star radius
-    private static final int LATS = 24, LONS = 32;
-    /** The unit sphere's points, worked out once: the same ones are drawn three times a frame. Index i * (LONS + 1) + j. */
-    private static final float[] SX = new float[(LATS + 1) * (LONS + 1)], SY = new float[SX.length], SZ = new float[SX.length];
-    /** The shell's angle from the hit point for each of those points, kept while the hit point stays. */
-    private static final float[] ANGLE = new float[SX.length];
-    private static float hitX = Float.NaN, hitY, hitZ;
-    private static final int[] QI = {0, 0, 1, 1}, QJ = {0, 1, 1, 0};
+    /** The star's radius, and how far its light reaches in star radii (REACH in fusion_plasma.fsh). */
+    private static final float RADIUS = 5.06f, CORONA = 1.95f;
+    /** The star's middle over the controller's block. */
+    private static final Vec3 CENTRE = new Vec3(0.5, FusionTowerShape.STAR_Y - FusionTowerShape.CTRL_Y, 0.5);
+    /** Seen from much farther than the usual 64 blocks: the tower is 59 high. */
+    private static final int VIEW_DISTANCE = 256;
 
-    static {
-        for (int i = 0; i <= LATS; i++)
-            for (int j = 0; j <= LONS; j++) {
-                double theta = Math.PI * i / LATS, phi = 2 * Math.PI * j / LONS;
-                int t = i * (LONS + 1) + j;
-                SX[t] = (float) (Math.sin(theta) * Math.cos(phi));
-                SY[t] = (float) Math.cos(theta);
-                SZ[t] = (float) (Math.sin(theta) * Math.sin(phi));
-            }
-    }
+    /** The rings: to the middle of their band, half its thickness and height, the half height of the light in it, and their lean. */
+    private static final float RING = 9.35f, THICK = 0.225f, HIGH = 0.41f, GLOW = 0.155f, LEAN = 0.62f;
+    private static final int RINGS = 3, SEGMENTS = 72;
+    /** Radians a second that the rings wander round. */
+    private static final double DRIFT = 0.12;
+    private static final Vector3f SUN = new Vector3f(0.55f, 0.75f, 0.35f).normalize();
+    private static final int STEEL = 0xE0E6ED, LIGHT = 0x82E8FF;
+    /** A ring's cross section, from one edge to the next: {from r, from y, to r, to y, normal r, normal y, lit}. */
+    private static final float[][] SECTION = section();
 
-    private static float[] shellAngles(net.minecraft.world.phys.Vec3 dir) {
-        if (hitX != (float) dir.x || hitY != (float) dir.y || hitZ != (float) dir.z) {
-            hitX = (float) dir.x;
-            hitY = (float) dir.y;
-            hitZ = (float) dir.z;
-            for (int t = 0; t < ANGLE.length; t++)
-                ANGLE[t] = (float) Math.acos(Math.max(-1, Math.min(1, SX[t] * hitX + SY[t] * hitY + SZ[t] * hitZ)));
+    private static float[][] section() {
+        float[][] s = new float[8][];
+        for (int side = 0; side < 2; side++) {
+            float out = side == 0 ? 1 : -1, r = RING + out * THICK;
+            s[side * 3] = new float[] {r, -HIGH, r, -GLOW, out, 0, 0};
+            s[side * 3 + 1] = new float[] {r, -GLOW, r, GLOW, out, 0, 1};
+            s[side * 3 + 2] = new float[] {r, GLOW, r, HIGH, out, 0, 0};
+            s[6 + side] = new float[] {RING - THICK, out * HIGH, RING + THICK, out * HIGH, 0, out, 0};
         }
-        return ANGLE;
+        return s;
     }
-
-    /** Containment shell radius: inside the constrainers (their faces are 2.5 from the centre). */
-    public static final float SHELL = 2.42f;
 
     /** Exaggerated temperature colours (Kelvin, rgb): red -> orange -> yellow -> white -> blue -> violet. */
     private static final double[][] PATH = {
@@ -67,86 +59,83 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
             {12000, 150, 220, 255}, {20000, 60, 120, 255}, {40000, 110, 50, 255}, {80000, 170, 40, 255}};
 
     @Override
-    public void render(FusionControllerBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers,
-                       int light, int overlay) {
-        if (!be.getBlockState().getValue(FusionController.FORMED) || be.chamber() == null
-                || !com.lumina.ae2_gvt.config.ClientConfig.FUSION_EFFECTS.get()) {
+    public void render(FusionControllerBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (!be.getBlockState().getValue(FusionController.FORMED) || !ClientConfig.FUSION_EFFECTS.get())
             return;
-        }
         int rgb = colour(be.temperature());
-        Vec3 centre = centre(be);
         double time = be.getLevel() == null ? 0 : (be.getLevel().getGameTime() + partialTick) / 20.0;
         poseStack.pushPose();
-        poseStack.translate(centre.x, centre.y, centre.z);
+        poseStack.translate(CENTRE.x, CENTRE.y, CENTRE.z);
         PoseStack.Pose pose = poseStack.last();
-        sphere(pose, buffers.getBuffer(FusionPlasmaRenderTypes.STAR), RADIUS, rgb, 0, 1);
-        sphere(pose, buffers.getBuffer(FusionPlasmaRenderTypes.CORONA), RADIUS * CORONA, rgb, 1, CORONA);
-        // the camera in the star's frame, for ribbons and blobs that face it
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 eye = cam.subtract(Vec3.atLowerCornerOf(be.getBlockPos()).add(centre));
-        long seed = be.getBlockPos().asLong();
-        FusionActivity.Eruption e = FusionActivity.eruption(time, seed);
-        shell(pose, buffers.getBuffer(FusionPlasmaRenderTypes.SHELL), rgb, e);
-        VertexConsumer flare = buffers.getBuffer(FusionPlasmaRenderTypes.FLARE);
-        FusionActivity.prominences(pose, flare, rgb, time, seed, eye);
-        FusionActivity.eruptionCloud(pose, flare, rgb, e, seed, eye);
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
+                .subtract(Vec3.atLowerCornerOf(be.getBlockPos()).add(CENTRE)).scale(1 / RADIUS);
+        VertexConsumer solid = buffers.getBuffer(FusionPlasmaRenderTypes.SOLID);
+        star(pose, solid, rgb, 255, eye);
+        for (int i = 0; i < RINGS; i++)
+            ring(pose, solid, rgb, 2 * Math.PI * i / RINGS + time * DRIFT);
+        star(pose, buffers.getBuffer(FusionPlasmaRenderTypes.CORONA), rgb, 128, eye);
         poseStack.popPose();
     }
 
-    /** The shell: UV0.y = angle from the hit point, alpha = the hit's age (0 = no hit). */
-    private static void shell(PoseStack.Pose pose, VertexConsumer vc, int rgb, FusionActivity.Eruption e) {
-        int age = e.hitAge() > 0 && e.hitAge() < 1 ? (int) Math.round(e.hitAge() * 254) + 1 : 0;
-        float[] angles = shellAngles(e.dir());
-        for (int i = 0; i < LATS; i++) {
-            for (int j = 0; j < LONS; j++) {
-                for (int q = 0; q < 4; q++) {
-                    int t = (i + QI[q]) * (LONS + 1) + j + QJ[q];
-                    float x = SX[t], y = SY[t], z = SZ[t];
-                    float angle = angles[t];
-                    vc.addVertex(pose, x * SHELL, y * SHELL, z * SHELL)
-                            .setColor((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, age)
-                            .setUv(2, angle)
-                            .setOverlay(OverlayTexture.NO_OVERLAY)
-                            .setLight(LightTexture.FULL_BRIGHT)
-                            .setNormal(x, y, z);
-                }
-            }
+    /** The square the shader draws the star on; {@code eye} is the camera from the star's middle, in star radii. */
+    private static void star(PoseStack.Pose pose, VertexConsumer vc, int rgb, int layer, Vec3 eye) {
+        double far = eye.length();
+        // what the light's sphere covers in the plane through the middle; from close by or inside, more than fits on the screen
+        double half = far > CORONA * 1.05 ? Math.min(6, CORONA * far / Math.sqrt(far * far - CORONA * CORONA) * 1.01) : 6;
+        Vec3 forward = eye.scale(-1 / Math.max(far, 1e-4));
+        Vec3 right = forward.cross(Math.abs(forward.y) < 0.99 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize(), up = right.cross(forward);
+        int x = pack(-forward.x), y = pack(-forward.y), z = pack(-forward.z), distance = pack(Math.sqrt(Math.min(far / 64, 1)));
+        for (int[] k : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
+            Vec3 p = right.scale(k[0] * half * RADIUS).add(up.scale(k[1] * half * RADIUS));
+            vc.addVertex(pose, (float) p.x, (float) p.y, (float) p.z)
+                    .setColor(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff, layer)
+                    .setUv((float) (k[0] * half), (float) (k[1] * half))
+                    .setUv1(x, y)
+                    .setUv2(z, distance)
+                    .setNormal(0, 1, 0);
         }
     }
 
-
-    /** UV0 carries the layer (0 star, 1 corona) and the shell scale; the normal is the raw direction. */
-    private static void sphere(PoseStack.Pose pose, VertexConsumer vc, float r, int rgb, float layer, float scale) {
-        for (int i = 0; i < LATS; i++) {
-            for (int j = 0; j < LONS; j++) {
-                if (layer == 0) {
-                    // star: counter-clockwise seen from outside, back-face culling keeps the near side
-                    vertex(pose, vc, i, j, r, rgb, layer, scale);
-                    vertex(pose, vc, i, j + 1, r, rgb, layer, scale);
-                    vertex(pose, vc, i + 1, j + 1, r, rgb, layer, scale);
-                    vertex(pose, vc, i + 1, j, r, rgb, layer, scale);
-                } else {
-                    // corona: wound the other way, so only the far half of the shell is drawn - the
-                    // star hides it over the disc by depth, so its inner edge always meets the limb
-                    // exactly (a shader-computed cut drifted off the star with view bobbing)
-                    vertex(pose, vc, i, j, r, rgb, layer, scale);
-                    vertex(pose, vc, i + 1, j, r, rgb, layer, scale);
-                    vertex(pose, vc, i + 1, j + 1, r, rgb, layer, scale);
-                    vertex(pose, vc, i, j + 1, r, rgb, layer, scale);
-                }
-            }
-        }
+    /** -1..1 as the signed 16 bits a vertex holds. */
+    private static int pack(double v) {
+        return (int) Math.round(v * 32767) & 0xffff;
     }
 
-    private static void vertex(PoseStack.Pose pose, VertexConsumer vc, int i, int j, float r, int rgb, float layer, float scale) {
-        int t = i * (LONS + 1) + j;
-        float x = SX[t], y = SY[t], z = SZ[t];
-        vc.addVertex(pose, x * r, y * r, z * r)
-                .setColor((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, 255)
-                .setUv(layer, scale)
+    /** A steel band with a line of light round its inner and outer side, lit warm by the star from inside. */
+    private static void ring(PoseStack.Pose pose, VertexConsumer vc, int star, double turn) {
+        Vector3f axis = new Vector3f((float) (Math.sin(LEAN) * Math.cos(turn)), (float) Math.cos(LEAN), (float) (Math.sin(LEAN) * Math.sin(turn)));
+        Vector3f a = new Vector3f(axis).cross(0, 0, 1).normalize(), b = new Vector3f(axis).cross(a);
+        Vector3f[] out = new Vector3f[SEGMENTS + 1];
+        for (int i = 0; i <= SEGMENTS; i++) {
+            double at = 2 * Math.PI * i / SEGMENTS;
+            out[i] = new Vector3f(a).mul((float) Math.cos(at)).add(new Vector3f(b).mul((float) Math.sin(at)));
+        }
+        for (float[] s : SECTION)
+            for (int i = 0; i < SEGMENTS; i++) {
+                int from = shade(s, out[i], axis, star), to = shade(s, out[i + 1], axis, star);
+                point(pose, vc, out[i], axis, s[0], s[1], from);
+                point(pose, vc, out[i + 1], axis, s[0], s[1], to);
+                point(pose, vc, out[i + 1], axis, s[2], s[3], to);
+                point(pose, vc, out[i], axis, s[2], s[3], from);
+            }
+    }
+
+    private static int shade(float[] s, Vector3f out, Vector3f axis, int star) {
+        if (s[6] > 0) return LIGHT;
+        float day = 0.40f + 0.55f * Math.max(0, s[4] * out.dot(SUN) + s[5] * axis.dot(SUN)), warm = s[4] < 0 ? 0.3f : 0;
+        int rgb = 0;
+        for (int shift = 16; shift >= 0; shift -= 8)
+            rgb |= Math.min(255, Math.round((STEEL >> shift & 0xff) * day + (star >> shift & 0xff) * warm)) << shift;
+        return rgb;
+    }
+
+    private static void point(PoseStack.Pose pose, VertexConsumer vc, Vector3f out, Vector3f axis, float r, float y, int rgb) {
+        vc.addVertex(pose, out.x * r + axis.x * y, out.y * r + axis.y * y, out.z * r + axis.z * y)
+                .setColor(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff, 0)
+                .setUv(0, 0)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(x, y, z);
+                .setNormal(0, 1, 0);
     }
 
     /** The star's colour for a temperature, along {@link #PATH} on a log scale. */
@@ -166,26 +155,18 @@ public class FusionPlasmaRenderer implements BlockEntityRenderer<FusionControlle
         return ((int) last[1] << 16) | ((int) last[2] << 8) | (int) last[3];
     }
 
-    /** The chamber's centre relative to the controller (its own position while not formed). */
-    private static Vec3 centre(FusionControllerBlockEntity be) {
-        BlockPos min = be.chamber();
-        if (min == null) {
-            return new Vec3(0.5, 0.5, 0.5);
-        }
-        double half = FusionStructure.SIZE / 2.0;
-        return Vec3.atLowerCornerOf(min.subtract(be.getBlockPos())).add(half, half, half);
-    }
-
     @Override
     public boolean shouldRenderOffScreen(FusionControllerBlockEntity be) {
         return true;
     }
 
     @Override
+    public int getViewDistance() {
+        return VIEW_DISTANCE;
+    }
+
+    @Override
     public AABB getRenderBoundingBox(FusionControllerBlockEntity be) {
-        Vec3 c = Vec3.atLowerCornerOf(be.getBlockPos()).add(centre(be));
-        double reach = SHELL + 0.5;
-        return new AABB(c.x - reach, c.y - reach, c.z - reach, c.x + reach, c.y + reach, c.z + reach)
-                .minmax(new AABB(be.getBlockPos()));
+        return AABB.ofSize(Vec3.atLowerCornerOf(be.getBlockPos()).add(CENTRE), 20, 20, 20).minmax(new AABB(be.getBlockPos()));
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "ae2_gvt:space_mining",
+  "probe": "ae2_gvt:antigravity_mining_probe",
+  "probes": 16,
+  "break_chance": 0.1,
+  "level": 2,
+  "amount": 512,
+  "rock_amount": 128,
+  "time": 80,
+  "energy": 10000000
+}

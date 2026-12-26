@@ -1,0 +1,6 @@
+{
+  "loader": "ae2_gvt:joined_look",
+  "sheet": "ae2_gvt:block/gravity_window_joined",
+  "block": "ae2_gvt:gravity_window",
+  "translucent": true
+}

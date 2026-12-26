@@ -7,10 +7,11 @@ navigation:
 
 # Multiblock Structures
 
-Gravity Tech has three large multiblock structures:
+Gravity Tech has these large multiblock structures:
 
 * [Twin-Star Hub](multiblocks/twin-star-hub.md)
 * [Fusion Generator](multiblocks/fusion-generator.md)
+* [Graviton Collider](multiblocks/graviton-collider.md)
 * [Space Elevator](multiblocks/space-elevator.md)
 * [Building Multiblocks](multiblocks/building.md)
 * [Hub Units](multiblocks/units.md)

@@ -40,11 +40,7 @@ public final class BlackHoleCell extends AEBaseItem {
     /** A single extraction-only disk for the contents left when a machine is removed. */
     public static ItemStack recover(MinecraftServer server, Map<AEKey, BigInteger> contents) {
         ItemStack stack = new ItemStack(com.lumina.ae2_gvt.items.Items.RECOVERY_CELL.get());
-        UUID id = UUID.randomUUID();
-        stack.set(DataComponents.BLACK_HOLE_DISK.get(), id);
-        BlackHoleDisks disks = BlackHoleDisks.of(server);
-        disks.contents(id).putAll(contents);
-        disks.setDirty();
+        stack.set(DataComponents.BLACK_HOLE_DISK.get(), BlackHoleDisk.create(server, contents));
         return stack;
     }
 
@@ -76,8 +72,8 @@ public final class BlackHoleCell extends AEBaseItem {
                 if (host != null)
                     host.saveChanges();
             }
-            BlackHoleDisks disks = BlackHoleDisks.of(server);
-            return new BlackHoleCellInventory(stack, disks, disks.contents(id), host);
+            BlackHoleDisk disk = BlackHoleDisk.of(server, id);
+            return disk == null ? null : new BlackHoleCellInventory(stack, disk, host);
         }
     }
 }

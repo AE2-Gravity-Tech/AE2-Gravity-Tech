@@ -10,70 +10,10 @@
       0,
       0,
       232,
-      216
+      192
     ]
   },
   "slots": {
-    "FUSION_MARK_ROW_0": {
-      "left": 8,
-      "top": 47,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_MARK_ROW_1": {
-      "left": 8,
-      "top": 65,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_MARK_ROW_2": {
-      "left": 8,
-      "top": 83,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_MARK_ROW_3": {
-      "left": 8,
-      "top": 101,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_INPUT_ROW_0": {
-      "left": 66,
-      "top": 47,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_INPUT_ROW_1": {
-      "left": 66,
-      "top": 65,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_INPUT_ROW_2": {
-      "left": 66,
-      "top": 83,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_INPUT_ROW_3": {
-      "left": 66,
-      "top": 101,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_OUTPUT_ROW_0": {
-      "left": 136,
-      "top": 47,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_OUTPUT_ROW_1": {
-      "left": 136,
-      "top": 65,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_OUTPUT_ROW_2": {
-      "left": 136,
-      "top": 83,
-      "grid": "HORIZONTAL"
-    },
-    "FUSION_OUTPUT_ROW_3": {
-      "left": 136,
-      "top": 101,
-      "grid": "HORIZONTAL"
-    },
     "PLAYER_INVENTORY": {
       "left": 35,
       "bottom": 84,
@@ -105,22 +45,7 @@
       }
     }
   },
-  "images": {
-    "progressBar": {
-      "texture": "ae2_gvt:textures/gui/fusion_controller.png",
-      "srcRect": [
-        232,
-        8,
-        6,
-        18
-      ]
-    }
-  },
   "widgets": {
-    "progressBar": {
-      "left": 124,
-      "top": 73
-    },
     "setCap": {
       "left": 208,
       "top": -5,

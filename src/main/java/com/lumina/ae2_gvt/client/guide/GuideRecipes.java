@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.lumina.ae2_gvt.blocks.Blocks;
+import com.lumina.ae2_gvt.collider.GravitonCollider;
+import com.lumina.ae2_gvt.graviton.Gravitons;
+import com.lumina.ae2_gvt.recipes.ColliderRecipe;
 import com.lumina.ae2_gvt.recipes.ExplosionRecipe;
 import com.lumina.ae2_gvt.recipes.FusionRecipe;
 import com.lumina.ae2_gvt.recipes.GravityProcessingRecipe;
@@ -29,6 +32,7 @@ public final class GuideRecipes implements RecipeTypeMappingSupplier {
     public void collect(RecipeTypeMappings mappings) {
         mappings.add(Recipes.GRAVITY_PROCESSING.get(), GuideRecipes::gravityProcessing);
         mappings.add(Recipes.FUSION.get(), GuideRecipes::fusion);
+        mappings.add(Recipes.COLLIDER.get(), GuideRecipes::collider);
         mappings.add(Recipes.EXPLOSION.get(), GuideRecipes::explosion);
     }
 
@@ -49,6 +53,16 @@ public final class GuideRecipes implements RecipeTypeMappingSupplier {
                 .title(Blocks.FUSION_CONTROLLER.get().getName().getString())
                 .input(LytSlotGrid.rowFromStacks(stacks(r.ingredients()), false))
                 .output(LytSlotGrid.rowFromStacks(r.results(), false))
+                .build(holder);
+    }
+
+    private static LytBlock collider(RecipeHolder<ColliderRecipe> holder) {
+        ColliderRecipe r = holder.value();
+        return LytStandardRecipeBox.builder()
+                .icon(GravitonCollider.CONTROLLER.get())
+                .title(Component.translatable(GravitonCollider.NAME).getString())
+                .input(LytSlotGrid.rowFromStacks(stacks(r.ingredients()), false))
+                .output(LytSlotGrid.rowFromStacks(r.results().stream().map(Gravitons::shown).toList(), false))
                 .build(holder);
     }
 

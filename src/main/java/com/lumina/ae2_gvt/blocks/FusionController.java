@@ -9,7 +9,6 @@ import org.jetbrains.annotations.Nullable;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -28,7 +27,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class FusionController extends appeng.block.AEBaseEntityBlock<FusionControllerBlockEntity> {
     public static final BooleanProperty FORMED = BooleanProperty.create("formed");
-    /** The way its front looks: out of the chamber's wall. */
+    /** The way its front looks: any, it stands in the middle of the tower. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public FusionController(Properties properties) {
@@ -52,10 +51,6 @@ public class FusionController extends appeng.block.AEBaseEntityBlock<FusionContr
             controller.dropContents();
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
-        // the controller is gone: the chamber's frames lose their formed look
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
-            FusionControllerBlockEntity.unformOnRemoval(server, pos);
-        }
     }
 
     @Override
