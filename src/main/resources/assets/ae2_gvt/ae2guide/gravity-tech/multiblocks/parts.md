@@ -20,7 +20,7 @@ The blocks multiblocks and machines are built from.
 | :--- | :--- |
 | Machine frame | Crafting parts such as the energy port and the accretion generator |
 | Structure frame | Building and decoration |
-| Energy port | Takes FE for the [fusion generator](fusion-generator.md) and gives it back; goes in its foot plate |
+| Energy port | Takes FE for the [fusion generator](fusion-generator.md) and gives it back; goes by its controller |
 
 ## Crafting
 

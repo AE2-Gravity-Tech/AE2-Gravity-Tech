@@ -13,7 +13,7 @@ item_ids:
 <RecipeFor id="ae2_gvt:machine_access_interface" />
 </Row>
 
-貼在機器上的 AE2 線纜零件，讓機器接上 ME 網路，不佔頻道。它的方塊版本是 <ItemLink id="ae2_gvt:machine_access_block" />，可以從遠端綁定機器。
+貼在機器上的 AE2 線纜零件，讓機器接上 ME 網路，佔一個頻道。它的方塊版本是 <ItemLink id="ae2_gvt:machine_access_block" />，可以從遠端綁定機器。
 
 ## 兩種模式
 

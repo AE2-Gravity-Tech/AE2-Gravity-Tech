@@ -46,8 +46,8 @@ public final class GravitonColliderCommands {
         }
         // the top ring is one block in from the tube
         int top = GravitonCollider.HEIGHT - 1;
-        level.setBlock(corner.offset(GravitonCollider.MID, top, 1), AssemblyContent.PATTERN.get().defaultBlockState(), Block.UPDATE_ALL);
-        level.setBlock(corner.offset(GravitonCollider.MID, top, GravitonCollider.FRONT - 1), AssemblyContent.STOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(corner.offset(GravitonCollider.MID + 1, top, GravitonCollider.FRONT - 1), AssemblyContent.PATTERN.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(corner.offset(GravitonCollider.MID - 1, top, GravitonCollider.FRONT - 1), AssemblyContent.STOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         // last, so the lib sees a complete structure at once
         BlockPos controller = corner.offset(GravitonCollider.MID, GravitonCollider.CONTROLLER_Y, GravitonCollider.FRONT);
         level.setBlock(controller, GravitonCollider.CONTROLLER.get().defaultBlockState()

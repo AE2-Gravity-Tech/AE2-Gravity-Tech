@@ -42,9 +42,9 @@ public final class SpaceElevatorShape {
         return grid()[(y * W + (z + R)) * W + (x + R)];
     }
 
-    /** Whether an assembly may stand in for the casing here: the lowest rows of the outer wall, in reach from the ground. */
+    /** Whether an assembly may stand in for the casing here: the lowest rows of the core's front, either side of the controller. */
     static boolean takesAssembly(int x, int y, int z) {
-        return y >= 1 && y <= 3 && role(x, y, z) == SHELL && Math.abs(Math.sqrt(x * x + z * z) - OUTER_OUT) < 0.5;
+        return z == CTRL_Z && Math.abs(x) < CORE && y >= CTRL_Y && y < CTRL_Y + 3 && role(x, y, z) == DARK;
     }
 
     private static synchronized byte[] grid() {
