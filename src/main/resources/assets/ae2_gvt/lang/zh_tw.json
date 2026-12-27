@@ -641,5 +641,6 @@
   "ae2_gvt.pattern.marker.tip": "把這個產物換成發配記號（不是真的物品，JEI / EMI 看不到）：材料全部送進機器就算這一輪完成，訂單的後續步驟可以接在它後面。",
   "ae2_gvt.pattern.done.list": "發配即完成：%s",
   "pack.ae2_gvt.classic": "AE2 Gravity Tech：舊版貼圖",
-  "pack.ae2_gvt.classic.description": "水晶系列改版前的外觀"
+  "pack.ae2_gvt.classic.description": "水晶系列改版前的外觀",
+  "key.ae2.wireless_twin_star_pattern_terminal": "打開無線雙星樣板終端"
 }

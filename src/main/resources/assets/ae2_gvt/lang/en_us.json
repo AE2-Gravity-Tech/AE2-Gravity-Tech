@@ -641,5 +641,6 @@
   "ae2_gvt.pattern.marker.tip": "Replaces this product with the dispatch marker (not a real item, hidden from JEI / EMI): the run is finished once its materials are in the machine, and later steps of the order can follow it.",
   "ae2_gvt.pattern.done.list": "Done on dispatch: %s",
   "pack.ae2_gvt.classic": "AE2 Gravity Tech: Classic Textures",
-  "pack.ae2_gvt.classic.description": "The crystals as they looked before"
+  "pack.ae2_gvt.classic.description": "The crystals as they looked before",
+  "key.ae2.wireless_twin_star_pattern_terminal": "Open Wireless Twin-Star Pattern Terminal"
 }
