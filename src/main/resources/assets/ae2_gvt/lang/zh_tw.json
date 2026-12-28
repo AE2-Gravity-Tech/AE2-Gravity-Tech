@@ -419,7 +419,7 @@
   "ae2_gvt.pattern.uploaded": "已編碼並上傳到中樞",
   "ae2_gvt.pattern.upload_same": "中樞裡已有相同的樣板，樣板留在欄位裡",
   "ae2_gvt.pattern.upload_full": "中樞已滿，樣板留在欄位裡",
-  "ae2_gvt.pattern.refused.not_recipe": "和這個方塊的配方不符，不能編碼",
+  "ae2_gvt.pattern.refused.not_recipe": "和這個方塊的配方不符（材料和產物的數量都要剛好），不能編碼",
   "block.ae2_gvt.large_gravity_factory": "大型引力加工工廠控制器",
   "multiblock.ae2_gvt.large_gravity_factory": "大型引力加工工廠",
   "block.ae2_gvt.paradox_machine_casing": "悖論機械方塊",
