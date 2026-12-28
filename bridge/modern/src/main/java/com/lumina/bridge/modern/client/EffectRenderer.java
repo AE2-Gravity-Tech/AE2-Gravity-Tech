@@ -221,12 +221,22 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         *///?}
         private static TextureTarget opaque;
         private static boolean kept;
+        //? if <1.21 {
+        /*// the camera's turn, from within the level: at its end Forge passes the stack the projection was made in instead
+        private static final Matrix4f TURN = new Matrix4f();
+        private static final org.joml.Matrix3f TURN_NORMAL = new org.joml.Matrix3f();
+        *///?}
 
         static void draw(RenderLevelStageEvent event) {
             if (QUEUED.isEmpty())
                 return;
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
                 keepDepth();
+                //? if <1.21 {
+                /*TURN.set(event.getPoseStack().last().pose());
+                TURN_NORMAL.set(event.getPoseStack().last().normal());
+                *///?}
+            }
             if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL)
                 return;
             int bound = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -277,8 +287,8 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
             view.pushPose();
             view.setIdentity();
             // here the places come turned to the eye
-            stack.last().pose().set(event.getPoseStack().last().pose());
-            stack.last().normal().set(event.getPoseStack().last().normal());
+            stack.last().pose().set(TURN);
+            stack.last().normal().set(TURN_NORMAL);
             *///?}
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
