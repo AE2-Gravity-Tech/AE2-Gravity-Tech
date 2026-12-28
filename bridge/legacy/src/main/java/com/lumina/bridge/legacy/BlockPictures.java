@@ -1,0 +1,106 @@
+package com.lumina.bridge.legacy;
+
+import com.lumina.bridge.ModId;
+
+//? if >=1.8 {
+import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.item.Item;
+import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+//?} else {
+/*import java.lang.reflect.Type;
+
+import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
+import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
+import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
+import com.gtnewhorizon.gtnhlib.client.model.loading.ModelRegistry;
+import com.lumina.bridge.content.BlockSpec;
+
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.IBlockAccess;
+*///?}
+
+/** How the blocks look; only on a player's computer. */
+public final class BlockPictures {
+    private final Blocks blocks;
+
+    private BlockPictures(Blocks blocks) {
+        this.blocks = blocks;
+    }
+
+    //? if >=1.8 {
+    static void start(Blocks blocks) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
+    }
+
+    @SubscribeEvent
+    public void models(ModelRegistryEvent event) {
+        for (SpecBlock block : blocks.blocks)
+            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+    }
+    //?} else {
+    /*// 1.7.10 has no models: GTNHLib, which AE2 needs too, draws those of newer versions
+    static void start(Blocks blocks) {
+        ModelRegistry.registerModid(ModId.ID);
+        for (SpecBlock block : blocks.blocks) {
+            if (block.spec.turn() == BlockSpec.Turn.FRONT)
+                property(block, new Named("facing", "north") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return SpecBlock.front(world.getBlockMetadata(x, y, z)).getName();
+                    }
+                });
+            if (block.spec.formed())
+                property(block, new Named("formed", "false"));      // only its picture is another one, never the world
+        }
+    }
+
+    private static void property(Block block, Named property) {
+        BlockPropertyRegistry.registerBlockItemProperty(block, property);
+    }
+
+    // a value of a block's state, by the name the pictures' files use; an item shows the standard one
+    private static class Named implements BlockProperty<String> {
+        private final String name, standard;
+
+        Named(String name, String standard) {
+            this.name = name;
+            this.standard = standard;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public Type getType() {
+            return String.class;
+        }
+
+        @Override
+        public boolean hasTrait(BlockPropertyTrait trait) {
+            return trait == BlockPropertyTrait.SupportsWorld || trait == BlockPropertyTrait.SupportsStacks;
+        }
+
+        @Override
+        public String stringify(String value) {
+            return value;
+        }
+
+        @Override
+        public String getValue(IBlockAccess world, int x, int y, int z) {
+            return standard;
+        }
+
+        @Override
+        public String getValue(ItemStack stack) {
+            return standard;
+        }
+    }
+    *///?}
+}

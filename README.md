@@ -1,0 +1,167 @@
+# 引力科技：多版本專案（骨架）
+
+一個資料夾編出 Minecraft 1.7.10 到 26.4 的所有版本。目標是**每一版都有完整的模組**，而且**內容只寫一份**。
+
+目前只有骨架：每版都是「引擎＋一個最小的模組」。正式內容仍在 `../1.20.1` 和 `../1.21.1`，這裡只讀不寫。
+
+## 分層
+
+箭頭是「依賴」。只有最底下的 bridge 知道 Minecraft、AE2 和其他模組的版本。
+
+```text
+gvt ──> plugins ──> twinstar-core / multiblock ──> twinstar-api ──> corelib ──> bridge
+```
+
+| 位置 | 放什麼 | 寫幾份 |
+|---|---|---|
+| `shared/bridge/` | 中立型別（`Key`、`Pos`…）、各版要實作的介面和共用的判斷邏輯（`port/`） | 一份 |
+| `shared/corelib/`、`twinstar-api/`、`twinstar-core/`、`multiblock/` | 基礎設施、引擎、多方塊 | 一份 |
+| `shared/twinstar/` | 引擎在 ME 網路上的服務：收樣板、規劃、開工、存檔 | 一份 |
+| `shared/gvt/` | 引力科技的內容：機器、配方、畫面、特效 | 一份 |
+| `bridge/modern/` | 把中立介面接到 1.20.1、1.21.1、26.x | 新版一份 |
+| `bridge/legacy/` | 把中立介面接到 1.7.10、1.12.2 | 舊版一份 |
+
+`plugins` 還沒建。
+
+## 規則
+
+- 跟版本有關的東西，不論是 Minecraft、AE2 還是其他模組，都由 bridge 包裝。
+- `shared/` 編譯時看不到 Minecraft 和任何模組，寫了 `import net.minecraft…` 或 `import appeng…` 就編不過。
+- 內容需要的功能 bridge 還沒有時，先在 `shared/bridge/` 加中立介面，再到 `bridge/modern/` 和 `bridge/legacy/` 實作，不要繞過去。
+- `shared/` 不可以依版本決定行為。
+- `shared/` 和 `bridge/legacy/` 用 Java 17 的寫法。1.7.10 和 1.12.2 的成品會自動降成 Java 8。
+
+- 不要用 `Key.id()` 判斷兩樣東西是不是同一種，要用 `Key.variety()` 或 `sameVariety()`。1.13 以前很多東西共用一個 id，只差編號。
+- `bridge/modern/` 和 `bridge/legacy/` 只看得到 `shared/bridge/`，不可以 import 上層。上層由 `META-INF/services/com.lumina.bridge.ModContent` 登記，bridge 啟動時自己找到。
+- `Object host`、`Object pattern` 這類參數只能原樣傳回 bridge，上層不可以看裡面是什麼。
+
+## 世界與 AE2 的接線
+
+引擎透過 `com.lumina.bridge.port` 看遊戲：`World`、`MachineStorage`（機器的容器）、`WorldActions`（像玩家一樣操作）、`PatternSites`（誰收樣板）、`Power`。
+
+判斷邏輯在 `ContainerStorage` 和 `PlayerActions`，所有版本共用。各版只實作最基本的動作，行為才會一致：
+
+| 介面 | 各版要做的 |
+|---|---|
+| `Containers`、`ItemSlots`、`FluidTanks`、`Contents` | 讀某一格、放進某一格、拿出某一格 |
+| `PlayerHands` | 點一下方塊、開 GUI 並操作格子 |
+| `Cells` | 看地上有什麼、丟東西、放方塊、拆方塊 |
+
+ME 網路在 `com.lumina.bridge.network`：
+
+| 介面 | 是什麼 | 誰實作 |
+|---|---|---|
+| `Network` | 網路上的樣板、倉庫、能源、存檔用的物品轉換 | 各版的 `Ae2Grid` |
+| `NetworkHost` | 中樞方塊提供的資訊：並行、容量、裡面的樣板、寄放的工作 | 內容層（目前只有測試有） |
+| `NetworkService` | 引擎接手的入口 | `shared/twinstar` 的 `NetworkEngine` |
+| `HostNode` | 中樞在網路裡的位置，由 `Platform.host(…)` 建立 | 各版的 `Ae2Host` |
+
+中樞同時是網路裡最優先的倉庫，只收工作在等的東西，所以機器的產物會先給工作，多的才進硬碟。這樣不需要 mixin。
+
+### 從 AE2 的終端下單
+
+網路上有運作中的中樞時，**玩家**從 AE2 終端下的單由引擎規劃和製作；介面、輸出匯流排等**機器**的請求仍由 AE2 自己的 CPU 處理。中樞會出現在 AE2 的 CPU 清單：一個永遠空閒的，加上每個工作各一個，所以 AE2 的合成狀態畫面可以看進度和取消。
+
+中立的部分是 `NetworkOrder`（一張訂單）和 `NetworkJob`（一個工作）。各版接法不同：
+
+| 版本 | 做法 |
+|---|---|
+| 1.20.1、1.21.1、26.x | mixin：`bridge/modern/…/mixin/`，只負責轉給 `Ae2Orders` |
+| 1.12.2 | 用 `HubCrafting` 取代 AE2 的合成服務；`core/OpenCpu` 在載入時拿掉 AE2 CPU 類別的 `final` |
+| 1.7.10 | 用 `HubCrafting` 取代 AE2 的合成服務 |
+
+舊版因此不需要 mixin 載入器。新增 mixin 時寫進 `lumina_bridge.mixins.json`，並用 `remap = false`；目標若是 Minecraft 的方法，要同時寫 1.20.1 的正式名稱（例子見 `CraftingCPUMenuMixin`）。
+
+還沒接上的：
+
+- 中樞接進 ME 網路和我們自己的畫面；順序見 [docs/方塊介面設計.md](docs/方塊介面設計.md)。
+- 機器（合成卡）向中樞下單，以及完成時通知玩家。
+- 機器接入接口（樣板直接送進機器）、節點圖、庫存請求。
+- 無限元件、黑洞磁碟這類超過 long 的倉庫。
+- 大量物品合併成一個掉落物、重複使用 AE2 的計數器（都要 mixin）、遠端紅石訊號。
+- 樣板變動每秒檢查一次；現有版本是一有變動就更新。
+
+## 方塊
+
+內容層用 `BlockSpec` 寫方塊的資料，用 `Machine` 寫它放下去之後的行為，在 `ModContent.register` 登記。例子是 `shared/gvt/…/hub/` 的 `Hub` 和 `TwinStarHub`。註冊、方塊實體、存檔、漏斗、掉落、創造模式分頁都由 bridge 的 `Blocks`、`SpecBlock`、`MachineEntity`／`MachineTile` 處理。
+
+模型、貼圖和名稱也只有一份，仍在 1.21.1 的資料夾。新增方塊時：
+
+1. 把名稱加進 `shared/gvt/src/main/content/blocks.txt`，模型用到的檔案會自動一起帶過來。
+2. 要用鎬子快速挖的，加進同一個資料夾的 `data/minecraft/tags/block/mineable/pickaxe.json`。
+3. 1.21.1 沒有的新文字，寫在同一個資料夾的 `assets/ae2_gvt/lang/`，三種語言都要。
+
+`bridge/content.gradle.kts` 在建置時轉成各版的格式：
+
+| 版本 | 轉換 |
+|---|---|
+| 1.20.1 | 發光標記改名、標籤資料夾改名 |
+| 26.x | 發光改寫在元件上，補物品定義檔 |
+| 1.12.2 | 模型路徑、`.lang` 名稱檔；**發光標記沒有作用，夜裡不會亮** |
+| 1.7.10 | 發光改寫在元件上，`.lang` 名稱檔；由 GTNHLib 繪製 |
+
+1.21 以前的 AE2 沒有 `generics` 貼圖，改用 1.20.1 專案裡的替代貼圖。
+
+## 還沒搬過來的程式
+
+`shared/` 各模組暫時讀 `gradle.properties` 的 `engine_root`（`../1.21.1`）。有三種處理：
+
+- 大部分檔案原樣使用。
+- 只差幾行的檔案（例如 `HubState`）在讀入時修正，規則在 `shared/module.gradle.kts` 的 `edits`。原檔的那幾行若改了，編譯會停下來。
+- 差比較多的檔案在 `shared/<模組>/src/` 另寫一份，並在 `replaced.txt` 記下它根據的原檔。原檔之後若有修改，編譯會停下來，要比對後更新 `replaced.txt`。
+
+## bridge 裡的小差異
+
+同一組裡的版本差異用 Stonecutter 的註解標記，例子見 `bridge/modern/src/main/java/com/lumina/bridge/modern/ModernEntry.java`：
+
+```java
+//? if >=1.21 {
+import net.neoforged.fml.common.Mod;
+//?} else {
+/*import net.minecraftforge.fml.common.Mod;
+*///?}
+```
+
+IDE 一次以一個版本為主，其他版本的寫法會顯示成註解。提交前要切回預設版本（`modern` 是 1.21.1，`legacy` 是 1.12.2）。
+
+## 指令
+
+編譯並檢查單一版本：
+
+```powershell
+.\gradlew :bridge:legacy:1.7.10:check
+```
+
+編譯並檢查全部：
+
+```powershell
+.\gradlew check assemble
+```
+
+`check` 會做兩件事：拿成品 jar 在該版使用的 Java 上啟動模組內容、下單、存檔讀回、跑循環配方；再用該版真正的 Minecraft 類別檢查 bridge 的存檔資料、方向和封包轉換。成品在 `bridge/<組>/versions/<版本>/build/libs/`。
+
+在真正的伺服器裡檢查接線（會自動開測試世界、檢查、關閉，結果在該版的 `run/worldcheck/result.txt`）：
+
+```powershell
+.\gradlew :bridge:modern:1.21.1:runWorldCheck
+```
+
+```powershell
+.\gradlew :bridge:legacy:1.7.10:runServer
+```
+
+同一個世界重開後再檢查一次（確認存檔）：
+
+```powershell
+.\gradlew :bridge:modern:1.21.1:runWorldCheck -Pagain
+```
+
+用玩家的畫面打開那個世界，自動放下中樞、右鍵、截圖到 `run/look/screenshots/look.png` 後關閉（舊版是 `runClient`）：
+
+```powershell
+.\gradlew :bridge:modern:1.21.1:runLook
+```
+
+一次跑一版。檢查內容在 `bridge/check/`，六版共用同一份，不會打包進成品。`WorldCheck` 檢查世界和機器，`OrderCheck` 蓋一個真的 ME 網路下單合成，包括操作 AE2 自己的確認畫面和合成狀態畫面；`BlockCheck` 放下中樞、裝單元和樣板、右鍵、打掉，並在重開後檢查內容。
+
+Gradle 要用 Java 25 執行，已在 `gradle/gradle-daemon-jvm.properties` 指定。第一次編某一版要下載並反編譯 Minecraft，很吃記憶體，所以 `gradle.properties` 限制同時最多兩件工作，不要調高。

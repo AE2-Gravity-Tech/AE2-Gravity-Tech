@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+
+[[dependencies.${mod_id}]]
+modId="ae2"
+mandatory=true
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

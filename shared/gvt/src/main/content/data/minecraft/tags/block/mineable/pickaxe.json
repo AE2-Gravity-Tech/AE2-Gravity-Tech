@@ -1,0 +1,13 @@
+{
+  "values": [
+    "ae2_gvt:twin_star_hub",
+    "ae2_gvt:singular_crafting_unit",
+    "ae2_gvt:singular_computing_unit",
+    "ae2_gvt:imaginary_crafting_unit",
+    "ae2_gvt:imaginary_computing_unit",
+    "ae2_gvt:paradox_crafting_unit",
+    "ae2_gvt:paradox_computing_unit",
+    "ae2_gvt:planck_crafting_unit",
+    "ae2_gvt:planck_computing_unit"
+  ]
+}

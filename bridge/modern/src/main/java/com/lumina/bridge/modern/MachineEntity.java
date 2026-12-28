@@ -1,0 +1,228 @@
+package com.lumina.bridge.modern;
+
+import appeng.api.stacks.AEItemKey;
+import com.lumina.bridge.Face;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.Positions;
+import com.lumina.bridge.content.Machine;
+import com.lumina.bridge.content.Site;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.port.ItemSlots;
+import com.lumina.bridge.port.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Containers;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+//? if >=26.1 {
+/*import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+*///?} elif >=1.21 {
+import net.minecraft.core.HolderLookup;
+import net.neoforged.neoforge.items.IItemHandler;
+//?} else {
+/*import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
+*///?}
+import org.jetbrains.annotations.Nullable;
+
+/** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
+final class MachineEntity extends BlockEntity implements Site {
+    private static final String TAG = "machine";
+
+    private final MachineBlock block;
+    private @Nullable Machine machine;
+    /** What was saved, until there is a machine to read it: it is made when the block has its world. */
+    private Data saved = new Data();
+    private boolean running;
+    private int ticks;
+
+    MachineEntity(MachineBlock block, BlockPos pos, BlockState state) {
+        super(block.type, pos, state);
+        this.block = block;
+    }
+
+    /** On the server only. */
+    Machine machine() {
+        if (machine == null) {
+            machine = block.spec.machine().apply(this);
+            machine.load(saved);
+            saved = new Data();
+        }
+        return machine;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (!running && level instanceof ServerLevel) {
+            running = true;
+            machine().started();
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (running) {
+            running = false;
+            machine().stopped();
+        }
+    }
+
+    void tick() {
+        int every = machine().every();
+        if (every > 0 && ++ticks % every == 0)
+            machine().tick();
+    }
+
+    void broken() {
+        BlockPos at = getBlockPos();
+        machine().broken((key, amount) -> {
+            AEItemKey item = key.handle(AEItemKey.class);
+            for (long left = amount; item != null && left > 0; left -= key.stackLimit())
+                Containers.dropItemStack(level, at.getX(), at.getY(), at.getZ(), item.toStack((int) Math.min(left, key.stackLimit())));
+        });
+    }
+
+    // ── saving ──
+
+    private CompoundTag written() {
+        if (machine == null)
+            return Nbt.toNbt(saved);
+        Data out = new Data();
+        machine.save(out);
+        return Nbt.toNbt(out);
+    }
+
+    private void read(CompoundTag tag) {
+        Data in = Nbt.fromNbt(tag);
+        if (machine == null)
+            saved = in;
+        else
+            machine.load(in);
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store(TAG, CompoundTag.CODEC, written());
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        read(input.read(TAG, CompoundTag.CODEC).orElseGet(CompoundTag::new));
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level instanceof ServerLevel)
+            broken();
+    }
+    *///?} elif >=1.21 {
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.put(TAG, written());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        read(tag.getCompound(TAG));
+    }
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put(TAG, written());
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        read(tag.getCompound(TAG));
+    }
+    *///?}
+
+    // ── hoppers and pipes ──
+
+    private @Nullable ItemSlots slots(@Nullable Direction side) {
+        return level instanceof ServerLevel ? machine().slots(side == null ? null : Positions.of(side)) : null;
+    }
+
+    //? if >=26.1 {
+    /*@Nullable ResourceHandler<ItemResource> items(@Nullable Direction side) {
+        ItemSlots slots = slots(side);
+        return slots == null ? null : new SlotHandler(slots);
+    }
+    *///?} else {
+    @Nullable IItemHandler items(@Nullable Direction side) {
+        ItemSlots slots = slots(side);
+        return slots == null ? null : new SlotHandler(slots);
+    }
+    //?}
+
+    //? if <1.21 {
+    /*// by side, the last for no side; who asked keeps it until it is said to be over
+    @SuppressWarnings("unchecked")
+    private final LazyOptional<IItemHandler>[] given = new LazyOptional[7];
+
+    @Override
+    public <T> LazyOptional<T> getCapability(Capability<T> what, @Nullable Direction side) {
+        if (what != ForgeCapabilities.ITEM_HANDLER || isRemoved())
+            return super.getCapability(what, side);
+        int at = side == null ? 6 : side.ordinal();
+        if (given[at] == null) {
+            IItemHandler items = items(side);
+            if (items == null)
+                return super.getCapability(what, side);
+            given[at] = LazyOptional.of(() -> items);
+        }
+        return given[at].cast();
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        for (int i = 0; i < given.length; i++)
+            if (given[i] != null) {
+                given[i].invalidate();
+                given[i] = null;
+            }
+    }
+    *///?}
+
+    // ── Site ──
+
+    @Override
+    public World world() {
+        return Worlds.of((ServerLevel) level);
+    }
+
+    @Override
+    public Pos pos() {
+        return Positions.of(getBlockPos());
+    }
+
+    @Override
+    public Face front() {
+        return getBlockState().hasProperty(SpecBlock.FACING) ? Positions.of(getBlockState().getValue(SpecBlock.FACING)) : Face.NORTH;
+    }
+
+    @Override
+    public void changed() {
+        setChanged();
+    }
+}

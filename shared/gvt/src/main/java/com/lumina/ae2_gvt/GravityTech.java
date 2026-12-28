@@ -1,0 +1,26 @@
+package com.lumina.ae2_gvt;
+
+import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.bridge.ModContent;
+import com.lumina.bridge.Platform;
+import com.lumina.bridge.content.Registrar;
+import com.lumina.twinstar.algorithm.model.Amount;
+import com.lumina.twinstar.network.Twinstar;
+
+/** The mod itself, the same for every Minecraft. */
+public final class GravityTech implements ModContent {
+    public static final String ID = "ae2_gvt";
+
+    @Override
+    public void register(Registrar registrar) {
+        Hub.register(registrar);
+    }
+
+    @Override
+    public void start(Platform platform) {
+        Hub.items = platform.items();
+        Twinstar.start(platform);
+        platform.log("Minecraft " + platform.minecraft() + ", AE2 " + platform.ae2() + ": the engine counts to "
+                + Amount.of(Long.MAX_VALUE).add(Amount.ONE));
+    }
+}

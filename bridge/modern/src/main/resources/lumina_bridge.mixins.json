@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.lumina.bridge.modern.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixinPriority": 2000,
+  "mixins": [
+    "CraftingServiceMixin",
+    "CraftingCPUMenuMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

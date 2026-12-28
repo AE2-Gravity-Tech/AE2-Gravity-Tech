@@ -1,0 +1,366 @@
+package com.lumina.bridge.legacy;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.lumina.bridge.Face;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Machine;
+import com.lumina.bridge.content.Site;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.port.ItemSlots;
+import com.lumina.bridge.port.World;
+
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.WorldServer;
+//? if >=1.8 {
+import com.lumina.bridge.Positions;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.ITickable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
+//?} else {
+/*import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.ISidedInventory;
+*///?}
+
+/** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
+//? if >=1.8 {
+public final class MachineTile extends TileEntity implements Site, ITickable {
+//?} else {
+/*public final class MachineTile extends TileEntity implements Site, ISidedInventory {
+*///?}
+    private static final String TAG = "machine";
+
+    private @Nullable MachineBlock block;
+    private @Nullable Machine machine;
+    /** What was saved, until there is a machine to read it: it is made when the block has its world. */
+    private Data saved = new Data();
+    private boolean running;
+    private int ticks;
+
+    /** For the game, which reads it from a save then. */
+    public MachineTile() {
+    }
+
+    MachineTile(MachineBlock block) {
+        this.block = block;
+    }
+
+    private net.minecraft.world.World level() {
+        //? if >=1.8 {
+        return world;
+        //?} else {
+        /*return worldObj;
+        *///?}
+    }
+
+    /** On the server only. */
+    Machine machine() {
+        if (machine == null) {
+            if (block == null)
+                block = (MachineBlock) getBlockType();
+            machine = block.spec.machine().apply(this);
+            machine.load(saved);
+            saved = new Data();
+        }
+        return machine;
+    }
+
+    private void start() {
+        if (!running && level() instanceof WorldServer) {
+            running = true;
+            machine().started();
+        }
+    }
+
+    private void stop() {
+        if (running) {
+            running = false;
+            machine().stopped();
+        }
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        stop();
+    }
+
+    @Override
+    public void onChunkUnload() {
+        super.onChunkUnload();
+        stop();
+    }
+
+    private void tick() {
+        if (level().isRemote)
+            return;
+        start();
+        int every = machine().every();
+        if (every > 0 && ++ticks % every == 0)
+            machine().tick();
+    }
+
+    /** @param was the block it stood in, which is not in the world any more */
+    void broken(MachineBlock was) {
+        block = was;
+        Pos at = pos();
+        machine().broken((key, amount) -> {
+            for (long left = amount; key.handle(Keys.ItemHandle.class) != null && left > 0; left -= key.stackLimit()) {
+                ItemStack stack = Stacks.of(key, (int) Math.min(left, key.stackLimit()));
+                EntityItem item = new EntityItem(level(), at.x() + 0.5, at.y() + 0.5, at.z() + 0.5, stack);
+                //? if >=1.8 {
+                item.setDefaultPickupDelay();
+                level().spawnEntity(item);
+                //?} else {
+                /*item.delayBeforeCanPickup = 10;
+                level().spawnEntityInWorld(item);
+                *///?}
+            }
+        });
+    }
+
+    // ── saving ──
+
+    private NBTTagCompound written() {
+        if (machine == null)
+            return Nbt.toNbt(saved);
+        Data out = new Data();
+        machine.save(out);
+        return Nbt.toNbt(out);
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        Data in = Nbt.fromNbt(tag.getCompoundTag(TAG));
+        if (machine == null)
+            saved = in;
+        else
+            machine.load(in);
+    }
+
+    //? if >=1.8 {
+    @Override
+    public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setTag(TAG, written());
+        return tag;
+    }
+
+    @Override
+    public void onLoad() {
+        start();
+    }
+
+    @Override
+    public void update() {
+        tick();
+    }
+
+    /** Turned, it is still the same machine. */
+    @Override
+    public boolean shouldRefresh(net.minecraft.world.World world, BlockPos pos, IBlockState was, IBlockState now) {
+        return was.getBlock() != now.getBlock();
+    }
+
+    // ── hoppers and pipes ──
+
+    private @Nullable ItemSlots slots(@Nullable EnumFacing side) {
+        return level() instanceof WorldServer ? machine().slots(side == null ? null : Positions.of(side)) : null;
+    }
+
+    @Override
+    public boolean hasCapability(Capability<?> what, @Nullable EnumFacing side) {
+        return what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && slots(side) != null || super.hasCapability(what, side);
+    }
+
+    @Override
+    public <T> @Nullable T getCapability(Capability<T> what, @Nullable EnumFacing side) {
+        ItemSlots slots = what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? slots(side) : null;
+        return slots == null ? super.getCapability(what, side) : CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new SlotHandler(slots));
+    }
+    //?} else {
+    /*@Override
+    public void writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        tag.setTag(TAG, written());
+    }
+
+    @Override
+    public void updateEntity() {
+        tick();
+    }
+
+    // turned, it is still the same machine
+    @Override
+    public boolean shouldRefresh(Block was, Block now, int wasNumber, int nowNumber, net.minecraft.world.World world, int x, int y, int z) {
+        return was != now;
+    }
+
+    // ── hoppers and pipes: a block's slots have one numbering here, so what its sides show lies one after the other ──
+
+    private static final Face[] SIDES = {null, Face.DOWN, Face.UP, Face.NORTH, Face.SOUTH, Face.WEST, Face.EAST};
+
+    private List<ItemSlots> parts() {
+        List<ItemSlots> out = new ArrayList<>();
+        if (level() instanceof WorldServer)
+            for (Face side : SIDES) {
+                ItemSlots slots = machine().slots(side);
+                if (slots != null && !out.contains(slots))
+                    out.add(slots);
+            }
+        return out;
+    }
+
+    private interface At<T> {
+        T slot(ItemSlots slots, int slot);
+    }
+
+    private <T> T at(int slot, T none, At<T> what) {
+        for (ItemSlots slots : parts()) {
+            if (slot < slots.size())
+                return what.slot(slots, slot);
+            slot -= slots.size();
+        }
+        return none;
+    }
+
+    @Override
+    public int getSizeInventory() {
+        int size = 0;
+        for (ItemSlots slots : parts())
+            size += slots.size();
+        return size;
+    }
+
+    @Override
+    public int[] getAccessibleSlotsFromSide(int side) {
+        ItemSlots shown = level() instanceof WorldServer ? machine().slots(Face.values()[side]) : null;
+        int first = 0;
+        for (ItemSlots slots : parts()) {
+            if (slots == shown) {
+                int[] out = new int[slots.size()];
+                for (int i = 0; i < out.length; i++)
+                    out[i] = first + i;
+                return out;
+            }
+            first += slots.size();
+        }
+        return new int[0];
+    }
+
+    @Override
+    public ItemStack getStackInSlot(int slot) {
+        return at(slot, null, (s, i) -> s.key(i) == null ? null : Stacks.of(s.key(i), s.count(i)));
+    }
+
+    @Override
+    public ItemStack decrStackSize(int slot, int amount) {
+        return at(slot, null, (s, i) -> {
+            Key key = s.key(i);
+            int out = key == null ? 0 : s.extract(i, amount, false);
+            return out == 0 ? null : Stacks.of(key, out);
+        });
+    }
+
+    @Override
+    public ItemStack getStackInSlotOnClosing(int slot) {
+        return null;
+    }
+
+    @Override
+    public void setInventorySlotContents(int slot, ItemStack stack) {
+        at(slot, 0, (s, i) -> {
+            s.extract(i, s.count(i), false);
+            return Stacks.isEmpty(stack) ? 0 : s.insert(i, Keys.of(stack), stack.stackSize, false);
+        });
+    }
+
+    @Override
+    public boolean isItemValidForSlot(int slot, ItemStack stack) {
+        return !Stacks.isEmpty(stack) && at(slot, 0, (s, i) -> s.insert(i, Keys.of(stack), 1, true)) > 0;
+    }
+
+    @Override
+    public boolean canInsertItem(int slot, ItemStack stack, int side) {
+        return isItemValidForSlot(slot, stack);
+    }
+
+    @Override
+    public boolean canExtractItem(int slot, ItemStack stack, int side) {
+        return at(slot, 0, (s, i) -> s.extract(i, 1, true)) > 0;
+    }
+
+    @Override
+    public int getInventoryStackLimit() {
+        int least = 64;
+        for (ItemSlots slots : parts())
+            for (int i = 0; i < slots.size(); i++)
+                least = Math.min(least, slots.limit(i));
+        return least;
+    }
+
+    @Override
+    public String getInventoryName() {
+        return getBlockType().getUnlocalizedName() + ".name";
+    }
+
+    @Override
+    public boolean hasCustomInventoryName() {
+        return false;
+    }
+
+    @Override
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        return false;       // it has a screen of its own
+    }
+
+    @Override
+    public void openInventory() {
+    }
+
+    @Override
+    public void closeInventory() {
+    }
+    *///?}
+
+    // ── Site ──
+
+    @Override
+    public World world() {
+        return Worlds.of((WorldServer) level());
+    }
+
+    @Override
+    public Pos pos() {
+        //? if >=1.8 {
+        return Positions.of(getPos());
+        //?} else {
+        /*return Pos.of(xCoord, yCoord, zCoord);
+        *///?}
+    }
+
+    @Override
+    public Face front() {
+        return block != null && !block.turns() ? Face.NORTH : SpecBlock.front(getBlockMetadata());
+    }
+
+    @Override
+    public void changed() {
+        markDirty();
+    }
+}

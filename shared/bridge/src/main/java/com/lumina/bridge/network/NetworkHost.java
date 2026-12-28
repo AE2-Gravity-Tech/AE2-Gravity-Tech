@@ -1,0 +1,34 @@
+package com.lumina.bridge.network;
+
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import org.jetbrains.annotations.Nullable;
+
+import java.math.BigInteger;
+import java.util.List;
+
+/** What puts the engine on a network: the hub's block. The first one on a network has the jobs. */
+public interface NetworkHost {
+    /** White hole: runs a tick each job may have, of any size; null = unlimited. */
+    @Nullable BigInteger parallelism();
+
+    /** Black hole: items all running jobs may hold at once, of any size; null = unlimited. */
+    @Nullable BigInteger capacity();
+
+    /** False while it cannot work (not formed, no units). */
+    boolean isActive();
+
+    /** The pattern items it holds itself; only recipes of the game are used of them. */
+    default List<Key> patterns() {
+        return List.of();
+    }
+
+    /** The jobs it is left with when it leaves its network (the chunk unloads, the network splits): it saves them. Null: none. */
+    void park(@Nullable Data jobs);
+
+    /** The parked jobs, which it has no more then; null when there are none. */
+    @Nullable Data takeParked();
+
+    /** The jobs changed: the block has to be saved, or an older state would come back. */
+    void changed();
+}

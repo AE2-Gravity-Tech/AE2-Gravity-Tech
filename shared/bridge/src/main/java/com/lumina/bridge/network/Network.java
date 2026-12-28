@@ -1,0 +1,48 @@
+package com.lumina.bridge.network;
+
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.port.PatternSites;
+import com.lumina.bridge.port.Power;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/** One ME network as the engine sees it. Server thread only. */
+public interface Network {
+    /**
+     * A pattern the network offers.
+     *
+     * @param priority the highest of those that offer it
+     * @param inHub    a hub offers it: the engine makes it itself
+     */
+    record Offer(NetworkPattern pattern, int priority, boolean inHub) {
+    }
+
+    /** All of them, each once. Costs as much as there are patterns. */
+    List<Offer> patterns();
+
+    /** Who takes runs of a pattern. */
+    PatternSites sites();
+
+    /** All the network stores, under the hub's name. */
+    Contents storage();
+
+    Power power();
+
+    /** The hub's part of the network has power (and a channel, where it needs one). */
+    boolean isActive(NetworkHost host);
+
+    // ── for saving: as the items they are ──
+
+    Data writeKey(Key key);
+
+    /** Null when what it was is not in the game any more. */
+    @Nullable Key readKey(Data data);
+
+    @Nullable Data writePattern(Object source);
+
+    /** The pattern's source; the pattern item itself when it cannot be read now, so that it is not lost from the save. Null when the item is gone. */
+    @Nullable Object readPattern(Data data);
+}

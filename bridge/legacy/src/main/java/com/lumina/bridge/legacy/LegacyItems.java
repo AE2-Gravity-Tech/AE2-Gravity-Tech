@@ -1,0 +1,84 @@
+package com.lumina.bridge.legacy;
+
+import org.jetbrains.annotations.Nullable;
+
+import com.lumina.bridge.content.Items;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
+
+import appeng.api.implementations.ICraftingPatternItem;
+
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fluids.FluidStack;
+
+/** Things saved and named without a network. */
+final class LegacyItems implements Items {
+    static final LegacyItems INSTANCE = new LegacyItems();
+
+    private LegacyItems() {
+    }
+
+    /** The one with number 0. */
+    @Override
+    public @Nullable Key named(String id) {
+        //? if >=1.8 {
+        Item item = Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(id));
+        //?} else {
+        /*Item item = (Item) Item.itemRegistry.getObject(id);
+        *///?}
+        return item == null ? null : Keys.of(new ItemStack(item, 1, 0));
+    }
+
+    @Override
+    public Data write(Key key) {
+        Keys.FluidHandle fluid = key.handle(Keys.FluidHandle.class);
+        if (fluid != null)
+            return new Data().put("fluid", Nbt.fromNbt(fluid.toStack(1).writeToNBT(new NBTTagCompound())));
+        return new Data().put("item", item(key.handle(Keys.ItemHandle.class).toStack(1)));
+    }
+
+    @Override
+    public @Nullable Key read(Data data) {
+        if (data.contains("fluid")) {
+            FluidStack fluid = FluidStack.loadFluidStackFromNBT(Nbt.toNbt(data.getData("fluid")));
+            return fluid == null ? null : Keys.of(fluid);
+        }
+        return Stacks.key(stack(data.getData("item")));
+    }
+
+    /** One without data is a blank that lost what it was. */
+    @Override
+    public boolean isPattern(Key key) {
+        Keys.ItemHandle item = key.handle(Keys.ItemHandle.class);
+        return item != null && item.tag() != null && item.item() instanceof ICraftingPatternItem;
+    }
+
+    /** By name: the numbers items are saved with may differ in another world. */
+    static Data item(ItemStack stack) {
+        //? if >=1.8 {
+        return Nbt.fromNbt(stack.writeToNBT(new NBTTagCompound()));
+        //?} else {
+        /*NBTTagCompound tag = stack.writeToNBT(new NBTTagCompound());
+        tag.setString("name", String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem())));
+        return Nbt.fromNbt(tag);
+        *///?}
+    }
+
+    static @Nullable ItemStack stack(Data data) {
+        NBTTagCompound tag = Nbt.toNbt(data);
+        //? if >=1.8 {
+        ItemStack stack = new ItemStack(tag);
+        //?} else {
+        /*Item item = (Item) Item.itemRegistry.getObject(tag.getString("name"));
+        if (item == null)
+            return null;
+        tag.setShort("id", (short) Item.getIdFromItem(item));
+        ItemStack stack = ItemStack.loadItemStackFromNBT(tag);
+        *///?}
+        return Stacks.isEmpty(stack) ? null : stack;
+    }
+}

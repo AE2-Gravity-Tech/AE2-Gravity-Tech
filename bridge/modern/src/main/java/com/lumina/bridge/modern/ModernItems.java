@@ -1,0 +1,79 @@
+package com.lumina.bridge.modern;
+
+import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
+import com.lumina.bridge.content.Items;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
+import net.minecraft.core.registries.BuiltInRegistries;
+//? if >=26.1 {
+/*import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+*///?} else {
+import net.minecraft.resources.ResourceLocation;
+//?}
+import net.minecraft.server.MinecraftServer;
+//? if >=1.21 {
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+//?} else {
+/*import net.minecraftforge.server.ServerLifecycleHooks;
+*///?}
+import org.jetbrains.annotations.Nullable;
+
+/** AE2's keys saved and named without a network. */
+final class ModernItems implements Items {
+    private static MinecraftServer server() {
+        return ServerLifecycleHooks.getCurrentServer();
+    }
+
+    @Override
+    public @Nullable Key named(String name) {
+        //? if >=26.1 {
+        /*Identifier id = Identifier.tryParse(name);
+        return id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null : Keys.of(AEItemKey.of(BuiltInRegistries.ITEM.getValue(id)));
+        *///?} else {
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        return id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null : Keys.of(AEItemKey.of(BuiltInRegistries.ITEM.get(id)));
+        //?}
+    }
+
+    @Override
+    public Data write(Key key) {
+        return tag(Keys.toAe(key));
+    }
+
+    @Override
+    public @Nullable Key read(Data data) {
+        AEKey key = key(data);
+        return key == null ? null : Keys.of(key);
+    }
+
+    @Override
+    public boolean isPattern(Key key) {
+        AEItemKey item = key.handle(AEItemKey.class);
+        return item != null && PatternDetailsHelper.isEncodedPattern(item.toStack(1));
+    }
+
+    static Data tag(AEKey key) {
+        //? if >=26.1 {
+        /*return Nbt.fromNbt((CompoundTag) AEKey.CODEC.encodeStart(server().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), key).getOrThrow());
+        *///?} elif >=1.21 {
+        return Nbt.fromNbt(key.toTagGeneric(server().registryAccess()));
+        //?} else {
+        /*return Nbt.fromNbt(key.toTagGeneric());
+        *///?}
+    }
+
+    static @Nullable AEKey key(Data data) {
+        //? if >=26.1 {
+        /*return AEKey.CODEC.parse(server().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), Nbt.toNbt(data)).result().orElse(null);
+        *///?} elif >=1.21 {
+        return AEKey.fromTagGeneric(server().registryAccess(), Nbt.toNbt(data));
+        //?} else {
+        /*return AEKey.fromTagGeneric(Nbt.toNbt(data));
+        *///?}
+    }
+}

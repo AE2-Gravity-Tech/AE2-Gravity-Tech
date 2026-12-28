@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lumina_check"
+version="1"
+displayName="Checks for the bridge (development only)"

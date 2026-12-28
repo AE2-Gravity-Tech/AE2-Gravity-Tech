@@ -1,0 +1,84 @@
+package com.lumina.bridge.legacy;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.lumina.bridge.ModId;
+import com.lumina.bridge.content.BlockSpec;
+import com.lumina.bridge.content.Registrar;
+
+import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+//? if >=1.8 {
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.GameRegistry;
+//?} else {
+/*import cpw.mods.fml.common.registry.GameRegistry;
+*///?}
+
+/** The mod's blocks, made of their {@link BlockSpec}s. */
+public final class Blocks implements Registrar {
+    final List<SpecBlock> blocks = new ArrayList<>();
+    private final Map<String, CreativeTabs> tabs = new HashMap<>();
+
+    @Override
+    public void block(BlockSpec spec) {
+        SpecBlock block = SpecBlock.of(spec);
+        block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
+        blocks.add(block);
+        //? if <1.8
+        /*GameRegistry.registerBlock(block, spec.id());*/
+    }
+
+    /** After the last block. */
+    void done() {
+        //? if >=1.8 {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
+        GameRegistry.registerTileEntity(MachineTile.class, new ResourceLocation(ModId.ID, "machine"));
+        //?} else {
+        /*GameRegistry.registerTileEntity(MachineTile.class, ModId.ID + ":machine");
+        *///?}
+    }
+
+    //? if >=1.8 {
+    @SubscribeEvent
+    public void blocks(RegistryEvent.Register<net.minecraft.block.Block> event) {
+        for (SpecBlock block : blocks)
+            event.getRegistry().register(block.setRegistryName(ModId.ID, block.spec.id()));
+    }
+
+    @SubscribeEvent
+    public void items(RegistryEvent.Register<Item> event) {
+        for (SpecBlock block : blocks)
+            event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
+    }
+    //?}
+
+    /** A tab's picture is its first block. */
+    private static final class Tab extends CreativeTabs {
+        private final SpecBlock first;
+
+        Tab(String name, SpecBlock first) {
+            super(name);
+            this.first = first;
+        }
+
+        //? if >=1.8 {
+        @Override
+        public ItemStack createIcon() {
+            return new ItemStack(first);
+        }
+        //?} else {
+        /*@Override
+        public Item getTabIconItem() {
+            return Item.getItemFromBlock(first);
+        }
+        *///?}
+    }
+}

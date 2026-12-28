@@ -1,0 +1,88 @@
+package com.lumina.bridge.legacy;
+
+import org.apache.logging.log4j.LogManager;
+import org.jetbrains.annotations.Nullable;
+
+import com.lumina.bridge.ModContent;
+import com.lumina.bridge.ModId;
+import com.lumina.bridge.Platform;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Items;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.port.World;
+
+//? if >=1.8 {
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+//?} else {
+/*import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+*///?}
+
+/** Where 1.7.10 and 1.12.2 start the mod. */
+@Mod(modid = ModId.ID, name = ModId.NAME, dependencies = "required-after:appliedenergistics2")
+public final class LegacyEntry implements Platform {
+    @Mod.EventHandler
+    public void blocks(FMLPreInitializationEvent event) {
+        Blocks blocks = new Blocks();
+        ModContent.registerAll(blocks);
+        blocks.done();
+        if (event.getSide().isClient())
+            BlockPictures.start(blocks);
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
+        appeng.api.AEApi.instance().registries().gridCache().registerGridCache(Ae2Engine.class, Ae2Grid.class);
+        // in the place of AE2's own, which it is and goes on being where there is no hub
+        appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
+        ModContent.startAll(this);
+    }
+
+    @SubscribeEvent
+    public void unloaded(net.minecraftforge.event.world.WorldEvent.Unload event) {
+        //? if >=1.8 {
+        Worlds.forget(event.getWorld());
+        //?} else {
+        /*Worlds.forget(event.world);
+        *///?}
+    }
+
+    @Override
+    public String minecraft() {
+        return Loader.MC_VERSION;
+    }
+
+    @Override
+    public String ae2() {
+        return Loader.instance().getIndexedModList().get("appliedenergistics2").getVersion();
+    }
+
+    @Override
+    public void log(String message) {
+        LogManager.getLogger(ModId.ID).info(message);
+    }
+
+    @Override
+    public void warn(String message, @Nullable Throwable error) {
+        LogManager.getLogger(ModId.ID).warn(message, error);
+    }
+
+    @Override
+    public HostNode host(World world, Pos pos, NetworkHost host) {
+        return Worlds.host(world, pos, host);
+    }
+
+    @Override
+    public Items items() {
+        return LegacyItems.INSTANCE;
+    }
+}

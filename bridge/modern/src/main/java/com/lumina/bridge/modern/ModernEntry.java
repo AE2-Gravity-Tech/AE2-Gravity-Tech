@@ -1,0 +1,82 @@
+package com.lumina.bridge.modern;
+
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+import com.lumina.bridge.ModContent;
+import com.lumina.bridge.ModId;
+import com.lumina.bridge.Platform;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Items;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.port.World;
+import com.mojang.logging.LogUtils;
+
+import net.minecraft.SharedConstants;
+//? if >=1.21 {
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.Mod;
+//?} else {
+/*import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+*///?}
+
+/** Where 1.20.1 and newer start the mod. */
+@Mod(ModId.ID)
+public final class ModernEntry implements Platform {
+    private static final Logger LOG = LogUtils.getLogger();
+
+    //? if >=1.21 {
+    public ModernEntry(net.neoforged.bus.api.IEventBus bus) {
+    //?} else {
+    /*public ModernEntry() {
+        var bus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+    *///?}
+        ModContent.registerAll(new Blocks(bus));
+        //? if >=1.21 {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
+        //?} else {
+        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.LevelEvent.Unload e) -> {
+        *///?}
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
+                Worlds.forget(level);
+        });
+        appeng.api.networking.GridServices.register(Ae2Engine.class, Ae2Grid.class);
+        ModContent.startAll(this);
+    }
+
+    @Override
+    public String minecraft() {
+        //? if >=26.1 {
+        /*return SharedConstants.getCurrentVersion().name();
+        *///?} else {
+        return SharedConstants.getCurrentVersion().getName();
+        //?}
+    }
+
+    @Override
+    public String ae2() {
+        return ModList.get().getModContainerById("ae2").map(m -> m.getModInfo().getVersion().toString()).orElse("missing");
+    }
+
+    @Override
+    public void log(String message) {
+        LOG.info(message);
+    }
+
+    @Override
+    public void warn(String message, @Nullable Throwable error) {
+        LOG.warn(message, error);
+    }
+
+    @Override
+    public HostNode host(World world, Pos pos, NetworkHost host) {
+        return Worlds.host(world, pos, host);
+    }
+
+    @Override
+    public Items items() {
+        return new ModernItems();
+    }
+}

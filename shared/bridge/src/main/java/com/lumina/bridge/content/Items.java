@@ -1,0 +1,19 @@
+package com.lumina.bridge.content;
+
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import org.jetbrains.annotations.Nullable;
+
+/** Items without a network: a machine is loaded before it is in one. Once the game has started. */
+public interface Items {
+    /** An item by its full name; null when there is none. */
+    @Nullable Key named(String id);
+
+    Data write(Key key);
+
+    /** Null when what it was is not in the game any more. */
+    @Nullable Key read(Data data);
+
+    /** An encoded pattern of AE2 or of a mod that adds to it. */
+    boolean isPattern(Key key);
+}

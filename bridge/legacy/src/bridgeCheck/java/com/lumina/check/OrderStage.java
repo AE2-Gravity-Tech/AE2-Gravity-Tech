@@ -1,0 +1,292 @@
+package com.lumina.check;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.legacy.Worlds;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+
+import appeng.api.AEApi;
+import appeng.api.config.Actionable;
+import appeng.api.networking.IGridHost;
+import appeng.api.networking.crafting.ICraftingGrid;
+import appeng.api.storage.ITerminalHost;
+import appeng.container.implementations.ContainerCraftConfirm;
+import appeng.container.implementations.ContainerCraftingStatus;
+import appeng.container.implementations.CraftingCPUStatus;
+import appeng.api.networking.security.IActionHost;
+import appeng.api.networking.storage.IStorageGrid;
+import appeng.api.storage.IMEInventory;
+import appeng.api.storage.data.IAEItemStack;
+import appeng.tile.misc.TileInterface;
+import appeng.tile.storage.TileDrive;
+//? if >=1.8 {
+import appeng.api.networking.IGrid;
+import appeng.api.storage.channels.IItemStorageChannel;
+import appeng.api.util.AEPartLocation;
+import appeng.me.helpers.MachineSource;
+import appeng.me.helpers.PlayerSource;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.items.IItemHandler;
+//?} else {
+/*import appeng.api.networking.IGrid;
+import appeng.api.networking.security.MachineSource;
+import appeng.api.networking.security.PlayerSource;
+import net.minecraft.inventory.IInventory;
+import net.minecraftforge.common.util.ForgeDirection;
+*///?}
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+
+/** {@link OrderCheck}'s network, of the older AE2's blocks: an ME interface has the patterns there. */
+final class OrderStage implements OrderCheck.Stage {
+    private static final Map<String, String> NAMES = new HashMap<>();
+
+    static {
+        //? if >=1.8 {
+        NAMES.put("oak_log", "log");
+        NAMES.put("oak_planks", "planks");
+        NAMES.put("energy", "appliedenergistics2:creative_energy_cell");
+        NAMES.put("drive", "appliedenergistics2:drive");
+        NAMES.put("provider", "appliedenergistics2:interface");
+        NAMES.put("assembler", "appliedenergistics2:molecular_assembler");
+        NAMES.put("cell", "appliedenergistics2:storage_cell_64k");
+        NAMES.put("terminal", "appliedenergistics2:chest");
+        NAMES.put("pattern", "appliedenergistics2:encoded_pattern");
+        //?} else {
+        /*NAMES.put("oak_log", "log");
+        NAMES.put("oak_planks", "planks");
+        NAMES.put("energy", "appliedenergistics2:tile.BlockCreativeEnergyCell");
+        NAMES.put("drive", "appliedenergistics2:tile.BlockDrive");
+        NAMES.put("provider", "appliedenergistics2:tile.BlockInterface");
+        NAMES.put("assembler", "appliedenergistics2:tile.BlockMolecularAssembler");
+        NAMES.put("cell", "appliedenergistics2:item.ItemBasicStorageCell.64k");
+        NAMES.put("terminal", "appliedenergistics2:tile.BlockChest");
+        NAMES.put("pattern", "appliedenergistics2:item.ItemEncodedPattern");
+        *///?}
+    }
+
+    private final WorldServer world;
+    private ContainerCraftConfirm confirm;
+    private ContainerCraftingStatus status;
+
+    OrderStage(WorldServer world) {
+        this.world = world;
+    }
+
+    private static ItemStack stack(String name, int count) {
+        ItemStack stack = GameCheck.stack(NAMES.getOrDefault(name, name), 0);
+        //? if >=1.11 {
+        stack.setCount(count);
+        //?} else {
+        /*stack.stackSize = count;
+        *///?}
+        return stack;
+    }
+
+    @Override
+    public Key item(String name) {
+        return Keys.of(stack(name, 1));
+    }
+
+    private static Key pattern(boolean crafting, ItemStack out, ItemStack... in) {
+        NBTTagList from = new NBTTagList(), to = new NBTTagList();
+        for (int i = 0; i < 9; i++)
+            from.appendTag(i < in.length && in[i] != null ? in[i].writeToNBT(new NBTTagCompound()) : new NBTTagCompound());
+        to.appendTag(out.writeToNBT(new NBTTagCompound()));
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setTag("in", from);
+        tag.setTag("out", to);
+        tag.setBoolean("crafting", crafting);
+        tag.setBoolean("substitute", false);
+        ItemStack pattern = stack("pattern", 1);
+        pattern.setTagCompound(tag);
+        return Keys.of(pattern);
+    }
+
+    @Override
+    public Key recipe(String made, int count, String... grid) {
+        ItemStack[] in = new ItemStack[9];
+        for (int i = 0; i < grid.length; i++)
+            in[i] = grid[i] == null ? null : stack(grid[i], 1);
+        return pattern(true, stack(made, count), in);
+    }
+
+    @Override
+    public Key forMachine(String in, int howMany, String out, int made) {
+        return pattern(false, stack(out, made), stack(in, howMany));
+    }
+
+    private TileEntity tile(Pos pos) {
+        //? if >=1.8 {
+        return world.getTileEntity(new BlockPos(pos.x(), pos.y(), pos.z()));
+        //?} else {
+        /*return world.getTileEntity(pos.x(), pos.y(), pos.z());
+        *///?}
+    }
+
+    @Override
+    public void cell(Pos pos) {
+        //? if >=1.8 {
+        IItemHandler cells = ((TileDrive) tile(pos)).getInternalInventory();
+        if (!cells.insertItem(0, stack("cell", 1), false).isEmpty())
+            throw new AssertionError("the drive takes no cell");
+        //?} else {
+        /*((IInventory) tile(pos)).setInventorySlotContents(0, stack("cell", 1));
+        *///?}
+    }
+
+    @Override
+    public void patterns(Pos provider, List<Key> patterns) {
+        TileInterface tile = (TileInterface) tile(provider);
+        for (int i = 0; i < patterns.size(); i++) {
+            ItemStack pattern = patterns.get(i).handle(Keys.ItemHandle.class).toStack(1);
+            //? if >=1.8 {
+            if (!tile.getInventoryByName("patterns").insertItem(i, pattern, false).isEmpty())
+                throw new AssertionError("the interface takes no pattern");
+            //?} else {
+            /*IInventory slots = tile.getInventoryByName("patterns");
+            slots.setInventorySlotContents(i, pattern);
+            *///?}
+        }
+    }
+
+    @Override
+    public HostNode host(Pos pos, NetworkHost host) {
+        return Worlds.host(Worlds.of(world), pos, host);
+    }
+
+    private IGrid grid(Pos pos) {
+        //? if >=1.8 {
+        return ((IGridHost) tile(pos)).getGridNode(AEPartLocation.UP).getGrid();
+        //?} else {
+        /*return ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP).getGrid();
+        *///?}
+    }
+
+    private IMEInventory<IAEItemStack> storage(Pos pos) {
+        IStorageGrid storage = grid(pos).getCache(IStorageGrid.class);
+        //? if >=1.8 {
+        return storage.getInventory(AEApi.instance().storage().<IAEItemStack, IItemStorageChannel>getStorageChannel(IItemStorageChannel.class));
+        //?} else {
+        /*return storage.getItemInventory();
+        *///?}
+    }
+
+    private static IAEItemStack stack(Key key, long amount) {
+        ItemStack one = key.handle(Keys.ItemHandle.class).toStack(1);
+        //? if >=1.8 {
+        IAEItemStack s = AEApi.instance().storage().<IAEItemStack, IItemStorageChannel>getStorageChannel(IItemStorageChannel.class).createStack(one);
+        //?} else {
+        /*IAEItemStack s = AEApi.instance().storage().createItemStack(one);
+        *///?}
+        s.setStackSize(amount);
+        return s;
+    }
+
+    @Override
+    public long stored(Pos pos, Key key) {
+        IAEItemStack out = storage(pos).extractItems(stack(key, Integer.MAX_VALUE), Actionable.SIMULATE, new MachineSource((IActionHost) tile(pos)));
+        return out == null ? 0 : out.getStackSize();
+    }
+
+    @Override
+    public long store(Pos pos, Key key, long amount) {
+        IAEItemStack rest = storage(pos).injectItems(stack(key, amount), Actionable.MODULATE, new MachineSource((IActionHost) tile(pos)));
+        return amount - (rest == null ? 0 : rest.getStackSize());
+    }
+
+    @Override
+    public boolean isOnline(Pos pos) {
+        //? if >=1.8 {
+        return ((IGridHost) tile(pos)).getGridNode(AEPartLocation.UP).isActive();
+        //?} else {
+        /*return ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP).isActive();
+        *///?}
+    }
+
+    @Override
+    public void breakBlock(Pos pos) {
+        //? if >=1.8 {
+        world.destroyBlock(new BlockPos(pos.x(), pos.y(), pos.z()), true);
+        //?} else {
+        /*world.func_147480_a(pos.x(), pos.y(), pos.z(), true);
+        *///?}
+    }
+
+    @Override
+    public String block(Pos pos) {
+        return String.valueOf(tile(pos));
+    }
+
+    private EntityPlayerMP player() {
+        return FakePlayerFactory.getMinecraft(world);
+    }
+
+    private ICraftingGrid crafting(Pos pos) {
+        return grid(pos).getCache(ICraftingGrid.class);
+    }
+
+    /** As the screen for the amount does when the player goes on. */
+    @Override
+    public void orderAtTerminal(Pos pos, Key what, int amount) {
+        confirm = new ContainerCraftConfirm(player().inventory, (ITerminalHost) tile(pos));
+        confirm.setJob(crafting(pos).beginCraftingJob(world, grid(pos), new PlayerSource(player(), (IActionHost) tile(pos)), stack(what, (long) amount), null));
+    }
+
+    @Override
+    public String planAtTerminal() {
+        confirm.detectAndSendChanges();
+        if (!confirm.isValidContainer())
+            throw new AssertionError("the confirm screen has closed");
+        return confirm.bytesUsed <= 0 ? null : confirm.simulation ? "missing" : "complete";
+    }
+
+    @Override
+    public void startAtTerminal() {
+        confirm.startJob();
+    }
+
+    @Override
+    public String statusScreen(Pos pos) {
+        status = new ContainerCraftingStatus(player().inventory, (ITerminalHost) tile(pos));
+        status.detectAndSendChanges();
+        status.detectAndSendChanges();
+        //? if >=1.8 {
+        int selected = status.selectedCpuSerial;
+        //?} else {
+        /*int selected = status.cpuTable.selectedCpuSerial;
+        *///?}
+        for (CraftingCPUStatus cpu : status.getCPUs())
+            if (cpu.getSerial() == selected && cpu.getCrafting() != null)
+                //? if >=1.8 {
+                return Keys.of(cpu.getCrafting().createItemStack()).id();
+                //?} else {
+                /*return Keys.of(((IAEItemStack) cpu.getCrafting()).getItemStack()).id();
+                *///?}
+        return "";
+    }
+
+    @Override
+    public void cancelInStatusScreen() {
+        status.cancelCrafting();
+        status.detectAndSendChanges();
+    }
+
+    @Override
+    public boolean isPlannedByAe2ForMachines(Pos pos, Key what) {
+        Object made = crafting(pos).beginCraftingJob(world, grid(pos), new MachineSource((IActionHost) tile(pos)), stack(what, 1L), null);
+        return !made.getClass().getName().contains("lumina");
+    }
+}

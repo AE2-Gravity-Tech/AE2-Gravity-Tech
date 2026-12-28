@@ -1,0 +1,200 @@
+package com.lumina.check;
+
+import appeng.api.config.Actionable;
+import appeng.api.networking.crafting.CalculationStrategy;
+import appeng.api.networking.security.IActionHost;
+import appeng.api.storage.ISubMenuHost;
+import appeng.api.storage.ITerminalHost;
+import appeng.menu.me.crafting.CraftConfirmMenu;
+import appeng.menu.me.crafting.CraftingStatusMenu;
+import appeng.api.crafting.PatternDetailsHelper;
+import appeng.api.networking.GridHelper;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.GenericStack;
+import appeng.api.storage.MEStorage;
+import appeng.blockentity.crafting.PatternProviderBlockEntity;
+import appeng.blockentity.storage.DriveBlockEntity;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.Positions;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.modern.Worlds;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+//? if >=1.21 {
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+//?} else {
+/*import net.minecraftforge.common.util.FakePlayerFactory;
+*///?}
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+
+import java.util.List;
+import java.util.Map;
+
+/** {@link OrderCheck}'s network, of the newer AE2's blocks. */
+final class OrderStage implements OrderCheck.Stage {
+    private final ServerLevel level;
+    private CraftConfirmMenu confirm;
+    private CraftingStatusMenu status;
+
+    OrderStage(ServerLevel level) {
+        this.level = level;
+    }
+
+    private static final Map<String, String> AE2 = Map.of("energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
+            "assembler", "ae2:molecular_assembler",
+            //? if >=26.1 {
+            /*"terminal", "ae2:me_chest");
+            *///?} else {
+            "terminal", "ae2:chest");
+            //?}
+
+    private static ItemStack stack(Key key, int count) {
+        return key.handle(AEItemKey.class).toStack(count);
+    }
+
+    @Override
+    public Key item(String name) {
+        return GameCheck.item(AE2.getOrDefault(name, name));
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Key recipe(String made, int count, String... grid) {
+        ItemStack[] in = new ItemStack[9];
+        for (int i = 0; i < 9; i++)
+            in[i] = i < grid.length && grid[i] != null ? stack(item(grid[i]), 1) : ItemStack.EMPTY;
+        //? if >=26.1 {
+        /*var id = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", made));
+        var recipe = (net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>) level.getServer().getRecipeManager().byKey(id).orElseThrow();
+        *///?} elif >=1.21 {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("minecraft", made);
+        var recipe = (net.minecraft.world.item.crafting.RecipeHolder<CraftingRecipe>) level.getRecipeManager().byKey(id).orElseThrow();
+        //?} else {
+        /*var recipe = (CraftingRecipe) level.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("minecraft", made)).orElseThrow();
+        *///?}
+        return Keys.of(AEItemKey.of(PatternDetailsHelper.encodeCraftingPattern(recipe, in, stack(item(made), count), false, false)));
+    }
+
+    @Override
+    public Key forMachine(String in, int howMany, String out, int made) {
+        GenericStack from = new GenericStack(item(in).handle(AEItemKey.class), howMany), to = new GenericStack(item(out).handle(AEItemKey.class), made);
+        //? if >=1.21 {
+        return Keys.of(AEItemKey.of(PatternDetailsHelper.encodeProcessingPattern(List.of(from), List.of(to))));
+        //?} else {
+        /*return Keys.of(AEItemKey.of(PatternDetailsHelper.encodeProcessingPattern(new GenericStack[]{from}, new GenericStack[]{to})));
+        *///?}
+    }
+
+    @Override
+    public void cell(Pos pos) {
+        ((DriveBlockEntity) level.getBlockEntity(Positions.toMc(pos))).getInternalInventory().setItemDirect(0, stack(GameCheck.item("ae2:item_storage_cell_64k"), 1));
+    }
+
+    @Override
+    public void patterns(Pos provider, List<Key> patterns) {
+        var logic = ((PatternProviderBlockEntity) level.getBlockEntity(Positions.toMc(provider))).getLogic();
+        for (int i = 0; i < patterns.size(); i++)
+            logic.getPatternInv().setItemDirect(i, stack(patterns.get(i), 1));
+        logic.updatePatterns();
+    }
+
+    @Override
+    public HostNode host(Pos pos, NetworkHost host) {
+        return Worlds.host(Worlds.of(level), pos, host);
+    }
+
+    private MEStorage storage(Pos pos) {
+        for (Direction side : Direction.values()) {
+            var node = GridHelper.getExposedNode(level, Positions.toMc(pos), side);
+            if (node != null)
+                return node.getGrid().getStorageService().getInventory();
+        }
+        throw new AssertionError("no network at " + pos);
+    }
+
+    @Override
+    public long stored(Pos pos, Key key) {
+        return storage(pos).getAvailableStacks().get(Keys.toAe(key));
+    }
+
+    @Override
+    public long store(Pos pos, Key key, long amount) {
+        return storage(pos).insert(Keys.toAe(key), amount, Actionable.MODULATE, IActionSource.empty());
+    }
+
+    @Override
+    public boolean isOnline(Pos pos) {
+        for (Direction side : Direction.values()) {
+            var node = GridHelper.getExposedNode(level, Positions.toMc(pos), side);
+            if (node != null)
+                return node.isActive();
+        }
+        return false;
+    }
+
+    @Override
+    public void breakBlock(Pos pos) {
+        level.destroyBlock(Positions.toMc(pos), true);
+    }
+
+    @Override
+    public String block(Pos pos) {
+        return level.getBlockState(Positions.toMc(pos)).toString();
+    }
+
+    private ServerPlayer player() {
+        return FakePlayerFactory.getMinecraft(level);
+    }
+
+    @Override
+    public void orderAtTerminal(Pos pos, Key what, int amount) {
+        confirm = new CraftConfirmMenu(1, player().getInventory(), (ISubMenuHost) level.getBlockEntity(Positions.toMc(pos)));
+        if (!confirm.planJob(Keys.toAe(what), amount, CalculationStrategy.REPORT_MISSING_ITEMS))
+            throw new AssertionError("the confirm screen finds no network");
+    }
+
+    @Override
+    public String planAtTerminal() {
+        confirm.broadcastChanges();
+        if (!confirm.isValidMenu())
+            throw new AssertionError("the confirm screen has closed");
+        return confirm.getPlan() == null ? null : confirm.getPlan().isSimulation() ? "missing" : "complete";
+    }
+
+    @Override
+    public void startAtTerminal() {
+        confirm.startJob();
+    }
+
+    @Override
+    public String statusScreen(Pos pos) {
+        status = new CraftingStatusMenu(1, player().getInventory(), (ITerminalHost) level.getBlockEntity(Positions.toMc(pos)));
+        status.broadcastChanges();
+        status.broadcastChanges();
+        for (var cpu : status.cpuList.cpus())
+            if (cpu.serial() == status.getSelectedCpuSerial() && cpu.currentJob() != null)
+                return cpu.currentJob().what().getId().toString();
+        return "";
+    }
+
+    @Override
+    public void cancelInStatusScreen() {
+        status.cancelCrafting();
+        status.broadcastChanges();
+    }
+
+    @Override
+    public boolean isPlannedByAe2ForMachines(Pos pos, Key what) {
+        var chest = (IActionHost) level.getBlockEntity(Positions.toMc(pos));
+        var made = chest.getActionableNode().getGrid().getCraftingService().beginCraftingCalculation(level, () -> IActionSource.ofMachine(chest), Keys.toAe(what), 1,
+                CalculationStrategy.REPORT_MISSING_ITEMS);
+        // AE2 plans on its own thread while the server goes on, so it is not waited for
+        return !made.getClass().getName().contains("lumina");
+    }
+}
