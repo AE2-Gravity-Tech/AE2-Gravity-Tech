@@ -3,7 +3,9 @@ c57f0132e736cd48  HostLocators.java
 21a66040a7d113b5  IBigStorage.java
 8f20091af7206cb3  IMachineAccess.java
 853fb8d34b818dc8  ITwinStarService.java
+bdd268ab5510d08f  MachineStorage.java
 7cea83308f0f3ed5  MachineStorage.java
+077d01a2ef413a88  PatternMachines.java
 1b38335e9d06f289  PatternMachines.java
 5d78fbbc7253baeb  PatternSite.java
 efa0ad971309eaa9  PatternSites.java
@@ -15,5 +17,7 @@ d85d8e85992cc2eb  RecipeJudges.java
 c9dfa791e17fddf5  RemoteSignal.java
 4df6e961f7f86f75  StorageAdapter.java
 a82ab25a9e423f09  StorageAdapters.java
+28b27ab340db7689  World.java
 1c7b2eaf1f5cfb23  World.java
+fd8da461600bfd34  WorldActions.java
 b494f90229ab8666  WorldActions.java

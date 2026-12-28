@@ -9,8 +9,10 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories { mavenCentral() }
 
-// Until a module is moved here, its sources are read from the checkout named by engine_root.
-val engine = rootProject.file(property("engine_root") as String)
+// Until a module is written here, its sources are those of the 1.21.1 branch, as they lie in source/. With -Pfrom=<folder> they are read from the
+// checkouts in that folder instead, 1.21.1 and 1.20.1; the task takeSources brings source/ up to date from there.
+val from = (findProperty("from") as String?)?.let { rootProject.file(it) }
+val engine = (from ?: rootProject.file("source")).resolve("1.21.1")
 val takenFrom = mapOf(
     "bridge" to "lumina-lib/bridge", "corelib" to "lumina-lib/corelib", "twinstar-api" to "core/twinstar-api",
     "twinstar-core" to "core/twinstar-core", "multiblock" to "lumina-multiblock/engine",
@@ -29,13 +31,14 @@ val perVersion = setOf("Nbt.java", "Keys.java", "Positions.java", "Wire.java")
 
 // Lines put right on the way in, by file. The checkout is Java 21 and this is 17; and the engine must not compare item names itself,
 // since before Minecraft 1.13 one name covers many things (Key.variety). A line that is no longer there stops the build.
+// The engine that works through a pattern's own steps (Flow) is not merged there yet; its lines are only looked for once it is.
+val hasFlow = engine.resolve("core/twinstar-core/src/main/java/com/lumina/twinstar/algorithm/model/Flow.java").exists()
 val edits = mapOf(
     "Amount.java" to listOf("Math.ceilDiv(small, o.small)" to "-Math.floorDiv(-small, o.small)"),
     "HubState.java" to listOf(
         "if (envNow.index().key(pat.subMachine(i)) instanceof Key k &&" to "if ((Object) envNow.index().key(pat.subMachine(i)) instanceof Key k &&",
         "kinds.add(k.id());" to "kinds.add(k.variety());",
         "return a != null && a.kind() == Key.Kind.ITEM && a.id().equals(b.id());" to "return a != null && a.kind() == Key.Kind.ITEM && a.sameVariety(b);",
-        "if (!held.id().equals(tool.id()))" to "if (!held.sameVariety(tool))",
         "isMachine(level.blockItemId(pos), pat, env) || isMachine(idOf(m.access.getMachine()), pat, env)"
             to "isMachine(level.blockVariety(pos), pat, env) || isMachine(varietyOf(m.access.getMachine()), pat, env)",
         "private static @Nullable String idOf(@Nullable Key item) {\n        return item == null ? null : item.id();"
@@ -43,7 +46,7 @@ val edits = mapOf(
         "private static boolean isMachine(@Nullable String itemId, Pattern pat, ExecutionEnv env) {\n        if (itemId == null || itemId.equals(\"minecraft:air\"))"
             to "private static boolean isMachine(@Nullable String variety, Pattern pat, ExecutionEnv env) {\n        if (variety == null)",
         "machine.kind() == Key.Kind.ITEM && machine.id().equals(itemId);" to "machine.kind() == Key.Kind.ITEM && machine.variety().equals(variety);",
-    ),
+    ) + if (hasFlow) listOf("if (!held.id().equals(tool.id()))" to "if (!held.sameVariety(tool))") else listOf(),
     "FlowRunner.java" to listOf("if (feed.tools.get(i).id().equals(tool.id()))" to "if (feed.tools.get(i).sameVariety(tool))"),
     "FlowTest.java" to listOf(
         "public String blockItemId(Pos pos) { return pos.equals(AT) ? TestKeys.item(ALTAR).id() : \"minecraft:air\"; }"
@@ -53,9 +56,10 @@ val edits = mapOf(
 )
 
 // Files that are written here instead of taken. replaced.txt says which state of the checkout's file each was made from, so that a
-// later change there is not missed: the build stops until the two are looked at together and the line is brought up to date.
+// later change there is not missed: the build stops until the two are looked at together and the line is brought up to date. A file may have
+// two lines, for the merged state and for one on its way.
 val replaced = file("replaced.txt").takeIf { it.exists() }?.readLines()?.filter { it.isNotBlank() }
-    ?.associate { it.substringAfter("  ") to it.substringBefore("  ") } ?: mapOf()
+    ?.groupBy({ it.substringAfter("  ") }, { it.substringBefore("  ") }) ?: mapOf()
 
 // These moved down into shared/bridge (com.lumina.bridge.port): a version fills them in, and it sees nothing above the bridge.
 val ports = "com.lumina.twinstar.port." to "com.lumina.bridge.port."
@@ -74,7 +78,7 @@ fun take(task: String, into: String, vararg from: File) = tasks.register<Sync>(t
     inputs.files(from.map { fileTree(it) })
     doLast {
         from.flatMap { fileTree(it).files }.filter { it.name in replaced }.forEach {
-            check(sha(it) == replaced[it.name]) { "$it has changed since it was replaced here; compare the two, then put ${sha(it)} in $name's replaced.txt" }
+            check(sha(it) in replaced.getValue(it.name)) { "$it has changed since it was replaced here; compare the two, then put ${sha(it)} in $name's replaced.txt" }
         }
         destinationDir.walk().filter { it.name.endsWith(".java") && ports.first in it.readText() }.forEach { it.writeText(text(it).replace(ports.first, ports.second)) }
         destinationDir.walk().filter { it.name in edits }.forEach { file ->
@@ -89,6 +93,15 @@ fun take(task: String, into: String, vararg from: File) = tasks.register<Sync>(t
 if (takenFrom != null) sourceSets {
     main { java.srcDir(take("takenSources", "taken", takenFrom.resolve("src/main/java"))) }
     test { java.srcDir(take("takenTests", "takenTests", takenFrom.resolve("src/test/java"), takenFrom.resolve("src/testFixtures/java"))) }
+}
+
+if (from != null) tasks.register<Sync>("takeSources") {
+    val here = takenFrom?.relativeTo(engine)?.path ?: "src/main/java"
+    from(engine.resolve(here)) {
+        if (takenFrom != null) include("src/**") else include("com/lumina/ae2_gvt/hub/HubShape.java")
+    }
+    into(rootProject.file("source/1.21.1/$here"))
+    enabled = takenFrom != null || project.name == "gvt"
 }
 
 // The hub's shape is the same draft everywhere, and plain Java.

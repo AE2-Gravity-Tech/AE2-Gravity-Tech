@@ -114,7 +114,10 @@ val prepareWorldCheck = tasks.register("prepareWorldCheck") {
         }
         folder.resolve("result.txt").delete()
         folder.mkdirs()
-        folder.resolve("eula.txt").writeText("eula=true\n")       // accepted by the project's owner for these test servers, 2026-12-27
+        // only whoever runs it can accept it, once for each version: https://aka.ms/MinecraftEULA
+        if (project.hasProperty("eula"))
+            folder.resolve("eula.txt").writeText("eula=true\n")
+        check(folder.resolve("eula.txt").let { it.exists() && "eula=true" in it.readText() }) { "read https://aka.ms/MinecraftEULA; if you accept it, run this again with -Peula" }
         folder.resolve("server.properties").writeText(listOf("level-type=minecraft\\:flat", "online-mode=false", "server-ip=127.0.0.1", "server-port=25620",
             "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=false").joinToString("\n"))
     }

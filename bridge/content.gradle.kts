@@ -2,15 +2,19 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 
 // The mod's pictures, models and names in the form this Minecraft reads. They are written once, for 1.21.1: what shared/gvt lists in
-// blocks.txt is taken from that checkout with everything it refers to, what is new lies in shared/gvt/src/main/content.
+// blocks.txt is taken from that branch with everything it refers to, as it lies in source/, and what is new lies in shared/gvt/src/main/content.
+// With -Pfrom=<folder> it is read from the checkouts in that folder; the task takeSources copies what was used from there to source/.
 val minecraft = project.name
 val number = minecraft.split(".").map { it.toInt() }.let { (if (it[0] == 1) it[1] * 100 + it.getOrElse(2) { 0 } else it[0] * 10000 + it[1] * 100) }     // 1.21.1 = 2101, 26.1 = 260100
 
 val ns = "ae2_gvt"
 val content = rootProject.file("shared/gvt/src/main/content")
-val newest = rootProject.file("${property("engine_root")}/src/main/resources")
-// AE2 before 1.21 has none of its plain machine sides; the 1.20.1 checkout has our own for the same models
-val older = rootProject.file("../1.20.1/src/main/resources")
+val from = (findProperty("from") as String?)?.let { rootProject.file(it) }
+val taken = rootProject.file("source")
+val newest = (from ?: taken).resolve("1.21.1/src/main/resources")
+// AE2 before 1.21 has none of its plain machine sides; the 1.20.1 branch has our own for the same models
+val older = (from ?: taken).resolve("1.20.1/src/main/resources")
+val used = layout.buildDirectory.file("generated/used.txt")
 val standIns = listOf("side", "back", "bottom").associate { "ae2:block/generics/$it" to "$ns:block/controller_orbit_$it" }
 
 val convert = tasks.register("contentResources") {
@@ -21,6 +25,7 @@ val convert = tasks.register("contentResources") {
     inputs.dir(rootProject.file("bridge/shaders"))
     inputs.property("rules", 7)
     outputs.dir(out)
+    outputs.file(used)
     doLast {
         val to = out.get().asFile
         to.deleteRecursively()
@@ -28,7 +33,14 @@ val convert = tasks.register("contentResources") {
         @Suppress("UNCHECKED_CAST")
         fun read(file: File) = slurper.parse(file, "UTF-8") as MutableMap<String, Any?>
         fun write(path: String, text: String) = to.resolve(path).apply { parentFile.mkdirs() }.writeText(text)
-        fun source(path: String) = listOf(content, newest, older).map { it.resolve(path) }.firstOrNull { it.exists() } ?: error("no $path")
+        val asked = sortedSetOf<String>()       // of the other branches' files, from their common folder
+        fun source(path: String): File {
+            val file = listOf(content, newest, older).map { it.resolve(path) }.firstOrNull { it.exists() } ?: error("no $path")
+            if (!file.startsWith(content))
+                asked += listOf(file, File(file.path + ".mcmeta")).filter { it.exists() }.map { it.relativeTo(from ?: taken).invariantSeparatorsPath }
+            return file
+        }
+        fun names(path: String) = newest.resolve(path).also { asked += it.relativeTo(from ?: taken).invariantSeparatorsPath }
 
         /** Texture names of the models this AE2 does not have, as ours. */
         fun named(texture: Any?) = if (number < 2100) standIns[texture] ?: texture else texture
@@ -156,7 +168,7 @@ val convert = tasks.register("contentResources") {
 
         // names: of the blocks that are here, and all that is written here
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {
-            val names = read(newest.resolve("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") || it.startsWith("message.$ns.hexagram_hub.") || it.startsWith("gui.$ns.effects") } +
+            val names = read(names("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") || it.startsWith("message.$ns.hexagram_hub.") || it.startsWith("gui.$ns.effects") } +
                 read(content.resolve("assets/$ns/lang/$language.json"))
             val all = mutableMapOf(ns to names)
             if (number < 1300)
@@ -177,6 +189,20 @@ val convert = tasks.register("contentResources") {
             content.resolve("data").copyRecursively(to.resolve("data"))
         if (number == 2001)
             to.resolve("data/minecraft/tags/block").renameTo(to.resolve("data/minecraft/tags/blocks"))
+        used.get().asFile.writeText(asked.joinToString("\n"))
     }
 }
-the<SourceSetContainer>()["main"].resources.srcDir(convert)
+if (from != null) tasks.register("takeSources") {
+    dependsOn(convert)
+    doLast {
+        synchronized("ae2_gvt source".intern()) {       // the versions use the same files
+            used.get().asFile.readLines().forEach { path ->
+                val file = from.resolve(path)
+                val to = taken.resolve(path)
+                if (!to.exists() || !to.readBytes().contentEquals(file.readBytes()))
+                    file.copyTo(to, overwrite = true)
+            }
+        }
+    }
+}
+the<SourceSetContainer>()["main"].resources.srcDir(convert.map { layout.buildDirectory.dir("generated/content").get() })
