@@ -2,11 +2,13 @@ package com.lumina.bridge.legacy;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.content.BlockSpec;
+import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.Registrar;
 
 import net.minecraft.creativetab.CreativeTabs;
@@ -26,6 +28,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 public final class Blocks implements Registrar {
     final List<SpecBlock> blocks = new ArrayList<>();
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
+    final Map<String, Command> commands = new LinkedHashMap<>();
 
     @Override
     public void block(BlockSpec spec) {
@@ -34,6 +37,11 @@ public final class Blocks implements Registrar {
         blocks.add(block);
         //? if <1.8
         /*GameRegistry.registerBlock(block, spec.id());*/
+    }
+
+    @Override
+    public void command(String words, Command run) {
+        commands.put(words, run);
     }
 
     /** After the last block. */

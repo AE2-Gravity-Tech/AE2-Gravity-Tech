@@ -1,0 +1,69 @@
+package com.lumina.bridge.content;
+
+import com.lumina.bridge.Face;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.port.World;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.function.BiFunction;
+
+/** What structures of many blocks need of the game. Server thread only. */
+public interface Structures {
+    enum Half {
+        WHOLE, LOWER, UPPER
+    }
+
+    /**
+     * A block as far as a structure cares.
+     *
+     * @param id    its name; for our own and AE2's that of the newest version, whatever this one calls it
+     * @param front where the front of one of ours looks; null for the others
+     * @param half  which half a slab fills; a double one is WHOLE, and so is any other block
+     */
+    record Block(String id, @Nullable Face front, Half half) {
+        public static final Block AIR = new Block("minecraft:air", null, Half.WHOLE);
+    }
+
+    /** Null while its chunk is not loaded; never loads one. */
+    @Nullable Block at(World world, Pos pos);
+
+    boolean isLoaded(World world, int chunkX, int chunkZ);
+
+    /** Puts it there, and loads the chunk for it; false when this version has no such block or there is no such height. */
+    boolean place(World world, Pos pos, Block block);
+
+    /** What this version builds with where the newest has {@code id}: the same, or the nearest there is. Always a name {@link #at} gives. */
+    String named(String id);
+
+    int lowest(World world);
+
+    /** The first height above the world. */
+    int highest(World world);
+
+    /**
+     * One watcher for each world, from when it loads until it is gone. Asked for while the game starts.
+     *
+     * @param name of what it saves with the world
+     * @param each makes it; the second is called when it has something new to save
+     */
+    void watch(String name, BiFunction<World, Runnable, Watcher> each);
+
+    interface Watcher {
+        /** What {@link #save} wrote; only when there is something. First of all. */
+        void load(Data saved);
+
+        void save(Data out);
+
+        /** Whoever changed it. At once. */
+        void changed(Pos pos, Block now);
+
+        /** A chunk came in; before the next {@link #tick}. */
+        void loaded(int chunkX, int chunkZ);
+
+        void tick();
+
+        /** The world is gone. */
+        void closed();
+    }
+}

@@ -1,9 +1,11 @@
 package com.lumina.ae2_gvt;
 
 import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.bridge.ModContent;
 import com.lumina.bridge.Platform;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.lmb.world.Multiblocks;
 import com.lumina.twinstar.algorithm.model.Amount;
 import com.lumina.twinstar.network.Twinstar;
 
@@ -19,6 +21,8 @@ public final class GravityTech implements ModContent {
     @Override
     public void start(Platform platform) {
         Hub.items = platform.items();
+        Multiblocks.start(platform.structures());
+        HubStructure.register();
         Twinstar.start(platform);
         platform.log("Minecraft " + platform.minecraft() + ", AE2 " + platform.ae2() + ": the engine counts to "
                 + Amount.of(Long.MAX_VALUE).add(Amount.ONE));

@@ -13,7 +13,7 @@ import java.math.BigInteger;
 import java.util.List;
 
 /**
- * The Twin-Star Hub's blocks: the controller, its port to the ME network, and the units that go into it. Black-hole crafting units give capacity, white-hole
+ * The Twin-Star Hub's blocks: the controller, its port to the ME network, and the units that go into it, and what it is built of. Black-hole crafting units give capacity, white-hole
  * computing units parallel runs, each in four tiers.
  */
 public final class Hub {
@@ -46,16 +46,36 @@ public final class Hub {
     }
 
     public static void register(Registrar registrar) {
-        registrar.block(new BlockSpec("twin_star_hub", TAB, Material.METAL, 2.2f, 11f, 15, Turn.FRONT, true, TwinStarHub::new));
-        registrar.block(new BlockSpec("hub_port", TAB, Material.METAL, 2.2f, 11f, 0, Turn.NONE, false, HubPort::new));
+        registrar.block(metal("twin_star_hub").withLight(15).turned(Turn.FRONT).withFormedLook().withMachine(TwinStarHub::new));
+        registrar.block(metal("hub_port").withMachine(HubPort::new));
         for (String tier : TIERS) {
-            registrar.block(unit(tier + CRAFTING));
-            registrar.block(unit(tier + COMPUTING));
+            registrar.block(metal(tier + CRAFTING));
+            registrar.block(metal(tier + COMPUTING));
         }
+        // what it is built of; the blocks round the sphere light its inside, which is too far from the crystals
+        registrar.block(metal("structure_frame").withFormedLook());
+        registrar.block(metal("machine_frame"));
+        registrar.block(stone("hub_helix_black").withLight(12).withFormedLook());
+        registrar.block(stone("hub_helix_white").withLight(12).withFormedLook());
+        registrar.block(stone("hub_ring").withLight(15).asBand().withFormedLook());
+        registrar.block(stone("hub_pillar").withLight(10).turned(Turn.AXIS).withFormedLook());
+        registrar.block(crystal("gravity_block", 8));
+        registrar.block(crystal("antigravity_block", 12));
+        registrar.block(crystal("paradox_block", 15));
+        registrar.command("gvt hub build", HubStructure.BUILD);
+        registrar.command("gvt hub clear", HubStructure.CLEAR);
     }
 
-    private static BlockSpec unit(String id) {
-        return new BlockSpec(id, TAB, Material.METAL, 2.2f, 11f, 0, Turn.NONE, false, null);
+    private static BlockSpec metal(String id) {
+        return BlockSpec.of(id, TAB, Material.METAL, 2.2f, 11f);
+    }
+
+    private static BlockSpec stone(String id) {
+        return BlockSpec.of(id, TAB, Material.STONE, 2.2f, 11f);
+    }
+
+    private static BlockSpec crystal(String id, int light) {
+        return BlockSpec.of(id, TAB, Material.STONE, 3f, 5f).withTool().withLight(light);
     }
 
     /** Tier of a black-hole crafting unit (0 = singular … 3 = planck), −1 for anything else. */

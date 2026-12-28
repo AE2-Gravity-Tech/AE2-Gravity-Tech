@@ -1,8 +1,15 @@
 package com.lumina.bridge.modern;
 
 import com.lumina.bridge.ModId;
+import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.BlockSpec;
+import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.Registrar;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -43,16 +50,48 @@ import java.util.Map;
 final class Blocks implements Registrar {
     private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
+    private final Map<String, Command> commands = new LinkedHashMap<>();
 
     Blocks(IEventBus bus) {
         bus.addListener(this::register);
-        //? if >=1.21
+        //? if >=1.21 {
         bus.addListener(this::capabilities);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
+        //?} else {
+        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
+        *///?}
     }
 
     @Override
     public void block(BlockSpec spec) {
         blocks.put(spec, null);
+    }
+
+    @Override
+    public void command(String words, Command run) {
+        commands.put(words, run);
+    }
+
+    /** Word by word; two that begin alike are put together by the game. */
+    private void commands(CommandDispatcher<CommandSourceStack> to) {
+        commands.forEach((words, run) -> {
+            String[] each = words.split(" ");
+            LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(each[each.length - 1]).executes(c -> {
+                CommandSourceStack source = c.getSource();
+                Component said = ModernPlayer.component(run.run(Worlds.of(source.getLevel()), Positions.of(BlockPos.containing(source.getPosition()))));
+                source.sendSuccess(() -> said, true);
+                return 1;
+            });
+            for (int i = each.length - 2; i >= 0; i--)
+                command = Commands.literal(each[i]).then(command);
+            //? if >=26.4 {
+            /*to.register(command.requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS)));
+            *///?} elif >=26.1 {
+            /*to.register(command.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)));
+            *///?} else {
+            to.register(command.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS)));
+            //?}
+        });
     }
 
     private void register(RegisterEvent event) {
@@ -86,6 +125,8 @@ final class Blocks implements Registrar {
 
     private static BlockBehaviour.Properties properties(BlockSpec spec) {
         BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(spec.hardness(), spec.resistance()).lightLevel(state -> spec.light());
+        if (spec.needsTool())
+            of.requiresCorrectToolForDrops();
         //? if >=26.1
         /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
         //? if >=26.4 {

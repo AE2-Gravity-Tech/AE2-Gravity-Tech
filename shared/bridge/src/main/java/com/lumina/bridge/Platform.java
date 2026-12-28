@@ -1,6 +1,7 @@
 package com.lumina.bridge;
 
 import com.lumina.bridge.content.Items;
+import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.port.World;
@@ -23,4 +24,6 @@ public interface Platform {
     HostNode host(World world, Pos pos, NetworkHost host);
 
     Items items();
+
+    Structures structures();
 }

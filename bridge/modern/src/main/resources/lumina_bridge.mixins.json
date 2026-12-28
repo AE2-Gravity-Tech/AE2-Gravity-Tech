@@ -6,7 +6,8 @@
   "mixinPriority": 2000,
   "mixins": [
     "CraftingServiceMixin",
-    "CraftingCPUMenuMixin"
+    "CraftingCPUMenuMixin",
+    "LevelChunkMixin"
   ],
   "injectors": {
     "defaultRequire": 1

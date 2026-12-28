@@ -47,6 +47,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.common.util.FakePlayerFactory;
 
 /** {@link OrderCheck}'s network, of the older AE2's blocks: an ME interface has the patterns there. */
@@ -215,6 +216,46 @@ final class OrderStage implements OrderCheck.Stage {
         //?} else {
         /*return tile(pos) instanceof IGridHost && ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP) != null
                 && ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP).isActive();
+        *///?}
+    }
+
+    @Override
+    public void load(Pos pos, int blocks) {
+        ForgeChunkManager.Ticket ticket = null;
+        int left = 0;
+        for (int x = pos.x() - blocks >> 4; x <= pos.x() + blocks >> 4; x++)
+            for (int z = pos.z() - blocks >> 4; z <= pos.z() + blocks >> 4; z++) {
+                if (left == 0) {
+                    ticket = ForgeChunkManager.requestTicket(GameCheck.self, world, ForgeChunkManager.Type.NORMAL);
+                    left = ticket.getChunkListDepth();
+                }
+                left--;
+                //? if >=1.8 {
+                ForgeChunkManager.forceChunk(ticket, new net.minecraft.util.math.ChunkPos(x, z));
+                //?} else {
+                /*ForgeChunkManager.forceChunk(ticket, new net.minecraft.world.ChunkCoordIntPair(x, z));
+                *///?}
+            }
+    }
+
+    @Override
+    public void command(String words, Pos at) {
+        net.minecraft.command.ICommandSender operator = (net.minecraft.command.ICommandSender) java.lang.reflect.Proxy.newProxyInstance(OrderStage.class.getClassLoader(),
+                new Class<?>[]{net.minecraft.command.ICommandSender.class}, (self, method, given) -> {
+                    //? if >=1.8 {
+                    if (method.getReturnType() == BlockPos.class)
+                        return new BlockPos(at.x(), at.y(), at.z());
+                    //?} else {
+                    /*if (method.getReturnType() == net.minecraft.util.ChunkCoordinates.class)
+                        return new net.minecraft.util.ChunkCoordinates(at.x(), at.y(), at.z());
+                    *///?}
+                    return net.minecraft.world.World.class.isAssignableFrom(method.getReturnType()) ? world : method.getReturnType() == boolean.class ? (Object) true
+                            : method.getReturnType() == String.class ? "check" : null;
+                });
+        //? if >=1.8 {
+        world.getMinecraftServer().getCommandManager().executeCommand(operator, words);
+        //?} else {
+        /*net.minecraft.server.MinecraftServer.getServer().getCommandManager().executeCommand(operator, words);
         *///?}
     }
 

@@ -15,6 +15,7 @@ import com.gtnewhorizon.gtnhlib.blockstate.core.BlockProperty;
 import com.gtnewhorizon.gtnhlib.blockstate.core.BlockPropertyTrait;
 import com.gtnewhorizon.gtnhlib.blockstate.registry.BlockPropertyRegistry;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelRegistry;
+import com.lumina.bridge.Face;
 import com.lumina.bridge.content.BlockSpec;
 
 import net.minecraft.block.Block;
@@ -52,6 +53,27 @@ public final class BlockPictures {
                     @Override
                     public String getValue(IBlockAccess world, int x, int y, int z) {
                         return SpecBlock.front(world.getBlockMetadata(x, y, z)).getName();
+                    }
+                });
+            if (block.hasAxis())
+                property(block, new Named("axis", "y") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        Face up = SpecBlock.axis(world.getBlockMetadata(x, y, z));
+                        return up == Face.UP ? "y" : up == Face.NORTH ? "z" : "x";
+                    }
+                });
+            if (block.spec.band())
+                property(block, new Named("part", "single") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        int number = world.getBlockMetadata(x, y, z);
+                        Face up = SpecBlock.axis(number);
+                        return SpecBlock.part(isSame(world, x + up.dx, y + up.dy, z + up.dz, number), isSame(world, x - up.dx, y - up.dy, z - up.dz, number));
+                    }
+
+                    private boolean isSame(IBlockAccess world, int x, int y, int z, int number) {
+                        return world.getBlock(x, y, z) == block && world.getBlockMetadata(x, y, z) == number;
                     }
                 });
             if (block.spec.formed())

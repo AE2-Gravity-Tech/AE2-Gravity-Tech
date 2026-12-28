@@ -8,3 +8,12 @@ paradox_crafting_unit
 paradox_computing_unit
 planck_crafting_unit
 planck_computing_unit
+structure_frame
+machine_frame
+hub_helix_black
+hub_helix_white
+hub_ring
+hub_pillar
+gravity_block
+antigravity_block
+paradox_block

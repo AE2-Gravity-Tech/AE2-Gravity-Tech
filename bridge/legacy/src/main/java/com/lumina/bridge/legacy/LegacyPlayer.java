@@ -23,11 +23,6 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
-    public boolean isSneaking() {
-        return player.isSneaking();
-    }
-
-    @Override
     public void tell(Text text) {
         //? if >=1.8 {
         player.sendMessage(component(text));
@@ -37,11 +32,11 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     //? if >=1.8 {
-    private static ITextComponent component(Text text) {
+    static ITextComponent component(Text text) {
         return new TextComponentTranslation(text.key(), with(text));
     }
     //?} else {
-    /*private static IChatComponent component(Text text) {
+    /*static IChatComponent component(Text text) {
         return new ChatComponentTranslation(text.key(), with(text));
     }
     *///?}

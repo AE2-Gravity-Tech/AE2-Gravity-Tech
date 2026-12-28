@@ -161,7 +161,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
     // AE2's blocks are built on classes of what it needs itself
     (property("run_with") as String).split(" ").forEach { "bridgeCheckCompileOnly"(it.removeSuffix("+")) { isTransitive = false } }
 }
@@ -208,7 +208,7 @@ val prepareLook = tasks.register("prepareLook") {
         folder.resolve("saves/world").deleteRecursively()
         world.copyRecursively(folder.resolve("saves/world"))
         folder.resolve("saves/world/session.lock").delete()
-        folder.resolve("options.txt").writeText("lang:${if (minecraftVersion == "1.7.10") "zh_TW" else "zh_tw"}\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nguiScale:3\n")
+        folder.resolve("options.txt").writeText("lang:${if (minecraftVersion == "1.7.10") "zh_TW" else "zh_tw"}\npauseOnLostFocus:false\ntutorialStep:none\nsoundCategory_master:0.0\nguiScale:3\nrenderDistance:16\n")
     }
 }
 

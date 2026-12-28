@@ -11,7 +11,11 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.world.World;
 //? if >=1.8 {
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+
+import com.google.common.base.Optional;
 
 import com.lumina.bridge.Positions;
 
@@ -19,6 +23,8 @@ import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyDirection;
+import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.properties.PropertyHelper;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.BlockRenderLayer;
@@ -27,6 +33,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 //?} else {
@@ -43,6 +50,26 @@ public class SpecBlock extends Block {
     static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     /** For the pictures only: in the world it is always false. */
     static final PropertyBool FORMED = PropertyBool.create("formed");
+    private static final PropertyEnum<EnumFacing.Axis> AXIS = PropertyEnum.create("axis", EnumFacing.Axis.class);
+    /** By the number the world keeps. */
+    private static final List<EnumFacing.Axis> AXES = Arrays.asList(EnumFacing.Axis.Y, EnumFacing.Axis.Z, EnumFacing.Axis.X);
+    /** Never kept by the world: worked out from what is beside it. */
+    private static final IProperty<String> PART = new PropertyHelper<String>("part", String.class) {
+        @Override
+        public Collection<String> getAllowedValues() {
+            return Arrays.asList("single", "low", "middle", "high");
+        }
+
+        @Override
+        public Optional<String> parseValue(String value) {
+            return getAllowedValues().contains(value) ? Optional.of(value) : Optional.absent();
+        }
+
+        @Override
+        public String getName(String value) {
+            return value;
+        }
+    };
 
     // the game asks for the properties while the block is made, before its own fields are set
     private static BlockSpec making;
@@ -70,6 +97,10 @@ public class SpecBlock extends Block {
         IBlockState state = blockState.getBaseState();
         if (turns())
             state = state.withProperty(FACING, EnumFacing.NORTH);
+        if (hasAxis())
+            state = state.withProperty(AXIS, EnumFacing.Axis.Y);
+        if (spec.band())
+            state = state.withProperty(PART, "single");
         if (spec.formed())
             state = state.withProperty(FORMED, false);
         setDefaultState(state);
@@ -79,17 +110,35 @@ public class SpecBlock extends Block {
         *///?}
     }
 
-    /** None of the game's own: those of metal and stone give nothing to a bare hand, and with the newer versions these do. */
+    /** None of the game's own unless it needs the tool: those of metal and stone give nothing to a bare hand, and with the newer versions these do. */
     private static Material material(BlockSpec spec) {
         //? if >=1.8 {
-        return spec.material() == BlockSpec.Material.GLASS ? Material.GLASS : new Material(MapColor.IRON);
+        return spec.material() == BlockSpec.Material.GLASS ? Material.GLASS : spec.needsTool() ? Material.ROCK : new Material(MapColor.IRON);
         //?} else {
-        /*return spec.material() == BlockSpec.Material.GLASS ? Material.glass : new Material(MapColor.ironColor);
+        /*return spec.material() == BlockSpec.Material.GLASS ? Material.glass : spec.needsTool() ? Material.rock : new Material(MapColor.ironColor);
         *///?}
     }
 
     final boolean turns() {
         return spec.turn() == BlockSpec.Turn.FRONT;
+    }
+
+    final boolean hasAxis() {
+        return spec.turn() == BlockSpec.Turn.AXIS;
+    }
+
+    /** The axis a number stands for: y, z, x; by the face at its upper end in the pictures. */
+    static Face axis(int number) {
+        return number == 1 ? Face.NORTH : number == 2 ? Face.EAST : Face.UP;
+    }
+
+    private static int axisNumber(int side) {
+        return side < 2 ? 0 : side < 4 ? 1 : 2;
+    }
+
+    /** Which part of its band it is, by whether the ones beside it along the axis are of the same. */
+    static String part(boolean above, boolean below) {
+        return above && below ? "middle" : above ? "low" : below ? "high" : "single";
     }
 
     static Face front(int number) {
@@ -102,6 +151,10 @@ public class SpecBlock extends Block {
         List<IProperty<?>> properties = new ArrayList<>();
         if (making.turn() == BlockSpec.Turn.FRONT)
             properties.add(FACING);
+        if (making.turn() == BlockSpec.Turn.AXIS)
+            properties.add(AXIS);
+        if (making.band())
+            properties.add(PART);
         if (making.formed())
             properties.add(FORMED);
         return new BlockStateContainer(this, properties.toArray(new IProperty<?>[0]));
@@ -109,21 +162,37 @@ public class SpecBlock extends Block {
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return turns() ? state.getValue(FACING).ordinal() : 0;
+        return turns() ? state.getValue(FACING).ordinal() : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : 0;
     }
 
     @Override
     public IBlockState getStateFromMeta(int number) {
-        return turns() ? getDefaultState().withProperty(FACING, Positions.toMc(front(number))) : getDefaultState();
+        return turns() ? getDefaultState().withProperty(FACING, Positions.toMc(front(number)))
+                : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number)) : getDefaultState();
+    }
+
+    @Override
+    public IBlockState getActualState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (!spec.band())
+            return state;
+        EnumFacing up = Positions.toMc(axis(getMetaFromState(state)));
+        return state.withProperty(PART, part(isSame(state, world.getBlockState(pos.offset(up))), isSame(state, world.getBlockState(pos.offset(up.getOpposite())))));
+    }
+
+    private boolean isSame(IBlockState state, IBlockState other) {
+        return other.getBlock() == this && other.getValue(AXIS) == state.getValue(AXIS);
     }
 
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side, float x, float y, float z, int number, EntityLivingBase placer, EnumHand hand) {
-        return turns() ? getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite()) : getDefaultState();
+        return turns() ? getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite())
+                : getStateFromMeta(hasAxis() ? axisNumber(side.ordinal()) : 0);
     }
 
     @Override
     public IBlockState withRotation(IBlockState state, Rotation by) {
+        if (hasAxis() && state.getValue(AXIS) != EnumFacing.Axis.Y && by != Rotation.NONE && by != Rotation.CLOCKWISE_180)
+            return state.withProperty(AXIS, state.getValue(AXIS) == EnumFacing.Axis.X ? EnumFacing.Axis.Z : EnumFacing.Axis.X);
         return turns() ? state.withProperty(FACING, by.rotate(state.getValue(FACING))) : state;
     }
 
@@ -139,7 +208,12 @@ public class SpecBlock extends Block {
         return BlockRenderLayer.CUTOUT;
     }
     //?} else {
-    /*private static final Face[] AGAINST_YAW = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
+    /*@Override
+    public int onBlockPlaced(World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ, int number) {
+        return hasAxis() ? axisNumber(side) : number;
+    }
+
+    private static final Face[] AGAINST_YAW = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {

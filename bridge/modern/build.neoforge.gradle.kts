@@ -90,7 +90,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
 }
 val bridgeCheck = tasks.register<JavaExec>("bridgeCheck") {
     group = "verification"
@@ -129,7 +129,7 @@ val prepareLook = tasks.register("prepareLook") {
         folder.resolve("saves/world").deleteRecursively()
         world.copyRecursively(folder.resolve("saves/world"))
         folder.resolve("saves/world/session.lock").delete()
-        folder.resolve("options.txt").writeText("lang:zh_tw\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nsoundCategory_master:0.0\nguiScale:3\n")
+        folder.resolve("options.txt").writeText("lang:zh_tw\npauseOnLostFocus:false\nonboardAccessibility:false\ntutorialStep:none\nsoundCategory_master:0.0\nguiScale:3\nrenderDistance:16\n")
     }
 }
 

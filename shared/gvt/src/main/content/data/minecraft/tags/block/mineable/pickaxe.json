@@ -9,6 +9,15 @@
     "ae2_gvt:paradox_crafting_unit",
     "ae2_gvt:paradox_computing_unit",
     "ae2_gvt:planck_crafting_unit",
-    "ae2_gvt:planck_computing_unit"
+    "ae2_gvt:planck_computing_unit",
+    "ae2_gvt:structure_frame",
+    "ae2_gvt:machine_frame",
+    "ae2_gvt:hub_helix_black",
+    "ae2_gvt:hub_helix_white",
+    "ae2_gvt:hub_ring",
+    "ae2_gvt:hub_pillar",
+    "ae2_gvt:gravity_block",
+    "ae2_gvt:antigravity_block",
+    "ae2_gvt:paradox_block"
   ]
 }

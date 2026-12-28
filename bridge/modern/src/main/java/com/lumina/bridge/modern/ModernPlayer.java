@@ -16,11 +16,6 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
-    public boolean isSneaking() {
-        return player.isShiftKeyDown();
-    }
-
-    @Override
     public void tell(Text text) {
         player.sendSystemMessage(component(text));
     }

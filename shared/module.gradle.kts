@@ -91,6 +91,14 @@ if (takenFrom != null) sourceSets {
     test { java.srcDir(take("takenTests", "takenTests", takenFrom.resolve("src/test/java"), takenFrom.resolve("src/testFixtures/java"))) }
 }
 
+// The hub's shape is the same draft everywhere, and plain Java.
+if (name == "gvt") sourceSets.main {
+    java.srcDir(tasks.register<Sync>("takenShape") {
+        from(engine.resolve("src/main/java")) { include("com/lumina/ae2_gvt/hub/HubShape.java") }
+        into(layout.buildDirectory.dir("taken"))
+    })
+}
+
 dependencies {
     below.forEach { api(project(":shared:$it")) }
     compileOnly("org.jetbrains:annotations:24.1.0")

@@ -139,6 +139,21 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public void load(Pos pos, int blocks) {
+        for (int x = pos.x() - blocks >> 4; x <= pos.x() + blocks >> 4; x++)
+            for (int z = pos.z() - blocks >> 4; z <= pos.z() + blocks >> 4; z++) {
+                level.setChunkForced(x, z, true);
+                level.getChunk(x, z);
+            }
+    }
+
+    @Override
+    public void command(String words, Pos at) {
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(level)
+                .withPosition(net.minecraft.world.phys.Vec3.atCenterOf(Positions.toMc(at))), words);
+    }
+
+    @Override
     public void cable(Pos below, Pos pos) {
         appeng.api.parts.PartHelper.setPart(level, Positions.toMc(pos), null, null,
                 (appeng.api.parts.IPartItem<?>) stack(GameCheck.item("ae2:fluix_glass_cable"), 1).getItem());

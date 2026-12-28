@@ -8,6 +8,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.Platform;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Items;
+import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.port.World;
@@ -17,21 +18,24 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 //?} else {
 /*import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 *///?}
 
 /** Where 1.7.10 and 1.12.2 start the mod. */
 @Mod(modid = ModId.ID, name = ModId.NAME, dependencies = "required-after:appliedenergistics2")
 public final class LegacyEntry implements Platform {
+    private final Blocks blocks = new Blocks();
+
     @Mod.EventHandler
     public void blocks(FMLPreInitializationEvent event) {
-        Blocks blocks = new Blocks();
         ModContent.registerAll(blocks);
         blocks.done();
         if (event.getSide().isClient())
@@ -45,6 +49,12 @@ public final class LegacyEntry implements Platform {
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         ModContent.startAll(this);
+        LegacyStructures.INSTANCE.start();
+    }
+
+    @Mod.EventHandler
+    public void commands(FMLServerStartingEvent event) {
+        LegacyCommand.of(blocks.commands).forEach(event::registerServerCommand);
     }
 
     @SubscribeEvent
@@ -84,5 +94,10 @@ public final class LegacyEntry implements Platform {
     @Override
     public Items items() {
         return LegacyItems.INSTANCE;
+    }
+
+    @Override
+    public Structures structures() {
+        return LegacyStructures.INSTANCE;
     }
 }

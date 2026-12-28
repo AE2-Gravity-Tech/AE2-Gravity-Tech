@@ -27,6 +27,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.ForgeChunkManager;
 //? if >=1.8 {
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -47,6 +48,8 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 /** Development only: runs {@link WorldCheck} and AE2's part in a real server, writes what came of it to result.txt and ends the server. */
 @Mod(modid = "lumina_check", name = "Checks for the bridge", version = "1", dependencies = "required-after:ae2_gvt")
 public final class GameCheck {
+    @Mod.Instance("lumina_check")
+    static GameCheck self;
     private int ticks = -1;
     private String said = "";
     private OrderCheck orders;
@@ -55,6 +58,7 @@ public final class GameCheck {
 
     @Mod.EventHandler
     public void loaded(FMLPostInitializationEvent event) {
+        ForgeChunkManager.setForcedChunkLoadingCallback(this, (tickets, world) -> tickets.forEach(ForgeChunkManager::releaseTicket));
         if (event.getSide().isClient())
             Look.start();
     }

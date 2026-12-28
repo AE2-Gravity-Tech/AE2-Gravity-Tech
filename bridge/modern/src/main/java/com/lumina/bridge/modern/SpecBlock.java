@@ -1,17 +1,30 @@
 package com.lumina.bridge.modern;
 
 import com.lumina.bridge.content.BlockSpec;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if >=26.1
+/*import net.minecraft.util.RandomSource;*/
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+//? if >=26.1 {
+/*import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+*///?} else {
+import net.minecraft.world.level.LevelAccessor;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.storage.loot.LootParams;
 
@@ -22,6 +35,22 @@ class SpecBlock extends Block {
     static final Property<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** For the pictures only: in the world it is always false. */
     static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    private static final Property<Direction.Axis> AXIS = BlockStateProperties.AXIS;
+
+    enum Part implements StringRepresentable {
+        SINGLE, LOW, MIDDLE, HIGH;
+
+        static Part of(boolean above, boolean below) {
+            return above && below ? MIDDLE : above ? LOW : below ? HIGH : SINGLE;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
+    private static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 
     // the game asks for the properties while the block is made, before its own fields are set
     private static BlockSpec making;
@@ -39,6 +68,10 @@ class SpecBlock extends Block {
         BlockState state = defaultBlockState();
         if (turns())
             state = state.setValue(FACING, Direction.NORTH);
+        if (hasAxis())
+            state = state.setValue(AXIS, Direction.Axis.Y);
+        if (spec.band())
+            state = state.setValue(PART, Part.SINGLE);
         if (spec.formed())
             state = state.setValue(FORMED, false);
         registerDefaultState(state);
@@ -48,22 +81,61 @@ class SpecBlock extends Block {
         return spec.turn() == BlockSpec.Turn.FRONT;
     }
 
+    private boolean hasAxis() {
+        return spec.turn() == BlockSpec.Turn.AXIS;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         if (making.turn() == BlockSpec.Turn.FRONT)
             builder.add(FACING);
+        if (making.turn() == BlockSpec.Turn.AXIS)
+            builder.add(AXIS);
+        if (making.band())
+            builder.add(PART);
         if (making.formed())
             builder.add(FORMED);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        if (hasAxis())
+            return banded(defaultBlockState().setValue(AXIS, context.getClickedFace().getAxis()), context.getLevel(), context.getClickedPos());
         return turns() ? defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()) : defaultBlockState();
     }
 
     @Override
     public BlockState rotate(BlockState state, Rotation by) {
-        return turns() ? state.setValue(FACING, by.rotate(state.getValue(FACING))) : state;
+        return turns() ? state.setValue(FACING, by.rotate(state.getValue(FACING))) : hasAxis() ? RotatedPillarBlock.rotatePillar(state, by) : state;
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos next, BlockState beside,
+                                     RandomSource random) {
+        return banded(state, level, pos);
+    }
+    *///?} else {
+    @Override
+    public BlockState updateShape(BlockState state, Direction side, BlockState beside, LevelAccessor level, BlockPos pos, BlockPos next) {
+        return banded(state, level, pos);
+    }
+    //?}
+
+    /** Which part of its band it is, by the two beside it along its axis. The pictures' "up" is up, north or east. */
+    private BlockState banded(BlockState state, BlockGetter level, BlockPos pos) {
+        if (!spec.band())
+            return state;
+        Direction up = switch (state.getValue(AXIS)) {
+            case Y -> Direction.UP;
+            case Z -> Direction.NORTH;
+            case X -> Direction.EAST;
+        };
+        return state.setValue(PART, Part.of(isSame(state, level.getBlockState(pos.relative(up))), isSame(state, level.getBlockState(pos.relative(up.getOpposite())))));
+    }
+
+    private static boolean isSame(BlockState state, BlockState other) {
+        return other.is(state.getBlock()) && other.getValue(AXIS) == state.getValue(AXIS);
     }
 
     @Override

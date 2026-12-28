@@ -14,7 +14,7 @@ import com.lumina.bridge.data.Data;
 public final class Probe implements ModContent {
     @Override
     public void register(Registrar registrar) {
-        registrar.block(new BlockSpec("probe", "ae2_gvt", BlockSpec.Material.STONE, 1, 1, 0, BlockSpec.Turn.FRONT, false, Told::new));
+        registrar.block(BlockSpec.of("probe", "ae2_gvt", BlockSpec.Material.STONE, 1, 1).turned(BlockSpec.Turn.FRONT).withMachine(Told::new));
     }
 
     @Override

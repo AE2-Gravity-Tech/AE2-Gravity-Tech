@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.hub;
 
 import com.lumina.bridge.Face;
+import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
@@ -34,8 +35,6 @@ public final class TwinStarHub implements Machine, NetworkHost {
     private final List<NetworkNode> ports = new ArrayList<>();
     /** The jobs while it is in no network. */
     private @Nullable Data parked;
-    /** Until there is the structure: it counts as formed, with the ports that touch the controller. */
-    private boolean testFormed;
 
     TwinStarHub(Site site) {
         this.site = site;
@@ -80,8 +79,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
         return unit == null ? BigInteger.ZERO : Hub.parallelism(Hub.computingTier(unit), units.count(UnitSlots.WHITE));
     }
 
-    private boolean isFormed() {
-        return testFormed;
+    public boolean isFormed() {
+        return HubStructure.isFormed(site.world(), site.pos());
     }
 
     /** By a port that has one: AE2 lets the network through a port without. */
@@ -140,8 +139,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
             return;
         List<NetworkNode> now = new ArrayList<>();
         if (isFormed())
-            for (Face face : Face.values())
-                if (site.world().machine(site.pos().relative(face, 1)) instanceof HubPort port && port.node() != null)
+            for (Pos pos : HubStructure.ports(site.world(), site.pos()))
+                if (site.world().machine(pos) instanceof HubPort port && port.node() != null)
                     now.add(port.node());
         for (NetworkNode old : ports)
             if (!now.contains(old))
@@ -158,7 +157,6 @@ public final class TwinStarHub implements Machine, NetworkHost {
     public void load(Data saved) {
         units.load(saved.getData("units"));
         patterns.load(saved.getList("patterns"));
-        testFormed = saved.getBoolean("testFormed");
         parked = saved.contains("jobs") ? saved.getData("jobs") : null;
     }
 
@@ -166,7 +164,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
     public void save(Data out) {
         Data in = new Data();
         units.save(in);
-        out.put("units", in).put("patterns", patterns.save()).putBoolean("testFormed", testFormed);
+        out.put("units", in).put("patterns", patterns.save());
         Data jobs = node == null ? null : node.jobs();
         if (jobs == null)
             jobs = parked;
@@ -187,16 +185,10 @@ public final class TwinStarHub implements Machine, NetworkHost {
 
     // ── the player ──
 
-    /** What is in it and what it lacks, as a line in the chat until there is a screen. Sneaking turns the test switch. */
+    /** What is in it and what it lacks, as a line in the chat until there is a screen. */
     @Override
     public boolean used(Player player, Face face) {
-        if (player.isSneaking()) {
-            testFormed = !testFormed;
-            site.changed();
-            tick();
-            player.tell(Text.of(SAYS + (testFormed ? "test_on" : "test_off")));
-        } else
-            player.tell(Text.of(SAYS + "holds", unit(UnitSlots.BLACK), unit(UnitSlots.WHITE), patterns.all().size(), Text.of(STATE + state())));
+        player.tell(Text.of(SAYS + "holds", unit(UnitSlots.BLACK), unit(UnitSlots.WHITE), patterns.all().size(), Text.of(STATE + state())));
         return true;
     }
 

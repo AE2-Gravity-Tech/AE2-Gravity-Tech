@@ -5,21 +5,25 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.ae2_gvt.hub.HubShape;
 import com.lumina.ae2_gvt.hub.TwinStarHub;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.port.World;
+import com.lumina.lmb.world.Multiblocks;
 import com.lumina.twinstar.network.NetworkEngine;
 
 /**
- * The same for every version: the mod's own hub on a real ME network, by its port and a cable, and orders from AE2's own terminal. The first
- * run leaves a job that waits for a machine; the second is after the server ended and started again. In Java 8, as with the old versions.
+ * The same for every version: the whole hub, built by its command, on a real ME network by a cable at its port, and orders from AE2's own terminal. It
+ * stops when a block is missing. The first run leaves a job that waits for a machine; the second is after the server ended and started again. In Java 8, as with the old versions.
  */
 public final class HubCheck {
-    private static final Pos ENERGY = Pos.of(6, 116, 8), TERMINAL = Pos.of(5, 116, 8), DRIVE = Pos.of(7, 116, 8), PROVIDER = Pos.of(8, 116, 8),
-            ASSEMBLER = Pos.of(9, 116, 8), FOR_MACHINE = Pos.of(7, 117, 8), CHEST = Pos.of(7, 118, 8), CABLE = Pos.of(6, 117, 8),
-            PORT = Pos.of(6, 118, 8), HUB = Pos.of(6, 119, 8);
+    /** Away from the other checks: it is 235 blocks wide. */
+    private static final Pos HUB = Pos.of(400, 10, 400), PORT = HUB.offset(0, 1, 0), ENERGY = HUB.offset(1, 0, 0), CABLE = HUB.offset(1, 1, 0),
+            TERMINAL = HUB.offset(1, 0, 1), DRIVE = HUB.offset(2, 0, 0), PROVIDER = HUB.offset(3, 0, 0), ASSEMBLER = HUB.offset(4, 0, 0),
+            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0);
 
     private final World world;
     private final OrderCheck.Stage stage;
@@ -78,10 +82,25 @@ public final class HubCheck {
         return up > 10;
     }
 
-    /** As a player who sneaks and has nothing in the hand. */
-    private void turnTestSwitch() {
-        world.actions().click(HUB, Face.UP, null, false, true, (k, n) -> { });
+    /** The first cell of the hub, which looks south, that is made of it; {@code upper}: a slab in the upper half. */
+    private static Pos cell(String id, boolean upper) {
+        for (int y = 0; y < HubShape.H; y++)
+            for (int z = -HubShape.R; z <= HubShape.R; z++)
+                for (int x = -HubShape.R; x <= HubShape.R; x++) {
+                    int cell = HubShape.cell(x, y, z);
+                    if (cell != 0 && id.equals(HubShape.BLOCK_IDS[cell & HubShape.ROLE_MASK]) && (cell & HubShape.TOP) != 0 == upper)
+                        return HUB.offset(x, y, z);
+                }
+        throw new AssertionError("no " + id);
     }
+
+    private static boolean put(World world, Pos pos, String id, Structures.Half half) {
+        return Multiblocks.game().place(world, pos, new Structures.Block(id, null, half));
+    }
+
+    private static final String CRYSTAL = "ae2_gvt:paradox_block", SLAB = "ae2:smooth_quartz_slab";
+    private long built;
+    private boolean loaded;
 
     /** Null while it goes on; what it found when it is done. */
     public String tick() {
@@ -89,12 +108,17 @@ public final class HubCheck {
             throw new AssertionError("step " + step + " does not end: " + describe());
         switch (step) {
             case 0:
+                stage.load(HUB, HubShape.R);
+                built = System.nanoTime();
+                stage.command("gvt hub build", HUB);
+                built = (System.nanoTime() - built) / 1_000_000;
+                same(world.machine(HUB) instanceof TwinStarHub, true, "the command builds the hub");
+                same(world.machine(PORT) != null, true, "with a port");
+                same(hub().site().front(), Face.SOUTH, "it looks south");
                 for (Object[] at : new Object[][]{{ENERGY, "energy"}, {TERMINAL, "terminal"}, {DRIVE, "drive"}, {PROVIDER, "provider"}, {ASSEMBLER, "assembler"},
                         {FOR_MACHINE, "provider"}, {CHEST, "chest"}})
                     same(world.actions().place((Pos) at[0], stage.item((String) at[1])), 1L, "places " + at[1]);
                 stage.cable(ENERGY, CABLE);
-                same(world.actions().place(PORT, Hub.items.named("ae2_gvt:hub_port")), 1L, "places the port");
-                same(world.actions().place(HUB, Hub.items.named("ae2_gvt:twin_star_hub")), 1L, "places the hub");
                 hub().units().insert(0, Hub.craftingUnit(0), 1, false);
                 hub().units().insert(1, Hub.computingUnit(0), 1, false);
                 next();
@@ -106,8 +130,7 @@ public final class HubCheck {
                 stage.patterns(PROVIDER, Collections.singletonList(stage.recipe("oak_planks", 4, "oak_log")));
                 stage.patterns(FOR_MACHINE, Collections.singletonList(stage.forMachine("iron_ore", 2, "iron_ingot", 3)));
                 same(world.storage().insert(HUB, Collections.singletonList(Face.WEST), sticks(), 1), 1L, "a pattern into the hub");
-                same(engine().hasHub(), false, "it does nothing while it is not formed");
-                turnTestSwitch();
+                same(hub().isFormed(), true, "all its blocks are there: formed; wrong " + Multiblocks.problems(world, HUB, 5));
                 next();
                 break;
             case 2:
@@ -131,14 +154,39 @@ public final class HubCheck {
                     break;
                 same(stage.stored(DRIVE, stick), 8L, "sticks");
                 same(stage.stored(DRIVE, log), 7L, "logs left");
-                turnTestSwitch();
+                stage.breakBlock(cell(CRYSTAL, false));
                 next();
                 break;
             case 5:         // not formed any more: cut off, and AE2 is on its own
-                same(engine().hasHub(), false, "it stops at once");
+                if (engine().hasHub())
+                    break;
+                same(waited() <= 25, true, "one block less and it stops within a second: " + waited());
                 same(stage.stored(DRIVE, stick), 8L, "the network goes on");
-                turnTestSwitch();
+                same(put(world, cell(CRYSTAL, false), "ae2_gvt:gravity_block", Structures.Half.WHOLE), true, "another crystal in its place");
                 next();
+                step = 50;
+                break;
+            case 50:
+                if (waited() < 25)
+                    break;
+                same(hub().isFormed(), false, "that is not the right one");
+                same(put(world, cell(CRYSTAL, false), CRYSTAL, Structures.Half.WHOLE), true, "the right one");
+                next();
+                break;
+            case 51:
+                if (!hub().isFormed())
+                    break;
+                String slab = Multiblocks.game().named(SLAB);
+                same(put(world, cell(SLAB, true), slab, Structures.Half.LOWER), true, "a slab in the wrong half");
+                next();
+                break;
+            case 52:
+                if (waited() < 5)
+                    break;
+                same(hub().isFormed(), false, "a slab counts only in its own half");
+                same(put(world, cell(SLAB, true), Multiblocks.game().named(SLAB), Structures.Half.UPPER), true, "and in the right one");
+                next();
+                step = 6;
                 break;
             case 6:
                 if (!isUp())
@@ -157,11 +205,15 @@ public final class HubCheck {
                 if (world.storage().count(CHEST, ore::equals) < 2)
                     break;
                 same(engine().jobs().size(), 1, "the job waits for the machine");
-                return "hub on a network passed: " + passed + " answers";
+                return "hub on a network passed: " + passed + " answers; built in " + built + " ms";
 
             case 20:        // everything is loaded again
+                if (!loaded)
+                    stage.load(HUB, HubShape.R);
+                loaded = true;
                 if (!isUp() || engine().jobs().isEmpty())
                     break;
+                same(hub().isFormed(), true, "still formed");
                 same(engine().jobs().size(), 1, "the job is back after the restart");
                 same(hub().patterns(), Collections.singletonList(sticks()), "and the pattern");
                 same(stage.stored(DRIVE, ingot), 0L, "no ingot yet");
@@ -190,7 +242,7 @@ public final class HubCheck {
                 if (waited() < 20)
                     break;
                 stage.breakBlock(HUB);
-                same(world.machine(HUB) == null, true, "the hub is gone");
+                same(world.machine(HUB) == null, true, "the controller is gone");
                 same(stage.stored(DRIVE, ore), 8L, "and the ore is back in the network");
                 Map<Key, Long> fell = new HashMap<>(), wanted = new HashMap<>();
                 world.actions().pickUp(HUB, k -> true, (k, n) -> fell.merge(k, n, Long::sum));
@@ -204,6 +256,18 @@ public final class HubCheck {
                 if (stage.planAtTerminal() == null)
                     break;
                 same(stage.planAtTerminal(), "complete", "AE2 plans by itself again");
+                // a controller put back finds the structure, and the command takes all of it down
+                Multiblocks.game().place(world, HUB, new Structures.Block("ae2_gvt:twin_star_hub", Face.SOUTH, Structures.Half.WHOLE));
+                next();
+                break;
+            case 25:
+                if (waited() < 10)
+                    break;
+                same(hub().isFormed(), true, "a new controller forms at once");
+                stage.command("gvt hub clear", HUB);
+                same(world.machine(HUB) == null && world.machine(PORT) == null, true, "the command clears it");
+                for (String id : new String[]{CRYSTAL, "ae2_gvt:hub_ring", "ae2_gvt:structure_frame", SLAB})
+                    same(Multiblocks.game().at(world, cell(id, id.equals(SLAB))).id(), "minecraft:air", id + " is gone");
                 return "hub after a restart passed: " + passed + " answers";
             default:
                 throw new IllegalStateException();
@@ -216,6 +280,7 @@ public final class HubCheck {
         for (Pos pos : new Pos[]{ENERGY, TERMINAL, DRIVE, PROVIDER, ASSEMBLER, FOR_MACHINE, CABLE, PORT, HUB})
             out.append(stage.block(pos)).append(stage.isOnline(pos) ? " online; " : " OFFLINE; ");
         TwinStarHub hub = hub();
+        out.append("wrong ").append(Multiblocks.problems(world, HUB, 5)).append("; ");
         return out + (hub == null ? "no hub" : "hub active " + hub.isActive() + ", its node " + (hub.node() != null && hub.node().isActive())
                 + ", jobs " + (hub.node() == null || engine() == null ? "?" : engine().jobs().size()));
     }

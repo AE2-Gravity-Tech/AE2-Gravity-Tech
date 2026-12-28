@@ -71,6 +71,12 @@ public final class OrderCheck {
         /** A machine asks AE2 for it: whether AE2 plans that itself. */
         boolean isPlannedByAe2ForMachines(Pos pos, Key what);
 
+        /** Keeps the chunks loaded round it, so far in blocks. */
+        void load(Pos pos, int blocks);
+
+        /** Types it, standing there. */
+        void command(String words, Pos at);
+
         /** A cable at {@code pos}, put onto the block below it. */
         void cable(Pos below, Pos pos);
 

@@ -199,18 +199,40 @@ public final class EngineCheck {
         System.out.println(new java.io.File(jar).getName() + ": " + classes + " classes, all readable");
     }
 
+    /** The hub's shape is made as the content starts, so on this Java too; nothing is built. */
+    private static final com.lumina.bridge.content.Structures NO_WORLD = (com.lumina.bridge.content.Structures) java.lang.reflect.Proxy.newProxyInstance(
+            EngineCheck.class.getClassLoader(), new Class<?>[]{com.lumina.bridge.content.Structures.class}, (self, method, given) -> {
+                if (!method.getName().equals("watch"))
+                    throw new AssertionError("asked for " + method + " without a world");
+                return null;
+            });
+
     /** args: the jar, the newest class version allowed in it */
     public static void main(String[] args) throws java.io.IOException {
         readable(args[0], Integer.parseInt(args[1]));
         List<String> said = new ArrayList<>();
         List<String> blocks = new ArrayList<>();
-        com.lumina.bridge.ModContent.registerAll(spec -> blocks.add(spec.id()));
+        com.lumina.bridge.ModContent.registerAll(new com.lumina.bridge.content.Registrar() {
+            @Override
+            public void block(com.lumina.bridge.content.BlockSpec spec) {
+                blocks.add(spec.id());
+            }
+
+            @Override
+            public void command(String words, com.lumina.bridge.content.Command run) {
+            }
+        });
         if (!blocks.contains("twin_star_hub"))
             throw new AssertionError("the hub is not there: " + blocks);
         int started = com.lumina.bridge.ModContent.startAll(new com.lumina.bridge.Platform() {
             @Override
             public com.lumina.bridge.content.Items items() {
                 return null;        // only machines ask, and there is no world
+            }
+
+            @Override
+            public com.lumina.bridge.content.Structures structures() {
+                return NO_WORLD;
             }
 
             @Override

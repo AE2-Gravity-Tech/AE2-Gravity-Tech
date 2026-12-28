@@ -8,6 +8,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.Platform;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Items;
+import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.port.World;
@@ -44,6 +45,7 @@ public final class ModernEntry implements Platform {
         });
         appeng.api.networking.GridServices.register(Ae2Engine.class, Ae2Grid.class);
         ModContent.startAll(this);
+        ModernStructures.INSTANCE.start();
     }
 
     @Override
@@ -78,5 +80,10 @@ public final class ModernEntry implements Platform {
     @Override
     public Items items() {
         return new ModernItems();
+    }
+
+    @Override
+    public Structures structures() {
+        return ModernStructures.INSTANCE;
     }
 }

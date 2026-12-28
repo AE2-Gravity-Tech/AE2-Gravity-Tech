@@ -18,7 +18,7 @@ val convert = tasks.register("contentResources") {
     inputs.dir(content)
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
-    inputs.property("rules", 2)
+    inputs.property("rules", 3)
     outputs.dir(out)
     doLast {
         val to = out.get().asFile
@@ -32,10 +32,29 @@ val convert = tasks.register("contentResources") {
         /** Texture names of the models this AE2 does not have, as ours. */
         fun named(texture: Any?) = if (number < 2100) standIns[texture] ?: texture else texture
 
+        /** Its width in the height, where that is no picture for this version: before 1.13 all are square, or move. */
+        fun squeezed(id: String): Int {
+            if (number >= 1300 || !id.startsWith("$ns:"))
+                return 1
+            val file = source("assets/$ns/textures/${id.substringAfter(":")}.png")
+            val picture = javax.imageio.ImageIO.read(file)
+            return if (File(file.path + ".mcmeta").exists()) 1 else picture.height / picture.width
+        }
+
         fun texture(id: String) {
             if (!id.startsWith("$ns:"))
                 return
             val path = "assets/$ns/textures/${id.substringAfter(":")}.png"
+            val times = squeezed(id)
+            if (times > 1) {        // the same strip side by side; the models use the first
+                val strip = javax.imageio.ImageIO.read(source(path))
+                val square = java.awt.image.BufferedImage(strip.width * times, strip.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for (i in 0 until times)
+                    square.setRGB(i * strip.width, 0, strip.width, strip.height, strip.getRGB(0, 0, strip.width, strip.height, null, 0, strip.width), 0, strip.width)
+                to.resolve(path).parentFile.mkdirs()
+                javax.imageio.ImageIO.write(square, "png", to.resolve(path))
+                return
+            }
             source(path).copyTo(to.resolve(path), overwrite = true)
             val moving = File(source(path).path + ".mcmeta")
             if (moving.exists())
@@ -53,6 +72,20 @@ val convert = tasks.register("contentResources") {
             }
         }
 
+        /** The faces of a strip that is a square now. */
+        fun narrow(json: Map<String, Any?>) = (json["elements"] as List<*>).map { e ->
+            e as Map<*, *>
+            e + ("faces" to (e["faces"] as Map<*, *>).mapValues { (_, face) ->
+                face as Map<*, *>
+                val times = squeezed((json["textures"] as Map<*, *>)[(face["texture"] as String).removePrefix("#")] as String)
+                if (times == 1) face else face + ("uv" to (face["uv"] as List<*>).mapIndexed { i, at -> (at as Number).toDouble() / if (i % 2 == 0) times else 1 })
+            })
+        }
+
+        // GTNHLib has block, cube and cube_all; these are the game's own of newer versions
+        val sides = listOf("north", "south", "west", "east")
+        val parents = mapOf("cube_column" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#end", "down" to "#end")))
+
         val done = mutableSetOf<String>()
         fun model(id: String) {
             if (!id.startsWith("$ns:") || !done.add(id))
@@ -60,9 +93,17 @@ val convert = tasks.register("contentResources") {
             val path = "assets/$ns/models/${id.substringAfter(":")}.json"
             val json = read(source(path))
             (json["parent"] as String?)?.let { model(it) }
+            val parent = (json["parent"] as String?)?.removePrefix("minecraft:block/")
+            if (number == 710 && parent in parents) {
+                json["parent"] = "$ns:block/parent/$parent"
+                write("assets/$ns/models/block/parent/$parent.json", JsonOutput.toJson(parents[parent]))
+            }
             (json["textures"] as Map<*, *>?)?.let { t ->
                 json["textures"] = t.mapValues { named(it.value) }.onEach { texture(it.value as String) }
             }
+            check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") }) { "$id: AE2 has no such picture in $minecraft" }
+            if (number < 1300 && json["elements"] != null && json["textures"] != null && (json["textures"] as Map<*, *>).values.any { squeezed(it as String) > 1 })
+                json["elements"] = narrow(json)
             if (number >= 260100 || number == 710)
                 (json["elements"] as List<*>?)?.let { json["elements"] = lit(it) }
             val text = JsonOutput.toJson(json)
@@ -73,12 +114,18 @@ val convert = tasks.register("contentResources") {
         for (block in blocks) {
             val path = "assets/$ns/blockstates/$block.json"
             val json = read(source(path))
-            val variants = json["variants"] as Map<*, *>
-            variants.values.forEach { model((it as Map<*, *>)["model"] as String) }
+            fun looks(v: Any?) = (v as? List<*> ?: listOf(v)).map { it as Map<*, *> }     // one, or some to pick from by the place
+            // a formed look that only the 1.21.1 mod's own code draws: the plain one until the bridge has it
+            val given = json["variants"] as Map<*, *>
+            val variants = given.mapValues { (state, v) ->
+                val drawn = looks(v).any { read(source("assets/$ns/models/${(it["model"] as String).substringAfter(":")}.json")).containsKey("loader") }
+                if (drawn) given[(state as String).replace("formed=true", "formed=false")] else v
+            }
+            json["variants"] = variants
+            variants.values.flatMap { looks(it) }.forEach { model(it["model"] as String) }
             if (number == 1202)     // looks in models/block by itself, and has a name for the only look
                 json["variants"] = variants.entries.associate { (state, v) ->
-                    v as Map<*, *>
-                    (if (state == "") "normal" else state) to v + ("model" to (v["model"] as String).replace(":block/", ":"))
+                    (if (state == "") "normal" else state) to looks(v).map { it + ("model" to (it["model"] as String).replace(":block/", ":")) }
                 }
             write(path, JsonOutput.toJson(json))
             model("$ns:item/$block")
@@ -88,7 +135,7 @@ val convert = tasks.register("contentResources") {
 
         // names: of the blocks that are here, and all that is written here
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {
-            val names = read(newest.resolve("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") } +
+            val names = read(newest.resolve("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") || it.startsWith("message.$ns.hexagram_hub.") } +
                 read(content.resolve("assets/$ns/lang/$language.json"))
             val all = mutableMapOf(ns to names)
             if (number < 1300)
