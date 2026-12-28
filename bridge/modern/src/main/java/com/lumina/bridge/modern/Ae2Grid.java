@@ -181,6 +181,11 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         }
     }
 
+    /** What a molecular assembler makes. */
+    static boolean isRecipe(@Nullable IPatternDetails details) {
+        return details instanceof AECraftingPattern || details instanceof AEStonecuttingPattern || details instanceof AESmithingTablePattern;
+    }
+
     private record Details(IPatternDetails details) implements NetworkPattern {
         @Override
         public Object source() {
@@ -190,7 +195,7 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         @Override
         public Kind kind() {
             return details instanceof AEProcessingPattern ? Kind.PROCESSING
-                    : details instanceof AECraftingPattern || details instanceof AEStonecuttingPattern || details instanceof AESmithingTablePattern ? Kind.RECIPE : Kind.OTHER;
+                    : isRecipe(details) ? Kind.RECIPE : Kind.OTHER;
         }
 
         @Override

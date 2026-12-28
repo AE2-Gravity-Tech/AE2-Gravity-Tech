@@ -1,6 +1,7 @@
 package com.lumina.check;
 
 import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.ae2_gvt.hub.TwinStarHub;
 import com.lumina.bridge.key.Key;
 import appeng.api.stacks.AEItemKey;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,7 @@ import java.util.List;
 final class Look {
     private static final BlockPos HUB = new BlockPos(8, 101, 12), BESIDE = new BlockPos(4, 101, 12), CONTROLLER = new BlockPos(400, 10, 400);
 
-    private int ticks;
+    private int ticks, waited;
 
     static void start() {
         Look look = new Look();
@@ -45,15 +46,35 @@ final class Look {
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null)
             return;
         mc.mouseHandler.releaseMouse();
+        // what comes next is done in the screen: once the server has opened it
+        if ((ticks == 129 || ticks == 154 || ticks == 267) && !(mc.player.containerMenu instanceof com.lumina.bridge.modern.MachineMenu) && ++waited < 400)
+            return;
         switch (++ticks) {
             case 20, 60 -> stand(mc, 6.5, 101.4, 8.5, 0, 12);
             case 100 -> click(mc, BESIDE.above(), Direction.UP);         // the hub in the hand, into the air
             case 120 -> click(mc, BESIDE.above(), Direction.NORTH);
-            case 130 -> click(mc, HUB, Direction.NORTH);
-            case 160 -> picture(mc, "look.png");
+            // the screen of the new one: a unit of each kind by shift-click, from the hotbar
+            case 130 -> move(mc, 38 + 27 + 1);
+            case 135 -> move(mc, 38 + 27 + 2);
+            case 145 -> picture(mc, "look.png");
+            case 147 -> mc.player.closeContainer();
+            // the other one with so many patterns that they have to be scrolled
+            case 148 -> mc.getSingleplayerServer().execute(() -> {
+                var world = com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld());
+                TwinStarHub hub = (TwinStarHub) world.machine(com.lumina.bridge.Positions.of(HUB));
+                for (int i = 0; i < 100; i++)
+                    world.storage().insert(hub.site().pos(), List.of(com.lumina.bridge.Face.WEST), hub.patterns().get(i % 2), 1);
+            });
+            case 150 -> click(mc, HUB, Direction.NORTH);
+            case 155, 156, 157 -> wheel(mc);
+            case 166 -> picture(mc, "screen.png");
+            case 168 -> mc.player.closeContainer();
             // the hub on its network, from where its controller looks
             case 170 -> stand(mc, 402, 11.4, 404.5, 180, 12);
             case 260 -> click(mc, CONTROLLER, Direction.SOUTH);
+            // the button's own question: patterns from the network
+            case 268 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "migrate", 0);
+            case 275 -> mc.player.closeContainer();
             case 280 -> picture(mc, "network.png");
             // and all of it
             case 290 -> stand(mc, 400, 85, 560, 180, 8);
@@ -62,6 +83,26 @@ final class Look {
             default -> {
             }
         }
+    }
+
+    private static void move(Minecraft mc, int slot) {
+        //? if >=26.1 {
+        /*mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, mc.player);
+        *///?} else {
+        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+        //?}
+    }
+
+    /** In the middle of the window, towards the player. */
+    private static void wheel(Minecraft mc) {
+        double x = mc.getWindow().getGuiScaledWidth() / 2.0, y = mc.getWindow().getGuiScaledHeight() / 2.0;
+        //? if >=26.4 {
+        /*mc.gui.screen().mouseScrolled(x, y, 0, -1);
+        *///?} elif >=1.21 {
+        mc.screen.mouseScrolled(x, y, 0, -1);
+        //?} else {
+        /*mc.screen.mouseScrolled(x, y, -1);
+        *///?}
     }
 
     private static void picture(Minecraft mc, String name) {

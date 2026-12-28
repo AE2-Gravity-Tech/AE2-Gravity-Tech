@@ -154,6 +154,13 @@ public final class HubCheck {
                     break;
                 same(stage.stored(DRIVE, stick), 8L, "sticks");
                 same(stage.stored(DRIVE, log), 7L, "logs left");
+                // the button that brings the network's patterns here, and one of them back again by the screen
+                Key made = stage.recipe("oak_planks", 4, "oak_log");
+                same(hub().takeAssemblerPatterns(), 1, "it takes the assembler's pattern, not the machine's");
+                same(hub().patterns(), java.util.Arrays.asList(sticks(), made), "it is behind its own");
+                same(hub().takeAssemblerPatterns(), 0, "there is no other");
+                same(world.actions().extractViaGui(HUB, Face.SOUTH, Collections.singletonMap(made, 4), (k, n) -> { }, (k, n) -> { }), 1L, "taken out by the screen");
+                stage.patterns(PROVIDER, Collections.singletonList(made));
                 stage.breakBlock(cell(CRYSTAL, false));
                 next();
                 break;

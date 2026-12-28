@@ -12,4 +12,9 @@ public record Text(String key, List<Object> with) {
     public static Text of(String key, Object... with) {
         return new Text(key, List.of(with));
     }
+
+    /** The same in every language, as numbers are. */
+    public static Text plain(String text) {
+        return of("%s", text);
+    }
 }

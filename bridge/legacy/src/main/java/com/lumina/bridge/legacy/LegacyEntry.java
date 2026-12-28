@@ -32,12 +32,15 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 /** Where 1.7.10 and 1.12.2 start the mod. */
 @Mod(modid = ModId.ID, name = ModId.NAME, dependencies = "required-after:appliedenergistics2")
 public final class LegacyEntry implements Platform {
+    @Mod.Instance(ModId.ID)
+    static LegacyEntry self;
     private final Blocks blocks = new Blocks();
 
     @Mod.EventHandler
     public void blocks(FMLPreInitializationEvent event) {
         ModContent.registerAll(blocks);
         blocks.done();
+        LegacyScreens.start(this);
         if (event.getSide().isClient())
             BlockPictures.start(blocks);
     }

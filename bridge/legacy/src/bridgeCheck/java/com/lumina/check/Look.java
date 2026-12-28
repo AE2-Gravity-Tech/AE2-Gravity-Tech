@@ -2,9 +2,16 @@ package com.lumina.check;
 
 import java.io.File;
 
+import java.util.Collections;
+
 import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.ae2_gvt.hub.TwinStarHub;
+import com.lumina.bridge.Face;
+import com.lumina.bridge.Pos;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.legacy.Worlds;
+import com.lumina.bridge.port.World;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -28,7 +35,7 @@ import net.minecraft.world.WorldSettings.GameType;
 
 /** Development only: opens the world the checks left, places a hub and clicks both as a player at the computer does, takes a picture and ends. */
 public final class Look {
-    private int ticks, waited;
+    private int ticks, waited, held;
     private boolean opened;
 
     static void start() {
@@ -61,6 +68,9 @@ public final class Look {
         *///?}
         if (mc.inGameHasFocus)
             mc.setIngameNotInFocus();
+        // what comes next is done in the screen: once the server has opened it
+        if ((ticks == 129 || ticks == 154 || ticks == 267) && !(mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer) && ++held < 400)
+            return;
         switch (++ticks) {
             case 20:
             case 60:
@@ -72,17 +82,47 @@ public final class Look {
             case 120:
                 click(mc, 4, 102, 12, 2);
                 break;
-            case 130:
+            case 130:       // the screen of the new one: a unit of each kind by shift-click, from the hotbar
+                move(mc, 38 + 27 + 1);
+                break;
+            case 135:
+                move(mc, 38 + 27 + 2);
+                break;
+            case 145:
+                picture(mc, "look.png");
+                break;
+            case 147:
+                close(mc);
+                break;
+            case 148:       // the other one with so many patterns that they have to be scrolled
+                //? if >=1.8 {
+                mc.getIntegratedServer().addScheduledTask(() -> fill(Worlds.of(mc.getIntegratedServer().getWorld(0))));
+                //?} else {
+                /*fill(Worlds.of(mc.getIntegratedServer().worldServerForDimension(0)));
+                *///?}
+                break;
+            case 150:
                 click(mc, 8, 101, 12, 2);
                 break;
-            case 160:
-                picture(mc, "look.png");
+            case 155:
+            case 156:
+            case 157:
+                wheel(mc);
+                break;
+            case 166:
+                picture(mc, "screen.png");
+                break;
+            case 168:
+                close(mc);
                 break;
             case 170:       // the hub on its network, from where its controller looks
                 stand(mc, 402, 11.4, 404.5, 180, 12);
                 break;
             case 260:
                 click(mc, 400, 10, 400, 3);
+                break;
+            case 275:
+                close(mc);
                 break;
             case 280:
                 picture(mc, "network.png");
@@ -98,6 +138,42 @@ public final class Look {
                 break;
             default:
         }
+    }
+
+    private static void fill(World world) {
+        TwinStarHub hub = (TwinStarHub) world.machine(Pos.of(8, 101, 12));
+        for (int i = 0; i < 100; i++)
+            world.storage().insert(hub.site().pos(), Collections.singletonList(Face.WEST), hub.patterns().get(i % 2), 1);
+    }
+
+    private static void move(Minecraft mc, int slot) {
+        //? if >=1.8 {
+        mc.playerController.windowClick(mc.player.openContainer.windowId, slot, 0, net.minecraft.inventory.ClickType.QUICK_MOVE, mc.player);
+        //?} else {
+        /*mc.playerController.windowClick(mc.thePlayer.openContainer.windowId, slot, 0, 1, mc.thePlayer);
+        *///?}
+    }
+
+    /** In the middle of the window, towards the player: as if the mouse had just told of it. */
+    private static void wheel(Minecraft mc) {
+        try {
+            for (Object[] event : new Object[][]{{"event_dwheel", -120}, {"event_x", mc.displayWidth / 2}, {"event_y", mc.displayHeight / 2}, {"eventButton", -1}}) {
+                java.lang.reflect.Field field = org.lwjgl.input.Mouse.class.getDeclaredField((String) event[0]);
+                field.setAccessible(true);
+                field.setInt(null, (Integer) event[1]);
+            }
+            mc.currentScreen.handleMouseInput();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void close(Minecraft mc) {
+        //? if >=1.8 {
+        mc.player.closeScreen();
+        //?} else {
+        /*mc.thePlayer.closeScreen();
+        *///?}
     }
 
     private static void picture(Minecraft mc, String name) {

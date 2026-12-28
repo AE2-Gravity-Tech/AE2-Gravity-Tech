@@ -7,8 +7,10 @@ import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.port.World;
 
 import appeng.api.implementations.ICraftingPatternItem;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -55,6 +57,13 @@ final class LegacyItems implements Items {
     public boolean isPattern(Key key) {
         Keys.ItemHandle item = key.handle(Keys.ItemHandle.class);
         return item != null && item.tag() != null && item.item() instanceof ICraftingPatternItem;
+    }
+
+    @Override
+    public boolean isForAssembler(Key pattern, World world) {
+        Keys.ItemHandle item = pattern.handle(Keys.ItemHandle.class);
+        ICraftingPatternDetails details = item == null ? null : Ae2Grid.pattern(item.toStack(1), ((LegacyWorld) world).world);
+        return details != null && details.isCraftable();
     }
 
     /** By name: the numbers items are saved with may differ in another world. */

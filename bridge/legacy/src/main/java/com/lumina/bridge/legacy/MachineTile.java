@@ -73,7 +73,7 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
         this.block = block;
     }
 
-    private net.minecraft.world.World level() {
+    net.minecraft.world.World level() {
         //? if >=1.8 {
         return world;
         //?} else {

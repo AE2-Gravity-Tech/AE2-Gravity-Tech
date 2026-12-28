@@ -3,9 +3,11 @@ package com.lumina.bridge.legacy;
 import java.util.UUID;
 
 import com.lumina.bridge.content.Player;
+import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.screen.ScreenSpec;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 //? if >=1.8 {
@@ -33,13 +35,23 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
 
     //? if >=1.8 {
     static ITextComponent component(Text text) {
-        return new TextComponentTranslation(text.key(), with(text));
+        return new TextComponentTranslation(key(text), with(text));
     }
     //?} else {
     /*static IChatComponent component(Text text) {
-        return new ChatComponentTranslation(text.key(), with(text));
+        return new ChatComponentTranslation(key(text), with(text));
     }
     *///?}
+
+    @Override
+    public void open(ScreenSpec screen, Site machine) {
+        LegacyScreens.open(player, screen, (MachineTile) machine);
+    }
+
+    /** Blocks' names have other keys in these versions; the name files are made the same way, in content.gradle.kts. */
+    private static String key(Text text) {
+        return text.key().startsWith("block.") ? "tile." + text.key().substring("block.".length()) + ".name" : text.key();
+    }
 
     private static Object[] with(Text text) {
         return text.with().stream().map(o -> o instanceof Text t ? component(t) : o instanceof Key k ? name(k) : String.valueOf(o)).toArray();

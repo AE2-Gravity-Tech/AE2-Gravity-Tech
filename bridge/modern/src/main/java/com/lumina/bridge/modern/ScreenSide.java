@@ -1,0 +1,41 @@
+package com.lumina.bridge.modern;
+
+import com.lumina.bridge.content.Text;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.screen.OpenView;
+import com.lumina.bridge.screen.ScreenSpec;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+
+/** What the screen on the player's computer asks of its menu. */
+public final class ScreenSide {
+    private ScreenSide() {
+    }
+
+    public static MenuType<MachineMenu> type() {
+        return ModernScreens.type;
+    }
+
+    public static ScreenSpec spec(MachineMenu menu) {
+        return menu.spec;
+    }
+
+    public static Data shown(MachineMenu menu) {
+        return menu.shown;
+    }
+
+    public static void act(MachineMenu menu, String what, int value) {
+        ModernScreens.act(menu.containerId, what, value);
+    }
+
+    public static void slots(MachineMenu menu, OpenView view) {
+        for (Slot slot : menu.slots)
+            if (slot instanceof MachineSlot own)
+                own.there = view.isThere(own.block, own.number);
+    }
+
+    public static Component component(Text text) {
+        return ModernPlayer.component(text);
+    }
+}

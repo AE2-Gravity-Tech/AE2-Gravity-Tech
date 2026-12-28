@@ -62,6 +62,7 @@ public final class Hub {
         registrar.block(crystal("gravity_block", 8));
         registrar.block(crystal("antigravity_block", 12));
         registrar.block(crystal("paradox_block", 15));
+        registrar.screen(HubPanel.SCREEN);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }

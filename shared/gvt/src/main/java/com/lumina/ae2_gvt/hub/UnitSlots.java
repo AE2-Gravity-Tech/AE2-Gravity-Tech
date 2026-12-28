@@ -18,7 +18,8 @@ final class UnitSlots implements ItemSlots {
         this.changed = changed;
     }
 
-    private static boolean takes(int slot, Key key) {
+    @Override
+    public boolean takes(int slot, Key key) {
         return (slot == BLACK ? Hub.craftingTier(key) : Hub.computingTier(key)) >= 0;
     }
 
@@ -34,6 +35,11 @@ final class UnitSlots implements ItemSlots {
         for (int i = 0; i < keys.length; i++)
             if (keys[i] != null)
                 out.put(NAMES[i], new Data().put("item", Hub.items.write(keys[i])).putInt("count", counts[i]));
+    }
+
+    /** One of the two by itself. */
+    ItemSlots only(int slot) {
+        return new Part(this, slot, 1);
     }
 
     @Override

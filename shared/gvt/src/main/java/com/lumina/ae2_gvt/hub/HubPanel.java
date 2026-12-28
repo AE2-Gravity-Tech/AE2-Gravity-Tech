@@ -1,0 +1,72 @@
+package com.lumina.ae2_gvt.hub;
+
+import com.lumina.bridge.content.Player;
+import com.lumina.bridge.content.Text;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.port.ItemSlots;
+import com.lumina.bridge.screen.Panel;
+import com.lumina.bridge.screen.ScreenSpec;
+
+import java.math.BigInteger;
+import java.util.List;
+
+/** The controller's screen, on the server: the two units, a window over the patterns, and what the hub says of itself. */
+final class HubPanel implements Panel {
+    static final int COLUMNS = 9, ROWS = 4;
+    /** Names of its slots and of what it tells and is asked. */
+    static final String BLACK = "black", WHITE = "white", PATTERNS = "patterns", CAPACITY = "capacity", PARALLEL = "parallel", STATE = "state", STORED = "stored",
+            SCROLL = "scroll", MIGRATE = "migrate", UNLIMITED = "∞";
+    static final String GUI = "gui.ae2_gvt.twin_star_hub.";
+
+    static final ScreenSpec SCREEN = new ScreenSpec("twin_star_hub", "ae2_gvt:textures/gui/twin_star_hub.png", 195, 233,
+            List.of(new ScreenSpec.Slots(BLACK, 11, 23, 1, 1), new ScreenSpec.Slots(WHITE, 98, 23, 1, 1), new ScreenSpec.Slots(PATTERNS, 8, 62, COLUMNS, ROWS)),
+            8, 149, machine -> new HubPanel((TwinStarHub) machine), HubView::new);
+
+    private final TwinStarHub hub;
+    private int row;
+
+    private HubPanel(TwinStarHub hub) {
+        this.hub = hub;
+    }
+
+    @Override
+    public ItemSlots slots(String name) {
+        return switch (name) {
+            case BLACK -> hub.unitSlots().only(UnitSlots.BLACK);
+            case WHITE -> hub.unitSlots().only(UnitSlots.WHITE);
+            default -> hub.patternSlots().window(row * COLUMNS, COLUMNS * ROWS);
+        };
+    }
+
+    @Override
+    public void show(Data out) {
+        out.putString(CAPACITY, text(hub.unitSlots().key(UnitSlots.BLACK), hub.capacity())).putString(PARALLEL, text(hub.unitSlots().key(UnitSlots.WHITE), hub.parallelism()))
+                .putString(STATE, hub.state()).putInt(STORED, hub.patterns().size());
+    }
+
+    /** Empty without a unit. */
+    private static String text(Key unit, BigInteger value) {
+        return unit == null ? "" : value == null ? UNLIMITED : value.toString();
+    }
+
+    @Override
+    public void act(Player player, String what, int value) {
+        if (what.equals(SCROLL))
+            row = Math.max(0, Math.min(value, HubPatterns.MOST / COLUMNS));
+        else if (what.equals(MIGRATE))
+            player.tell(!hub.state().equals(TwinStarHub.RUNNING) ? Text.of(GUI + "migrate.inactive") : Text.of(GUI + "migrate.done", hub.takeAssemblerPatterns()));
+    }
+
+    /** A pattern goes behind the last of all 50,000, not only of those to be seen; a unit to its slot. */
+    @Override
+    public int quickMove(Key key, int count) {
+        int in = 0;
+        if (Hub.items.isPattern(key))
+            while (in < count && hub.patternSlots().hopper.insert(key, 1, false) == 1)
+                in++;
+        else
+            in = hub.units().insert(key, count, false);
+        return in;
+    }
+}

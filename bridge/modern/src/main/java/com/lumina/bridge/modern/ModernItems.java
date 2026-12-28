@@ -8,6 +8,7 @@ import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.port.World;
 import net.minecraft.core.registries.BuiltInRegistries;
 //? if >=26.1 {
 /*import net.minecraft.nbt.CompoundTag;
@@ -55,6 +56,12 @@ final class ModernItems implements Items {
     public boolean isPattern(Key key) {
         AEItemKey item = key.handle(AEItemKey.class);
         return item != null && PatternDetailsHelper.isEncodedPattern(item.toStack(1));
+    }
+
+    @Override
+    public boolean isForAssembler(Key pattern, World world) {
+        AEItemKey item = pattern.handle(AEItemKey.class);
+        return item != null && Ae2Grid.isRecipe(PatternDetailsHelper.decodePattern(item, ((ModernWorld) world).level()));
     }
 
     static Data tag(AEKey key) {

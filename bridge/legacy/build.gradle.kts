@@ -226,8 +226,13 @@ tasks.named<JavaExec>("runServer") {
     dependsOn(prepareWorldCheck)
     checking(worldCheckFolder)
 }
+// what the player's computer needs besides
+val clientWith = configurations.create("clientWith")
+dependencies { (findProperty("client_with") as String?)?.split(" ")?.forEach { "clientWith"(it.removeSuffix("+")) { isTransitive = it.endsWith("+") } } }
 tasks.named<JavaExec>("runClient") {
     dependsOn(prepareLook)
     checking(lookFolder)
+    classpath += clientWith
+    (findProperty("client_jvm_args") as String?)?.split(" ")?.let { jvmArgs(it) }
     args("--width", "1280", "--height", "720")
 }

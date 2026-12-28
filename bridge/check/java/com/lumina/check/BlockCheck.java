@@ -108,6 +108,7 @@ public final class BlockCheck {
 
         same(hands.rightClick(HUB, Face.EAST, coal, 1, (k, n) -> { }), 0L, "a click takes nothing");
         same(hands.lastClick().contains("PASS"), false, "but the hub answers: " + hands.lastClick());
+        screen(hub, coal);
 
         // what a machine is told
         Key probe = Hub.items.named("ae2_gvt:probe");
@@ -124,6 +125,23 @@ public final class BlockCheck {
         TwinStarHub other = hub(BROKEN);
         other.units().insert(0, Hub.craftingUnit(0), 7, false);
         same(world.storage().insert(BROKEN, Collections.singletonList(Face.WEST), first(), 1), 1L, "a pattern in it");
+    }
+
+    /** Its screen, through the game's own slots: units, then the 36 pattern slots there are to be seen. */
+    private void screen(TwinStarHub hub, Key coal) {
+        WorldActions hands = world.actions();
+        Map<Key, Long> back = new HashMap<>();
+        same(hands.insertViaGui(HUB, Face.NORTH, Hub.craftingUnit(2), 2, 1, (k, n) -> back.merge(k, n, Long::sum)), 2L, "two more units by the screen: " + hands.lastClick());
+        same(hub.units().count(0), 5, "they are with the others");
+        same(hands.insertViaGui(HUB, Face.NORTH, Hub.craftingUnit(1), 1, 1, (k, n) -> back.merge(k, n, Long::sum)), 0L, "no other tier");
+        same(hands.insertViaGui(HUB, Face.NORTH, coal, 1, 3, (k, n) -> back.merge(k, n, Long::sum)), 0L, "coal is no pattern");
+        same(hands.insertViaGui(HUB, Face.NORTH, second(), 1, 20, (k, n) -> back.merge(k, n, Long::sum)), 1L, "a pattern into a slot further back");
+        same(hub.patterns(), Arrays.asList(first(), second()), "goes behind the last");
+        same(hands.extractViaGui(HUB, Face.NORTH, Collections.singletonMap(second(), 4), (k, n) -> back.merge(k, n, Long::sum), (k, n) -> back.merge(k, n, Long::sum)),
+                1L, "and out again: " + hands.lastClick());
+        same(hub.patterns(), Collections.singletonList(first()), "the first is still there");
+        same(back.get(second()), 1L, "nothing went astray");
+        hub.units().extract(0, 2, false);
     }
 
     private void later() {

@@ -2,6 +2,7 @@ package com.lumina.bridge.content;
 
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.port.World;
 import org.jetbrains.annotations.Nullable;
 
 /** Items without a network: a machine is loaded before it is in one. Once the game has started. */
@@ -16,4 +17,7 @@ public interface Items {
 
     /** An encoded pattern of AE2 or of a mod that adds to it. */
     boolean isPattern(Key key);
+
+    /** A pattern of the crafting table, stonecutter or smithing table: what a molecular assembler makes. */
+    boolean isForAssembler(Key pattern, World world);
 }

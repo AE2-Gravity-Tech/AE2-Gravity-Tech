@@ -5,6 +5,7 @@ import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.screen.ScreenSpec;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
@@ -56,9 +57,11 @@ final class Blocks implements Registrar {
         bus.addListener(this::register);
         //? if >=1.21 {
         bus.addListener(this::capabilities);
+        bus.addListener(ModernScreens::packets);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
-        /*net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
+        /*ModernScreens.packets();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
     }
 
@@ -70,6 +73,11 @@ final class Blocks implements Registrar {
     @Override
     public void command(String words, Command run) {
         commands.put(words, run);
+    }
+
+    @Override
+    public void screen(ScreenSpec spec) {
+        ModernScreens.add(spec);
     }
 
     /** Word by word; two that begin alike are put together by the game. */
@@ -118,6 +126,7 @@ final class Blocks implements Registrar {
             //?}
             to.register(id(spec.id()), machine.type);
         }));
+        event.register(Registries.MENU, to -> to.register(id("machine"), ModernScreens.makeType()));
         event.register(Registries.CREATIVE_MODE_TAB, to -> tabs.forEach((tab, items) -> to.register(id(tab), CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + tab)).icon(() -> new ItemStack(items.get(0)))
                 .displayItems((parameters, out) -> items.forEach(out::accept)).build())));

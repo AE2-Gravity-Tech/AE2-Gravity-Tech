@@ -18,6 +18,11 @@ public interface ItemSlots {
     /** Whether the slot's own rule lets in what lies in it now. Only asked for a slot that is not empty. */
     boolean accepts(int slot);
 
+    /** Whether the slot's rule lets the item in, if the slot were empty. */
+    default boolean takes(int slot, Key key) {
+        return insert(slot, key, 1, true) > 0;
+    }
+
     /** Returns how many went in. */
     int insert(int slot, Key key, int amount, boolean simulate);
 

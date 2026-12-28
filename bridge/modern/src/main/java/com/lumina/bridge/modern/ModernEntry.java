@@ -35,6 +35,14 @@ public final class ModernEntry implements Platform {
         var bus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
     *///?}
         ModContent.registerAll(new Blocks(bus));
+        //? if >=26.1 {
+        /*if (net.neoforged.fml.loading.FMLEnvironment.getDist().isClient())
+        *///?} elif >=1.21 {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+        //?} else {
+        /*if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
+        *///?}
+            com.lumina.bridge.modern.client.ClientEntry.start(bus);
         //? if >=1.21 {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
         //?} else {

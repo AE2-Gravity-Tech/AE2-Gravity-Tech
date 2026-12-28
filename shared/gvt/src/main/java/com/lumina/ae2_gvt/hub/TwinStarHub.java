@@ -5,7 +5,6 @@ import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
-import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.HostNode;
@@ -25,7 +24,7 @@ import java.util.function.BiConsumer;
  * it: they join the hub at its {@link HubPort}s, which it links itself to.
  */
 public final class TwinStarHub implements Machine, NetworkHost {
-    private static final String SAYS = "message.ae2_gvt.twin_star_hub.", STATE = "gui.ae2_gvt.twin_star_hub.state.";
+    static final String RUNNING = "running";
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(false, false, false);
 
     private final Site site;
@@ -185,21 +184,47 @@ public final class TwinStarHub implements Machine, NetworkHost {
 
     // ── the player ──
 
-    /** What is in it and what it lacks, as a line in the chat until there is a screen. */
     @Override
     public boolean used(Player player, Face face) {
-        player.tell(Text.of(SAYS + "holds", unit(UnitSlots.BLACK), unit(UnitSlots.WHITE), patterns.all().size(), Text.of(STATE + state())));
+        player.open(HubPanel.SCREEN, site);
         return true;
     }
 
-    private String state() {
+    /** What it lacks to work, or {@link #RUNNING}: the end of a lang key. */
+    String state() {
         return !isFormed() ? "not_formed" : ports.isEmpty() ? "no_port" : !hasChannel() ? "no_channel" : !hasUnits() ? "no_units"
-                : node == null || !node.isActive() ? "no_power" : "running";
+                : node == null || !node.isActive() ? "no_power" : RUNNING;
     }
 
-    private Text unit(int slot) {
-        Key key = units.key(slot);
-        return key == null ? Text.of(SAYS + "no_unit") : Text.of(SAYS + "unit", key, units.count(slot));
+    UnitSlots unitSlots() {
+        return units;
+    }
+
+    HubPatterns patternSlots() {
+        return patterns;
+    }
+
+    /**
+     * Brings the network's patterns for molecular assemblers here. Those for machines stay: they belong to the machine their provider faces.
+     * One that is hidden from the pattern terminal is left alone, which is how a player keeps it out of this.
+     *
+     * @return how many; a full hub leaves the rest where they are
+     */
+    public int takeAssemblerPatterns() {
+        int taken = 0;
+        for (ItemSlots shelf : node == null ? List.<ItemSlots>of() : node.shelves())
+            for (int slot = 0; slot < shelf.size(); slot++) {
+                Key pattern = shelf.key(slot);
+                if (pattern == null || !Hub.items.isForAssembler(pattern, site.world()))
+                    continue;
+                if (patterns.hopper.insert(pattern, 1, true) == 0)
+                    return taken;
+                if (shelf.extract(slot, 1, false) == 1) {
+                    patterns.hopper.insert(pattern, 1, false);
+                    taken++;
+                }
+            }
+        return taken;
     }
 
     @Override

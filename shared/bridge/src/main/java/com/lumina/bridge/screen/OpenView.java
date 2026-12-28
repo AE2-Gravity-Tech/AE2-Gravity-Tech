@@ -1,0 +1,190 @@
+package com.lumina.bridge.screen;
+
+import com.lumina.bridge.content.Text;
+import com.lumina.bridge.data.Data;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.ObjIntConsumer;
+
+/** A {@link View} with its buttons and scrollbar, the same in every version: a version's screen passes on the mouse and draws where it is told. */
+public final class OpenView implements View.Controls {
+    private static final int SIZE = 16, KNOB = 15, BAR = 12;
+
+    private final ScreenSpec spec;
+    private final View view;
+    private final ObjIntConsumer<String> act;
+    private final BooleanSupplier shift;
+    private final List<View.Button> buttons = new ArrayList<>();
+    private final Map<String, Integer> there = new HashMap<>();
+    private Bar bar;
+    private boolean dragging;
+
+    /**
+     * @param act   sends it to the {@link Panel}
+     * @param shift the player holds that key
+     */
+    public OpenView(ScreenSpec spec, ObjIntConsumer<String> act, BooleanSupplier shift) {
+        this.spec = spec;
+        this.act = act;
+        this.shift = shift;
+        view = spec.view().get();
+        view.opened(this);
+    }
+
+    private static final class Bar implements View.Scroll {
+        final int left, top, height;
+        int last, row;
+
+        Bar(int left, int top, int height) {
+            this.left = left;
+            this.top = top;
+            this.height = height;
+        }
+
+        @Override
+        public void rows(int last) {
+            this.last = Math.max(0, last);
+            row = Math.min(row, this.last);
+        }
+
+        @Override
+        public int row() {
+            return row;
+        }
+
+        int knob() {
+            return last == 0 ? 0 : (int) ((long) row * (height - KNOB) / last);
+        }
+
+        void to(double y) {
+            row = (int) Math.round(Math.max(0, Math.min(1, (y - top - KNOB / 2.0) / (height - KNOB))) * last);
+        }
+    }
+
+    // ── View.Controls ──
+
+    @Override
+    public void act(String what, int value) {
+        act.accept(what, value);
+    }
+
+    @Override
+    public void button(View.Button button) {
+        buttons.add(button);
+    }
+
+    @Override
+    public View.Scroll scroll(int left, int top, int height) {
+        return bar = new Bar(left, top, height);
+    }
+
+    @Override
+    public void slots(String name, int there) {
+        this.there.put(name, there);
+    }
+
+    @Override
+    public boolean isShiftDown() {
+        return shift.getAsBoolean();
+    }
+
+    // ── for the version's screen; places are from the screen's upper left corner ──
+
+    /** Before each frame. */
+    public void update(Data shown) {
+        view.update(shown);
+    }
+
+    /** Whether the slot with that number in its block is to be seen. */
+    public boolean isThere(String block, int slot) {
+        return slot < there.getOrDefault(block, Integer.MAX_VALUE);
+    }
+
+    /** Under the items. */
+    public void draw(Canvas canvas, int mouseX, int mouseY) {
+        canvas.image(spec.texture(), 0, 0, spec.width(), spec.height(), 0, 0);
+        view.draw(canvas);
+        for (int i = 0; i < buttons.size(); i++) {
+            boolean under = i == buttonAt(mouseX, mouseY);
+            int left = buttonLeft(), top = buttonTop(i);
+            canvas.fill(left, top, SIZE, SIZE, under ? 0xFFA082F0 : 0xFF4E4474);
+            canvas.fill(left + 1, top + 1, SIZE - 2, SIZE - 2, under ? 0xFF2C2642 : 0xFF1E1C2C);
+            List<String> icon = buttons.get(i).icon();
+            for (int row = 0; row < icon.size(); row++)
+                for (int column = 0; column < icon.get(row).length(); column++)
+                    if (icon.get(row).charAt(column) == '#')
+                        canvas.fill(left + 4 + column, top + 4 + row, 1, 1, 0xFFDEDEEA);
+        }
+        if (bar != null) {
+            int top = bar.top + bar.knob();
+            boolean on = bar.last > 0;
+            canvas.fill(bar.left, top, BAR, KNOB, on ? 0xFF413F54 : 0xFF8A8CA0);
+            canvas.fill(bar.left + 1, top + 1, BAR - 2, KNOB - 2, on ? 0xFFDCDCE4 : 0xFFB4B6C6);
+            for (int line = 4; line <= 10; line += 3)
+                canvas.fill(bar.left + 3, top + line, BAR - 6, 1, on ? 0xFF8B8DA8 : 0xFFA0A2B6);
+        }
+    }
+
+    public List<Text> hint(int mouseX, int mouseY) {
+        int button = buttonAt(mouseX, mouseY);
+        return button >= 0 ? buttons.get(button).hint() : view.hint(mouseX, mouseY);
+    }
+
+    /** With the left mouse button; true when something here was meant. */
+    public boolean clicked(double x, double y) {
+        int button = buttonAt((int) Math.floor(x), (int) Math.floor(y));
+        if (button >= 0) {
+            buttons.get(button).pressed();
+            return true;
+        }
+        if (bar == null || x < bar.left || x >= bar.left + BAR || y < bar.top || y >= bar.top + bar.height)
+            return false;
+        dragging = true;
+        bar.to(y);
+        return true;
+    }
+
+    public boolean dragged(double y) {
+        if (dragging)
+            bar.to(y);
+        return dragging;
+    }
+
+    public boolean released() {
+        boolean was = dragging;
+        dragging = false;
+        return was;
+    }
+
+    /** @param up how far, away from the player */
+    public boolean wheel(double x, double y, double up) {
+        if (bar == null || bar.last == 0 || up == 0 || x < 0 || y < 0 || x >= spec.width() || y >= spec.height())
+            return false;
+        bar.row = Math.max(0, Math.min(bar.last, bar.row - (int) Math.signum(up)));
+        return true;
+    }
+
+    /** A click here is not one beside the screen, which would drop what the mouse holds. */
+    public boolean isButton(double x, double y) {
+        return buttonAt((int) Math.floor(x), (int) Math.floor(y)) >= 0;
+    }
+
+    private static int buttonLeft() {
+        return -SIZE - 2;
+    }
+
+    private static int buttonTop(int button) {
+        return 6 + button * (SIZE + 2);
+    }
+
+    private int buttonAt(int x, int y) {
+        for (int i = 0; i < buttons.size(); i++)
+            if (x >= buttonLeft() && x < buttonLeft() + SIZE && y >= buttonTop(i) && y < buttonTop(i) + SIZE)
+                return i;
+        return -1;
+    }
+}

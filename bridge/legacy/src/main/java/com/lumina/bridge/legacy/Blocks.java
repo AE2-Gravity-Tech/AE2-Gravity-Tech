@@ -10,6 +10,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.screen.ScreenSpec;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
@@ -37,6 +38,11 @@ public final class Blocks implements Registrar {
         blocks.add(block);
         //? if <1.8
         /*GameRegistry.registerBlock(block, spec.id());*/
+    }
+
+    @Override
+    public void screen(ScreenSpec spec) {
+        LegacyScreens.add(spec);
     }
 
     @Override

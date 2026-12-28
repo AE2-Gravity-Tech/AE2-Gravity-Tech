@@ -1,6 +1,9 @@
 package com.lumina.bridge.network;
 
+import com.lumina.bridge.port.ItemSlots;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /** A block of ours in an ME network. Gone with the machine that has it: then it is in no network and joined to nothing. */
 public interface NetworkNode {
@@ -27,4 +30,7 @@ public interface NetworkNode {
 
     /** The engine of the network it is in; null when it is in none. */
     @Nullable NetworkService service();
+
+    /** The pattern slots of its network that AE2's pattern (interface) terminal shows, one for each provider; without ours. */
+    List<ItemSlots> shelves();
 }

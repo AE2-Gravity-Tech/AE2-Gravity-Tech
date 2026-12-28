@@ -219,6 +219,10 @@ public final class EngineCheck {
             }
 
             @Override
+            public void screen(com.lumina.bridge.screen.ScreenSpec spec) {
+            }
+
+            @Override
             public void command(String words, com.lumina.bridge.content.Command run) {
             }
         });

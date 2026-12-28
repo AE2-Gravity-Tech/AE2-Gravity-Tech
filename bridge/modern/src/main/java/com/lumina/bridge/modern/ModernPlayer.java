@@ -2,8 +2,10 @@ package com.lumina.bridge.modern;
 
 import appeng.api.stacks.AEKey;
 import com.lumina.bridge.content.Player;
+import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.screen.ScreenSpec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,6 +20,11 @@ record ModernPlayer(ServerPlayer player) implements Player {
     @Override
     public void tell(Text text) {
         player.sendSystemMessage(component(text));
+    }
+
+    @Override
+    public void open(ScreenSpec screen, Site machine) {
+        ModernScreens.open(player, screen, (MachineEntity) machine);
     }
 
     static Component component(Text text) {

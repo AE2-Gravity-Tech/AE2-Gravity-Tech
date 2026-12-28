@@ -1,12 +1,16 @@
 package com.lumina.bridge.legacy;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.network.NetworkService;
+import com.lumina.bridge.port.ItemSlots;
 
 import appeng.api.AEApi;
 import appeng.api.networking.GridFlags;
@@ -21,10 +25,17 @@ import appeng.api.util.AECableType;
 import appeng.api.util.AEColor;
 import appeng.api.util.DimensionalCoord;
 //? if >=1.8 {
+import appeng.api.config.Settings;
+import appeng.api.config.YesNo;
 import appeng.api.util.AEPartLocation;
+import appeng.helpers.DualityInterface;
+import appeng.helpers.IInterfaceHost;
 import net.minecraft.util.EnumFacing;
+import net.minecraftforge.items.IItemHandler;
 //?} else {
-/*import net.minecraftforge.common.util.ForgeDirection;
+/*import appeng.api.util.IInterfaceViewable;
+import net.minecraft.inventory.IInventory;
+import net.minecraftforge.common.util.ForgeDirection;
 *///?}
 
 import net.minecraft.item.ItemStack;
@@ -121,6 +132,112 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
     public @Nullable NetworkService service() {
         IGrid grid = gone ? null : node.getGrid();
         return grid == null ? null : ((Ae2Engine) grid.getCache(Ae2Engine.class)).engine();
+    }
+
+    /** Listed first: a pattern taken out changes its provider, and the network is not walked through meanwhile. */
+    @Override
+    public List<ItemSlots> shelves() {
+        List<ItemSlots> out = new ArrayList<>();
+        IGrid grid = gone ? null : node.getGrid();
+        if (grid != null)
+            for (Class<? extends IGridHost> kind : grid.getMachinesClasses())
+                //? if >=1.8 {
+                if (IInterfaceHost.class.isAssignableFrom(kind))
+                    for (IGridNode at : grid.getMachines(kind)) {
+                        DualityInterface provider = ((IInterfaceHost) at.getMachine()).getInterfaceDuality();
+                        if (at.isActive() && provider.getConfigManager().getSetting(Settings.INTERFACE_TERMINAL) != YesNo.NO)
+                            out.add(new Shelf(provider.getPatterns()));
+                    }
+                //?} else {
+                /*if (IInterfaceViewable.class.isAssignableFrom(kind))
+                    for (IGridNode at : grid.getMachines(kind)) {
+                        IInterfaceViewable provider = (IInterfaceViewable) at.getMachine();
+                        if (at.isActive() && provider.shouldDisplay())
+                            out.add(new Shelf(provider.getPatterns()));
+                    }
+                *///?}
+        return out;
+    }
+
+    //? if >=1.8 {
+    private record Shelf(IItemHandler source) implements ItemSlots {
+        @Override
+        public int size() {
+            return source.getSlots();
+        }
+
+        @Override
+        public @Nullable Key key(int slot) {
+            return Stacks.key(source.getStackInSlot(slot));
+        }
+
+        @Override
+        public int count(int slot) {
+            return Stacks.count(source.getStackInSlot(slot));
+        }
+
+        @Override
+        public int limit(int slot) {
+            return source.getSlotLimit(slot);
+        }
+
+        @Override
+        public int insert(int slot, Key key, int amount, boolean simulate) {
+            return amount - Stacks.count(source.insertItem(slot, Stacks.of(key, amount), simulate));
+        }
+
+        @Override
+        public int extract(int slot, int amount, boolean simulate) {
+            return Stacks.count(source.extractItem(slot, amount, simulate));
+        }
+    //?} else {
+    /*private record Shelf(IInventory source) implements ItemSlots {
+        @Override
+        public int size() {
+            return source.getSizeInventory();
+        }
+
+        @Override
+        public @Nullable Key key(int slot) {
+            return Stacks.key(source.getStackInSlot(slot));
+        }
+
+        @Override
+        public int count(int slot) {
+            return Stacks.count(source.getStackInSlot(slot));
+        }
+
+        @Override
+        public int limit(int slot) {
+            return source.getInventoryStackLimit();
+        }
+
+        @Override
+        public int insert(int slot, Key key, int amount, boolean simulate) {
+            int in = count(slot) > 0 || !source.isItemValidForSlot(slot, Stacks.of(key, amount)) ? 0 : Math.min(amount, limit(slot));
+            if (in > 0 && !simulate)
+                source.setInventorySlotContents(slot, Stacks.of(key, in));
+            return in;
+        }
+
+        @Override
+        public int extract(int slot, int amount, boolean simulate) {
+            return simulate ? Math.min(amount, count(slot)) : Stacks.count(source.decrStackSize(slot, amount));
+        }
+    *///?}
+
+        @Override
+        public boolean accepts(int slot) {
+            return true;
+        }
+
+        @Override
+        public int insert(Key key, int amount, boolean simulate) {
+            int in = 0;
+            for (int i = 0; i < size() && in < amount; i++)
+                in += insert(i, key, amount - in, simulate);
+            return in;
+        }
     }
 
     // ── what AE2 asks ──

@@ -18,7 +18,7 @@ val convert = tasks.register("contentResources") {
     inputs.dir(content)
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
-    inputs.property("rules", 3)
+    inputs.property("rules", 4)
     outputs.dir(out)
     doLast {
         val to = out.get().asFile
@@ -132,6 +132,9 @@ val convert = tasks.register("contentResources") {
             if (number >= 260100)
                 write("assets/$ns/items/$block.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$block"))))
         }
+
+        // pictures no model names
+        content.resolve("pictures.txt").readLines().filter { it.isNotBlank() }.forEach { texture("$ns:$it") }
 
         // names: of the blocks that are here, and all that is written here
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {
