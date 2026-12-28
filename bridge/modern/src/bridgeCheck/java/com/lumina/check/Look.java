@@ -25,7 +25,7 @@ import java.util.List;
 
 /** Development only: opens the world the checks left, places a hub and clicks both as a player at the computer does, takes a picture and ends. */
 final class Look {
-    private static final BlockPos HUB = new BlockPos(8, 101, 12), BESIDE = new BlockPos(4, 101, 12);
+    private static final BlockPos HUB = new BlockPos(8, 101, 12), BESIDE = new BlockPos(4, 101, 12), PORT = new BlockPos(6, 118, 8);
 
     private int ticks;
 
@@ -46,23 +46,30 @@ final class Look {
             return;
         mc.mouseHandler.releaseMouse();
         switch (++ticks) {
-            case 20, 60 -> mc.getSingleplayerServer().execute(() -> stand(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)));
+            case 20, 60 -> stand(mc, 6.5, 101.4, 8.5);
             case 100 -> click(mc, BESIDE.above(), Direction.UP);         // the hub in the hand, into the air
             case 120 -> click(mc, BESIDE.above(), Direction.NORTH);
             case 130 -> click(mc, HUB, Direction.NORTH);
-            case 160 -> {
-                //? if >=26.4 {
-                /*Screenshot.grab(mc.gameDirectory, "look.png", mc.gameRenderer.mainRenderTarget(), 1, said -> { });
-                *///?} elif >=26.1 {
-                /*Screenshot.grab(mc.gameDirectory, "look.png", mc.getMainRenderTarget(), 1, said -> { });
-                *///?} else {
-                Screenshot.grab(mc.gameDirectory, "look.png", mc.getMainRenderTarget(), said -> { });
-                //?}
-            }
-            case 200 -> mc.stop();
+            case 160 -> picture(mc, "look.png");
+            // what is left of the network: the hub goes back onto its port
+            case 170 -> stand(mc, 7.5, 118.2, 4.5);
+            case 210 -> click(mc, PORT.above(), Direction.UP);
+            case 230 -> click(mc, PORT.above(), Direction.NORTH);
+            case 260 -> picture(mc, "network.png");
+            case 300 -> mc.stop();
             default -> {
             }
         }
+    }
+
+    private static void picture(Minecraft mc, String name) {
+        //? if >=26.4 {
+        /*Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, said -> { });
+        *///?} elif >=26.1 {
+        /*Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, said -> { });
+        *///?} else {
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), said -> { });
+        //?}
     }
 
     private static void click(Minecraft mc, BlockPos at, Direction side) {
@@ -70,11 +77,15 @@ final class Look {
                 new BlockHitResult(Vec3.atCenterOf(at).relative(side, 0.5), side, at, false)));
     }
 
-    private static void stand(ServerPlayer player) {
+    private static void stand(Minecraft mc, double x, double y, double z) {
+        mc.getSingleplayerServer().execute(() -> stand(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), x, y, z));
+    }
+
+    private static void stand(ServerPlayer player, double x, double y, double z) {
         player.setGameMode(GameType.CREATIVE);
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
-        player.connection.teleport(6.5, 101.4, 8.5, 0, 12);
+        player.connection.teleport(x, y, z, 0, 12);
         List<Key> bar = new ArrayList<>();
         bar.add(Hub.items.named("ae2_gvt:twin_star_hub"));
         for (int tier = 0; tier < 4; tier++) {

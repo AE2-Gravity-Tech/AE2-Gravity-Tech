@@ -18,7 +18,7 @@ val convert = tasks.register("contentResources") {
     inputs.dir(content)
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
-    inputs.property("rules", 1)
+    inputs.property("rules", 2)
     outputs.dir(out)
     doLast {
         val to = out.get().asFile
@@ -88,7 +88,7 @@ val convert = tasks.register("contentResources") {
 
         // names: of the blocks that are here, and all that is written here
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {
-            val names = read(newest.resolve("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks } +
+            val names = read(newest.resolve("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") } +
                 read(content.resolve("assets/$ns/lang/$language.json"))
             val all = mutableMapOf(ns to names)
             if (number < 1300)

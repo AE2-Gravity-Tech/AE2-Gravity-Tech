@@ -3,13 +3,9 @@ package com.lumina.bridge.modern;
 import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.crafting.PatternDetailsHelper;
-import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGridNode;
-import appeng.api.networking.IGridNodeListener;
-import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.crafting.ICraftingProvider;
-import appeng.api.networking.security.IActionHost;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
@@ -27,42 +23,35 @@ import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A hub's node. It is also a storage of the network, of the highest priority, that takes only what jobs wait for: so what machines make
  * comes to the jobs and not into the drives.
  */
-final class Ae2Host implements HostNode, IActionHost {
+final class Ae2Host extends Ae2Node implements HostNode {
     final NetworkHost host;
-    final ServerLevel level;
-    private final IManagedGridNode node;
+    /** by the pattern's item: one more pattern must not read all 50,000 again */
+    private Map<Key, IPatternDetails> read = new HashMap<>();
 
-    private static final IGridNodeListener<Ae2Host> LISTENER = new IGridNodeListener<>() {
-        @Override
-        public void onSaveChanges(Ae2Host owner, IGridNode node) {
-            owner.host.changed();
-        }
-    };
-
-    Ae2Host(ServerLevel level, Pos pos, NetworkHost host) {
+    Ae2Host(ServerLevel level, Pos pos, Spec spec, NetworkHost host) {
+        super(level, pos, spec);
         this.host = host;
-        this.level = level;
-        this.node = GridHelper.createManagedNode(this, LISTENER).setInWorldNode(false).setFlags(GridFlags.REQUIRE_CHANNEL).setIdlePowerUsage(10)
-                .addService(IStorageProvider.class, new Returns()).addService(ICraftingProvider.class, new Patterns());
-        node.create(level, Positions.toMc(pos));
-    }
-
-    boolean isActive() {
-        return node.isActive();
+        node.addService(IStorageProvider.class, new Returns()).addService(ICraftingProvider.class, new Patterns());
     }
 
     @Override
-    public @Nullable IGridNode getActionableNode() {
-        return node.getNode();
+    public NetworkHost host() {
+        return host;
+    }
+
+    @Override
+    void changed() {
+        host.changed();
     }
 
     @Override
@@ -75,18 +64,8 @@ final class Ae2Host implements HostNode, IActionHost {
     }
 
     @Override
-    public @Nullable NetworkService service() {
-        return node.getGrid() == null ? null : node.getGrid().getService(Ae2Engine.class).engine();
-    }
-
-    @Override
     public void patternsChanged() {
         ICraftingProvider.requestUpdate(node);
-    }
-
-    @Override
-    public void destroy() {
-        node.destroy();
     }
 
     private final class Returns implements IStorageProvider, MEStorage {
@@ -125,12 +104,18 @@ final class Ae2Host implements HostNode, IActionHost {
         @Override
         public List<IPatternDetails> getAvailablePatterns() {
             List<IPatternDetails> out = new ArrayList<>();
+            Map<Key, IPatternDetails> now = new HashMap<>();
             for (Key item : host.patterns())
                 if (item.handle(AEItemKey.class) != null) {
-                    IPatternDetails details = PatternDetailsHelper.decodePattern(item.handle(AEItemKey.class), level);
-                    if (details != null)
+                    IPatternDetails details = read.get(item);
+                    if (details == null)
+                        details = PatternDetailsHelper.decodePattern(item.handle(AEItemKey.class), level);
+                    if (details != null) {
+                        now.put(item, details);
                         out.add(details);
+                    }
                 }
+            read = now;
             return out;
         }
 

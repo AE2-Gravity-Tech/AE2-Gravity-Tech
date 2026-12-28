@@ -210,9 +210,25 @@ final class OrderStage implements OrderCheck.Stage {
     @Override
     public boolean isOnline(Pos pos) {
         //? if >=1.8 {
-        return ((IGridHost) tile(pos)).getGridNode(AEPartLocation.UP).isActive();
+        return tile(pos) instanceof IGridHost && ((IGridHost) tile(pos)).getGridNode(AEPartLocation.UP) != null
+                && ((IGridHost) tile(pos)).getGridNode(AEPartLocation.UP).isActive();
         //?} else {
-        /*return ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP).isActive();
+        /*return tile(pos) instanceof IGridHost && ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP) != null
+                && ((IGridHost) tile(pos)).getGridNode(ForgeDirection.UP).isActive();
+        *///?}
+    }
+
+    /** Number 16 of the parts: a glass cable of no colour. */
+    @Override
+    public void cable(Pos below, Pos pos) {
+        //? if >=1.8 {
+        AEApi.instance().partHelper().placeBus(GameCheck.stack("appliedenergistics2:part", 16), new BlockPos(below.x(), below.y(), below.z()),
+                net.minecraft.util.EnumFacing.UP, FakePlayerFactory.getMinecraft(world), net.minecraft.util.EnumHand.MAIN_HAND, world);
+        //?} else {
+        /*// it goes where the player looks: from above, down onto the block
+        net.minecraftforge.common.util.FakePlayer player = FakePlayerFactory.getMinecraft(world);
+        player.setLocationAndAngles(below.x() + 0.5, below.y() + 2, below.z() + 0.5, 0, 90);
+        AEApi.instance().partHelper().placeBus(GameCheck.stack("appliedenergistics2:item.ItemMultiPart", 16), below.x(), below.y(), below.z(), 1, player, world);
         *///?}
     }
 

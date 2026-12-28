@@ -1,5 +1,7 @@
 {
-  "message.ae2_gvt.twin_star_hub.holds": "黑洞：%s，白洞：%s，样板：%s 张",
+  "message.ae2_gvt.twin_star_hub.holds": "黑洞：%s，白洞：%s，样板：%s 张。%s",
   "message.ae2_gvt.twin_star_hub.unit": "%s x %s",
-  "message.ae2_gvt.twin_star_hub.no_unit": "没有单元"
+  "message.ae2_gvt.twin_star_hub.no_unit": "没有单元",
+  "message.ae2_gvt.twin_star_hub.test_on": "测试开关：开。中枢当作已成形，请把中枢接口贴着控制器放。",
+  "message.ae2_gvt.twin_star_hub.test_off": "测试开关：关。中枢不再当作已成形。"
 }

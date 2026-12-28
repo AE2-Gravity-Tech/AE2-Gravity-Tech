@@ -64,7 +64,7 @@ public final class Look {
         switch (++ticks) {
             case 20:
             case 60:
-                stand(mc);
+                stand(mc, 6.5, 101.4, 8.5);
                 break;
             case 100:
                 click(mc, 4, 102, 12, 1);       // the hub in the hand, into the air
@@ -76,13 +76,29 @@ public final class Look {
                 click(mc, 8, 101, 12, 2);
                 break;
             case 160:
-                ScreenShotHelper.saveScreenshot(new File("."), "look.png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+                picture(mc, "look.png");
                 break;
-            case 200:
+            case 170:       // what is left of the network: the hub goes back onto its port
+                stand(mc, 7.5, 118.2, 4.5);
+                break;
+            case 210:
+                click(mc, 6, 119, 8, 1);
+                break;
+            case 230:
+                click(mc, 6, 119, 8, 2);
+                break;
+            case 260:
+                picture(mc, "network.png");
+                break;
+            case 300:
                 mc.shutdown();
                 break;
             default:
         }
+    }
+
+    private static void picture(Minecraft mc, String name) {
+        ScreenShotHelper.saveScreenshot(new File("."), name, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
     }
 
     private static void click(Minecraft mc, int x, int y, int z, int side) {
@@ -95,7 +111,7 @@ public final class Look {
         *///?}
     }
 
-    private static void stand(Minecraft mc) {
+    private static void stand(Minecraft mc, double x, double y, double z) {
         Key[] bar = new Key[9];
         bar[0] = Hub.items.named("ae2_gvt:twin_star_hub");
         for (int tier = 0; tier < 4; tier++) {
@@ -106,7 +122,7 @@ public final class Look {
         mc.getIntegratedServer().addScheduledTask(() -> {
             EntityPlayerMP player = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
             player.setGameType(GameType.CREATIVE);
-            player.connection.setPlayerLocation(6.5, 101.4, 8.5, 0, 12);
+            player.connection.setPlayerLocation(x, y, z, 0, 12);
             for (int i = 0; i < 9; i++)
                 player.inventory.setInventorySlotContents(i, bar[i].handle(Keys.ItemHandle.class).toStack(1));
             player.capabilities.isFlying = true;
@@ -116,7 +132,7 @@ public final class Look {
         //?} else {
         /*EntityPlayerMP player = (EntityPlayerMP) mc.getIntegratedServer().getConfigurationManager().playerEntityList.get(0);
         player.setGameType(GameType.CREATIVE);
-        player.playerNetServerHandler.setPlayerLocation(6.5, 101.4, 8.5, 0, 12);
+        player.playerNetServerHandler.setPlayerLocation(x, y, z, 0, 12);
         for (int i = 0; i < 9; i++)
             player.inventory.setInventorySlotContents(i, bar[i].handle(Keys.ItemHandle.class).toStack(1));
         player.capabilities.isFlying = true;

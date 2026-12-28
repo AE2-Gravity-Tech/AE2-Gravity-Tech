@@ -3,6 +3,7 @@ package com.lumina.bridge.modern;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.World;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -29,6 +30,8 @@ public final class Worlds {
 
     /** Puts a host at {@code pos}, in no network yet. */
     public static HostNode host(World world, Pos pos, NetworkHost host) {
-        return new Ae2Host(((ModernWorld) world).level(), pos, host);
+        Ae2Host node = new Ae2Host(((ModernWorld) world).level(), pos, new NetworkNode.Spec(false, true, false), host);
+        node.join();
+        return node;
     }
 }

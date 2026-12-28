@@ -1,6 +1,10 @@
 package com.lumina.bridge.modern;
 
+import appeng.api.networking.GridHelper;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.stacks.AEItemKey;
+import appeng.api.util.AECableType;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.Positions;
@@ -9,6 +13,9 @@ import com.lumina.bridge.content.Site;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 import net.minecraft.core.BlockPos;
@@ -34,15 +41,20 @@ import net.minecraftforge.items.IItemHandler;
 *///?}
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
-final class MachineEntity extends BlockEntity implements Site {
+final class MachineEntity extends BlockEntity implements Site, IInWorldGridNodeHost {
     private static final String TAG = "machine";
+    private static final int MOST_STACKS = 4096;
 
     private final MachineBlock block;
     private @Nullable Machine machine;
     /** What was saved, until there is a machine to read it: it is made when the block has its world. */
     private Data saved = new Data();
     private boolean running;
+    private final List<Ae2Node> nodes = new ArrayList<>();
     private int ticks;
 
     MachineEntity(MachineBlock block, BlockPos pos, BlockState state) {
@@ -63,7 +75,13 @@ final class MachineEntity extends BlockEntity implements Site {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (!running && level instanceof ServerLevel) {
+        // the blocks round it may not be there yet, and a node looks at them
+        if (level instanceof ServerLevel)
+            GridHelper.onFirstTick(this, MachineEntity::start);
+    }
+
+    private void start() {
+        if (!running) {
             running = true;
             machine().started();
         }
@@ -75,6 +93,8 @@ final class MachineEntity extends BlockEntity implements Site {
         if (running) {
             running = false;
             machine().stopped();
+            nodes.forEach(Ae2Node::destroy);        // jobs are handed to the machine here
+            nodes.clear();
         }
     }
 
@@ -88,7 +108,9 @@ final class MachineEntity extends BlockEntity implements Site {
         BlockPos at = getBlockPos();
         machine().broken((key, amount) -> {
             AEItemKey item = key.handle(AEItemKey.class);
-            for (long left = amount; item != null && left > 0; left -= key.stackLimit())
+            // what a job held may be more than the world can take
+            long most = Math.min(amount, (long) MOST_STACKS * key.stackLimit());
+            for (long left = most; item != null && left > 0; left -= key.stackLimit())
                 Containers.dropItemStack(level, at.getX(), at.getY(), at.getZ(), item.toStack((int) Math.min(left, key.stackLimit())));
         });
     }
@@ -203,6 +225,38 @@ final class MachineEntity extends BlockEntity implements Site {
             }
     }
     *///?}
+
+    // ── ME network ──
+
+    @Override
+    public NetworkNode node(NetworkNode.Spec spec) {
+        return join(new Ae2Node((ServerLevel) level, pos(), spec));
+    }
+
+    @Override
+    public HostNode host(NetworkNode.Spec spec, NetworkHost host) {
+        return join(new Ae2Host((ServerLevel) level, pos(), spec, host));
+    }
+
+    private <T extends Ae2Node> T join(T node) {
+        node.node.setVisualRepresentation(block);
+        nodes.add(node);
+        node.join();
+        return node;
+    }
+
+    @Override
+    public @Nullable IGridNode getGridNode(Direction side) {
+        for (Ae2Node node : nodes)
+            if (node.spec.cables())
+                return node.node.getNode();
+        return null;
+    }
+
+    @Override
+    public AECableType getCableConnectionType(Direction side) {
+        return AECableType.SMART;
+    }
 
     // ── Site ──
 

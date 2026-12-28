@@ -46,6 +46,7 @@ public final class GameCheck {
     private String said = "";
     private OrderCheck orders;
     private BlockCheck blocks;
+    private HubCheck hub;
 
     public GameCheck() {
         if (Boolean.getBoolean("lumina.look")) {
@@ -85,7 +86,14 @@ public final class GameCheck {
                 said += done + "\n";
                 blocks = new BlockCheck(Worlds.of(level), new OrderStage(level), false);
             }
-            String done = blocks.tick();
+            if (hub == null) {
+                String done = blocks.tick();
+                if (done == null)
+                    return;
+                said += done + "\n";
+                hub = new HubCheck(Worlds.of(level), new OrderStage(level), again);
+            }
+            String done = hub.tick();
             if (done == null)
                 return;
             said += done;

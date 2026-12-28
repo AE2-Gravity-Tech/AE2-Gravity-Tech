@@ -4,8 +4,10 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.content.BlockSpec;
 
 import net.minecraft.block.ITileEntityProvider;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 //? if >=1.8 {
@@ -35,7 +37,18 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
                 && machine.machine().used(new LegacyPlayer(who), Face.values()[side]);
     }
 
+    private static void placed(TileEntity tile, EntityLivingBase placer) {
+        if (tile instanceof MachineTile machine && placer instanceof EntityPlayerMP player)
+            machine.placedBy(player);
+    }
+
     //? if >=1.8 {
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        placed(world.getTileEntity(pos), placer);
+    }
+
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing side, float x, float y, float z) {
         return hand == EnumHand.MAIN_HAND && used(world, world.getTileEntity(pos), player, side.ordinal());
@@ -50,6 +63,12 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     }
     //?} else {
     /*@Override
+    public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
+        super.onBlockPlacedBy(world, x, y, z, placer, stack);
+        placed(world.getTileEntity(x, y, z), placer);
+    }
+
+    @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
         return used(world, world.getTileEntity(x, y, z), player, side);
     }

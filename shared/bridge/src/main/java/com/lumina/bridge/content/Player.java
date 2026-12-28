@@ -6,6 +6,8 @@ import java.util.UUID;
 public interface Player {
     UUID id();
 
+    boolean isSneaking();
+
     /** A line in the chat. */
     void tell(Text text);
 }

@@ -1,5 +1,8 @@
 package com.lumina.bridge.legacy;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
 import com.lumina.bridge.Face;
@@ -10,10 +13,19 @@ import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 
+import appeng.api.AEApi;
+import appeng.api.networking.IGridHost;
+import appeng.api.networking.IGridNode;
+import appeng.api.util.AECableType;
+
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -21,6 +33,7 @@ import net.minecraft.world.WorldServer;
 //? if >=1.8 {
 import com.lumina.bridge.Positions;
 
+import appeng.api.util.AEPartLocation;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
@@ -28,27 +41,28 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.items.CapabilityItemHandler;
 //?} else {
-/*import java.util.ArrayList;
-import java.util.List;
-
-import net.minecraft.block.Block;
-import net.minecraft.entity.player.EntityPlayer;
+/*import net.minecraft.block.Block;
 import net.minecraft.inventory.ISidedInventory;
+import net.minecraftforge.common.util.ForgeDirection;
 *///?}
 
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
 //? if >=1.8 {
-public final class MachineTile extends TileEntity implements Site, ITickable {
+public final class MachineTile extends TileEntity implements Site, IGridHost, ITickable {
 //?} else {
-/*public final class MachineTile extends TileEntity implements Site, ISidedInventory {
+/*public final class MachineTile extends TileEntity implements Site, IGridHost, ISidedInventory {
 *///?}
-    private static final String TAG = "machine";
+    private static final String TAG = "machine", OWNER = "owner";
+    private static final int MOST_STACKS = 4096;
 
     private @Nullable MachineBlock block;
     private @Nullable Machine machine;
     /** What was saved, until there is a machine to read it: it is made when the block has its world. */
     private Data saved = new Data();
     private boolean running;
+    private final List<Ae2Node> nodes = new ArrayList<>();
+    /** AE2's number for the player who placed it: a network with a security terminal asks whose it is. */
+    private int owner = -1;
     private int ticks;
 
     /** For the game, which reads it from a save then. */
@@ -79,8 +93,12 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
         return machine;
     }
 
+    void placedBy(EntityPlayer player) {
+        owner = AEApi.instance().registries().players().getID(player);
+    }
+
     private void start() {
-        if (!running && level() instanceof WorldServer) {
+        if (!running) {
             running = true;
             machine().started();
         }
@@ -90,6 +108,8 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
         if (running) {
             running = false;
             machine().stopped();
+            nodes.forEach(Ae2Node::destroy);        // jobs are handed to the machine here
+            nodes.clear();
         }
     }
 
@@ -108,6 +128,7 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
     private void tick() {
         if (level().isRemote)
             return;
+        // not before the first tick: the blocks round it may not be there yet, and a node looks at them
         start();
         int every = machine().every();
         if (every > 0 && ++ticks % every == 0)
@@ -119,7 +140,9 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
         block = was;
         Pos at = pos();
         machine().broken((key, amount) -> {
-            for (long left = amount; key.handle(Keys.ItemHandle.class) != null && left > 0; left -= key.stackLimit()) {
+            // what a job held may be more than the world can take
+            long most = Math.min(amount, (long) MOST_STACKS * key.stackLimit());
+            for (long left = most; key.handle(Keys.ItemHandle.class) != null && left > 0; left -= key.stackLimit()) {
                 ItemStack stack = Stacks.of(key, (int) Math.min(left, key.stackLimit()));
                 EntityItem item = new EntityItem(level(), at.x() + 0.5, at.y() + 0.5, at.z() + 0.5, stack);
                 //? if >=1.8 {
@@ -146,6 +169,8 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
+        if (tag.hasKey(OWNER))
+            owner = tag.getInteger(OWNER);
         Data in = Nbt.fromNbt(tag.getCompoundTag(TAG));
         if (machine == null)
             saved = in;
@@ -158,12 +183,8 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
     public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setTag(TAG, written());
+        tag.setInteger(OWNER, owner);
         return tag;
-    }
-
-    @Override
-    public void onLoad() {
-        start();
     }
 
     @Override
@@ -198,6 +219,7 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
     public void writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
         tag.setTag(TAG, written());
+        tag.setInteger(OWNER, owner);
     }
 
     @Override
@@ -335,6 +357,65 @@ public final class MachineTile extends TileEntity implements Site, ITickable {
 
     @Override
     public void closeInventory() {
+    }
+    *///?}
+
+    // ── ME network ──
+
+    @Override
+    public NetworkNode node(NetworkNode.Spec spec) {
+        return join(new Ae2Node((WorldServer) level(), pos(), spec));
+    }
+
+    @Override
+    public HostNode host(NetworkNode.Spec spec, NetworkHost host) {
+        return join(new Ae2Host((WorldServer) level(), pos(), spec, host));
+    }
+
+    private <T extends Ae2Node> T join(T node) {
+        node.picture = new ItemStack(block);
+        node.refused = this::securityBreak;
+        nodes.add(node);
+        node.join(owner);
+        return node;
+    }
+
+    private @Nullable IGridNode cabled() {
+        for (Ae2Node node : nodes)
+            if (node.spec.cables())
+                return node.node;
+        return null;
+    }
+
+    //? if >=1.8 {
+    @Override
+    public @Nullable IGridNode getGridNode(AEPartLocation side) {
+        return cabled();
+    }
+
+    @Override
+    public AECableType getCableConnectionType(AEPartLocation side) {
+        return AECableType.SMART;
+    }
+
+    @Override
+    public void securityBreak() {
+        world.destroyBlock(pos, true);
+    }
+    //?} else {
+    /*@Override
+    public IGridNode getGridNode(ForgeDirection side) {
+        return cabled();
+    }
+
+    @Override
+    public AECableType getCableConnectionType(ForgeDirection side) {
+        return AECableType.SMART;
+    }
+
+    @Override
+    public void securityBreak() {
+        worldObj.func_147480_a(xCoord, yCoord, zCoord, true);
     }
     *///?}
 

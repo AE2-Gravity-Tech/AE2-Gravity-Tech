@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.World;
 
 import net.minecraft.world.WorldServer;
@@ -31,6 +32,8 @@ public final class Worlds {
 
     /** Puts a host at {@code pos}, in no network yet. */
     public static HostNode host(World world, Pos pos, NetworkHost host) {
-        return new Ae2Host(((LegacyWorld) world).world, pos, host);
+        Ae2Host node = new Ae2Host(((LegacyWorld) world).world, pos, new NetworkNode.Spec(false, true, false), host);
+        node.join(-1);
+        return node;
     }
 }

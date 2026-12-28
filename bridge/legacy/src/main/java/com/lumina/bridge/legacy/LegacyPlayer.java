@@ -23,6 +23,11 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public boolean isSneaking() {
+        return player.isSneaking();
+    }
+
+    @Override
     public void tell(Text text) {
         //? if >=1.8 {
         player.sendMessage(component(text));

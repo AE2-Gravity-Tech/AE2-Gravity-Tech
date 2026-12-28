@@ -380,7 +380,7 @@ public final class NetworkEngine implements NetworkService {
 
     // ── saving ──
 
-    /** The jobs to save with the host's block; null when they are not its or there are none. */
+    @Override
     public @Nullable Data jobsOf(NetworkHost host) {
         if (host != first())
             return null;
@@ -429,8 +429,8 @@ public final class NetworkEngine implements NetworkService {
         }
     };
 
-    /** The hub's block is broken: all its jobs end, back into the network, and to {@code rest} what does not fit there. */
-    public void broken(NetworkHost host, BiConsumer<Key, Amount> rest) {
+    @Override
+    public void broken(NetworkHost host, BiConsumer<Key, Long> rest) {
         boolean mine = host == first();
         Data saved = mine && pending != null ? pending : host.takeParked();
         if (mine)
@@ -439,6 +439,6 @@ public final class NetworkEngine implements NetworkService {
         HubState target = mine ? hub : new HubState();
         if (saved != null)
             load(target, saved);
-        target.breakDown(env(), rest::accept);
+        target.breakDown(env(), (key, amount) -> rest.accept(key, amount.saturatedLong()));
     }
 }

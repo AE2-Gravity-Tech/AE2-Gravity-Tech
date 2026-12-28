@@ -71,6 +71,9 @@ public final class OrderCheck {
         /** A machine asks AE2 for it: whether AE2 plans that itself. */
         boolean isPlannedByAe2ForMachines(Pos pos, Key what);
 
+        /** A cable at {@code pos}, put onto the block below it. */
+        void cable(Pos below, Pos pos);
+
         /** Breaks the block as a player does, with what falls out of it. */
         void breakBlock(Pos pos);
 

@@ -1,11 +1,13 @@
 package com.lumina.bridge.network;
 
+import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Future;
+import java.util.function.BiConsumer;
 
 /** The engine on one network, as the bridge calls it: for AE2's network, and for AE2's own screens. Server thread only. */
 public interface NetworkService {
@@ -13,6 +15,12 @@ public interface NetworkService {
 
     /** Its jobs go with it. */
     void removed(NetworkHost host);
+
+    /** The jobs to save with the host's block; null when they are not its or there are none. */
+    @Nullable Data jobsOf(NetworkHost host);
+
+    /** The host's block is broken: all its jobs end, back into the network, and to {@code rest} what does not fit there. */
+    void broken(NetworkHost host, BiConsumer<Key, Long> rest);
 
     /** Once a tick. */
     void tick();

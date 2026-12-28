@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 //? if >=1.21 {
+import appeng.api.AECapabilities;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
@@ -110,12 +111,14 @@ final class Blocks implements Registrar {
     //? if >=1.21 {
     private void capabilities(RegisterCapabilitiesEvent event) {
         for (SpecBlock block : blocks.values())
-            if (block instanceof MachineBlock machine)
+            if (block instanceof MachineBlock machine) {
+                event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);
                 //? if >=26.1 {
                 /*event.registerBlockEntity(Capabilities.Item.BLOCK, machine.type, MachineEntity::items);
                 *///?} else {
                 event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, machine.type, MachineEntity::items);
                 //?}
+            }
     }
     //?}
 

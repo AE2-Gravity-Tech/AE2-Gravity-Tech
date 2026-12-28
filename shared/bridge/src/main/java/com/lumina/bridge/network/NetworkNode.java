@@ -1,0 +1,30 @@
+package com.lumina.bridge.network;
+
+import org.jetbrains.annotations.Nullable;
+
+/** A block of ours in an ME network. Gone with the machine that has it: then it is in no network and joined to nothing. */
+public interface NetworkNode {
+    /**
+     * @param cables  cables and AE2's blocks beside it reach it
+     * @param channel needs one
+     * @param dense   lets 32 channels through instead of 8
+     */
+    record Spec(boolean cables, boolean channel, boolean dense) {
+    }
+
+    /** Joins two of ours without a cable; true when they are joined now. */
+    boolean link(NetworkNode other);
+
+    void unlink(NetworkNode other);
+
+    boolean isLinked(NetworkNode other);
+
+    /** Has a channel, or needs none. */
+    boolean hasChannel();
+
+    /** Power, a channel where it needs one, and the network is up. */
+    boolean isActive();
+
+    /** The engine of the network it is in; null when it is in none. */
+    @Nullable NetworkService service();
+}

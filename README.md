@@ -52,11 +52,20 @@ ME 網路在 `com.lumina.bridge.network`：
 | 介面 | 是什麼 | 誰實作 |
 |---|---|---|
 | `Network` | 網路上的樣板、倉庫、能源、存檔用的物品轉換 | 各版的 `Ae2Grid` |
-| `NetworkHost` | 中樞方塊提供的資訊：並行、容量、裡面的樣板、寄放的工作 | 內容層（目前只有測試有） |
+| `NetworkHost` | 中樞方塊提供的資訊：並行、容量、裡面的樣板、寄放的工作 | 內容層的 `TwinStarHub` |
 | `NetworkService` | 引擎接手的入口 | `shared/twinstar` 的 `NetworkEngine` |
-| `HostNode` | 中樞在網路裡的位置，由 `Platform.host(…)` 建立 | 各版的 `Ae2Host` |
+| `NetworkNode` | 我們的方塊在網路裡的位置，用 `Site.node(…)` 在 `Machine.started` 時建立 | 各版的 `Ae2Node` |
+| `HostNode` | 會帶來引擎的那一種，用 `Site.host(…)` 建立 | 各版的 `Ae2Host` |
 
 中樞同時是網路裡最優先的倉庫，只收工作在等的東西，所以機器的產物會先給工作，多的才進硬碟。這樣不需要 mixin。
+
+### 中樞怎麼接上網路
+
+線纜接在**中樞接口**，控制器自己不能接線。成形時控制器每秒找一次接口並連上；接口要有頻道，兩種單元都放了，引擎才接手，否則由 AE2 自己的 CPU 合成。
+
+多方塊還沒做，先用**測試開關**代替成形：空手潛行右鍵控制器切換，貼著控制器的接口就算數。做多方塊時要把 `TwinStarHub.testFormed` 拿掉。
+
+區塊卸載或關服時，工作跟著控制器存檔；打掉控制器時，工作結束，材料退回網路，放不下的掉在地上。
 
 ### 從 AE2 的終端下單
 
@@ -74,7 +83,8 @@ ME 網路在 `com.lumina.bridge.network`：
 
 還沒接上的：
 
-- 中樞接進 ME 網路和我們自己的畫面；順序見 [docs/方塊介面設計.md](docs/方塊介面設計.md)。
+- 我們自己的畫面、多方塊、特效；順序見 [docs/方塊介面設計.md](docs/方塊介面設計.md)。
+- 中樞出現在 AE2 的樣板存取終端、把網路上的合成樣板搬進中樞、幫其他 CPU 做合成台樣板。
 - 機器（合成卡）向中樞下單，以及完成時通知玩家。
 - 機器接入接口（樣板直接送進機器）、節點圖、庫存請求。
 - 無限元件、黑洞磁碟這類超過 long 的倉庫。
@@ -156,12 +166,12 @@ IDE 一次以一個版本為主，其他版本的寫法會顯示成註解。提�
 .\gradlew :bridge:modern:1.21.1:runWorldCheck -Pagain
 ```
 
-用玩家的畫面打開那個世界，自動放下中樞、右鍵、截圖到 `run/look/screenshots/look.png` 後關閉（舊版是 `runClient`）：
+用玩家的畫面打開那個世界，自動放下中樞、右鍵、截圖到 `run/look/screenshots/` 後關閉（舊版是 `runClient`）：
 
 ```powershell
 .\gradlew :bridge:modern:1.21.1:runLook
 ```
 
-一次跑一版。檢查內容在 `bridge/check/`，六版共用同一份，不會打包進成品。`WorldCheck` 檢查世界和機器，`OrderCheck` 蓋一個真的 ME 網路下單合成，包括操作 AE2 自己的確認畫面和合成狀態畫面；`BlockCheck` 放下中樞、裝單元和樣板、右鍵、打掉，並在重開後檢查內容。
+一次跑一版。檢查內容在 `bridge/check/`，六版共用同一份，不會打包進成品。`WorldCheck` 檢查世界和機器，`OrderCheck` 蓋一個真的 ME 網路下單合成，包括操作 AE2 自己的確認畫面和合成狀態畫面；`BlockCheck` 放下中樞、裝單元和樣板、右鍵、打掉，並在重開後檢查內容；`HubCheck` 用線纜和接口把中樞接上真的 ME 網路，從終端下單，帶著工作重開，再打掉它。
 
 Gradle 要用 Java 25 執行，已在 `gradle/gradle-daemon-jvm.properties` 指定。第一次編某一版要下載並反編譯 Minecraft，很吃記憶體，所以 `gradle.properties` 限制同時最多兩件工作，不要調高。

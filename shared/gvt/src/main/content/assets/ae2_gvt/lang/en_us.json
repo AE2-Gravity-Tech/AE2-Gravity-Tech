@@ -1,5 +1,7 @@
 {
-  "message.ae2_gvt.twin_star_hub.holds": "Black hole: %s, white hole: %s, patterns: %s",
+  "message.ae2_gvt.twin_star_hub.holds": "Black hole: %s, white hole: %s, patterns: %s. %s",
   "message.ae2_gvt.twin_star_hub.unit": "%s x %s",
-  "message.ae2_gvt.twin_star_hub.no_unit": "no unit"
+  "message.ae2_gvt.twin_star_hub.no_unit": "no unit",
+  "message.ae2_gvt.twin_star_hub.test_on": "Test: the hub counts as formed while this is on. Put a hub port beside the controller.",
+  "message.ae2_gvt.twin_star_hub.test_off": "Test: the hub no longer counts as formed."
 }

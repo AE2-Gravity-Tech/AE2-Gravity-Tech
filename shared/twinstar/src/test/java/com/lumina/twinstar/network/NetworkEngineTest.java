@@ -167,10 +167,10 @@ class NetworkEngineTest {
         assertNotNull(order(INGOT, 6).job());       // 4 ore, not sent to the machine yet
         assertEquals(6, stored.get(ORE));
         room = 1;
-        Map<Key, Amount> rest = new HashMap<>();
+        Map<Key, Long> rest = new HashMap<>();
         engine.broken(hub, rest::put);
         assertEquals(7, stored.get(ORE));
-        assertEquals(Map.of(ORE, Amount.of(3)), rest);
+        assertEquals(Map.of(ORE, 3L), rest);
         assertTrue(engine.jobs().isEmpty());
     }
 

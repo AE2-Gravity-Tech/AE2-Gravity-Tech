@@ -2,6 +2,9 @@ package com.lumina.bridge.content;
 
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.network.HostNode;
+import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.World;
 
 /** A machine's place in the world: what it can ask of the block it stands in. */
@@ -15,4 +18,10 @@ public interface Site {
 
     /** Has to be saved. */
     void changed();
+
+    /** Its place in the ME network, from {@link Machine#started} on; it leaves when the machine has {@link Machine#stopped}. */
+    NetworkNode node(NetworkNode.Spec spec);
+
+    /** The same for what brings the engine. */
+    HostNode host(NetworkNode.Spec spec, NetworkHost host);
 }

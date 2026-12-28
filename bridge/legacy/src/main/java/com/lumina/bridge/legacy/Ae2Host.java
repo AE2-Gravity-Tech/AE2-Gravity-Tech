@@ -1,8 +1,9 @@
 package com.lumina.bridge.legacy;
 
 import java.util.Collections;
-import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -15,13 +16,9 @@ import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkService;
 
-import appeng.api.AEApi;
 import appeng.api.config.AccessRestriction;
 import appeng.api.config.Actionable;
-import appeng.api.networking.GridFlags;
-import appeng.api.networking.GridNotification;
 import appeng.api.networking.IGrid;
-import appeng.api.networking.IGridBlock;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.crafting.ICraftingPatternDetails;
@@ -29,7 +26,6 @@ import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.networking.crafting.ICraftingProviderHelper;
 import appeng.api.networking.events.MENetworkCellArrayUpdate;
 import appeng.api.networking.events.MENetworkCraftingPatternChange;
-import appeng.api.networking.security.IActionHost;
 import appeng.api.storage.ICellContainer;
 import appeng.api.storage.IMEInventory;
 import appeng.api.storage.IMEInventoryHandler;
@@ -37,9 +33,6 @@ import appeng.api.storage.data.IAEFluidStack;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 import appeng.api.storage.data.IItemList;
-import appeng.api.util.AECableType;
-import appeng.api.util.AEColor;
-import appeng.api.util.DimensionalCoord;
 //? if >=1.8 {
 import java.util.concurrent.Future;
 
@@ -58,16 +51,13 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.storage.ICellInventory;
 import appeng.api.storage.IStorageChannel;
 import appeng.api.util.AEPartLocation;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.world.World;
 //?} else {
 /*import appeng.api.networking.security.BaseActionSource;
 import appeng.api.storage.StorageChannel;
-import net.minecraftforge.common.util.ForgeDirection;
 *///?}
 
 import net.minecraft.inventory.InventoryCrafting;
-import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.WorldServer;
 
@@ -76,27 +66,20 @@ import net.minecraft.world.WorldServer;
  * comes to the jobs and not into the drives. And it offers the patterns the hub holds, which nothing can be sent to: AE2's own CPUs
  * plan with them too, but only the engine makes them.
  */
-final class Ae2Host implements HostNode, IGridHost, IGridBlock, IActionHost, ICellContainer, ICraftingProvider {
+final class Ae2Host extends Ae2Node implements HostNode, ICellContainer, ICraftingProvider {
     final NetworkHost host;
-    final WorldServer world;
-    private final Pos pos;
-    private final IGridNode node;
-    private boolean gone, wasActive;
+    private boolean wasActive;
+    /** by the pattern's item: AE2 and the engine ask often, and there may be 50,000 */
+    private Map<Key, ICraftingPatternDetails> read = new HashMap<>();
 
-    Ae2Host(WorldServer world, Pos pos, NetworkHost host) {
+    Ae2Host(WorldServer world, Pos pos, Spec spec, NetworkHost host) {
+        super(world, pos, spec);
         this.host = host;
-        this.world = world;
-        this.pos = pos;
-        //? if >=1.8 {
-        node = AEApi.instance().grid().createGridNode(this);
-        //?} else {
-        /*node = AEApi.instance().createGridNode(this);
-        *///?}
-        node.updateState();
     }
 
-    boolean isActive() {
-        return !gone && node.isActive();
+    @Override
+    public NetworkHost host() {
+        return host;
     }
 
     /** AE2 looks at a storage and at patterns again only when it is told. */
@@ -122,22 +105,7 @@ final class Ae2Host implements HostNode, IGridHost, IGridBlock, IActionHost, ICe
         *///?}
         if (there == null || gone)
             return false;
-        try {
-            //? if >=1.8 {
-            AEApi.instance().grid().createGridConnection(node, there);
-            //?} else {
-            /*AEApi.instance().createGridConnection(node, there);
-            *///?}
-            return true;
-        } catch (Exception e) {     // AE2's own, of another package in each version: no permission there
-            return false;
-        }
-    }
-
-    @Override
-    public @Nullable NetworkService service() {
-        IGrid grid = gone ? null : node.getGrid();
-        return grid == null ? null : ((Ae2Engine) grid.getCache(Ae2Engine.class)).engine();
+        return linkTo(there);
     }
 
     @Override
@@ -146,116 +114,23 @@ final class Ae2Host implements HostNode, IGridHost, IGridBlock, IActionHost, ICe
             node.getGrid().postEvent(new MENetworkCraftingPatternChange(this, node));
     }
 
-    @Override
-    public void destroy() {
-        if (!gone) {
-            node.destroy();
-            gone = true;
-        }
-    }
-
-    @Override
-    public IGridNode getActionableNode() {
-        return node;
-    }
-
-    //? if >=1.8 {
-    @Override
-    public IGridNode getGridNode(AEPartLocation side) {
-        return node;
-    }
-
-    @Override
-    public AECableType getCableConnectionType(AEPartLocation side) {
-        return AECableType.NONE;
-    }
-
-    @Override
-    public EnumSet<EnumFacing> getConnectableSides() {
-        return EnumSet.noneOf(EnumFacing.class);
-    }
-    //?} else {
-    /*@Override
-    public IGridNode getGridNode(ForgeDirection side) {
-        return node;
-    }
-
-    @Override
-    public AECableType getCableConnectionType(ForgeDirection side) {
-        return AECableType.NONE;
-    }
-
-    @Override
-    public EnumSet<ForgeDirection> getConnectableSides() {
-        return EnumSet.noneOf(ForgeDirection.class);
-    }
-    *///?}
-
-    @Override
-    public void securityBreak() {
-        destroy();
-    }
-
-    @Override
-    public double getIdlePowerUsage() {
-        return 10;
-    }
-
-    @Override
-    public EnumSet<GridFlags> getFlags() {
-        return EnumSet.of(GridFlags.REQUIRE_CHANNEL);
-    }
-
-    @Override
-    public boolean isWorldAccessible() {
-        return false;
-    }
-
-    @Override
-    public DimensionalCoord getLocation() {
-        return new DimensionalCoord(world, pos.x(), pos.y(), pos.z());
-    }
-
-    @Override
-    public AEColor getGridColor() {
-        //? if >=1.8 {
-        return AEColor.TRANSPARENT;
-        //?} else {
-        /*return AEColor.Transparent;
-        *///?}
-    }
-
-    @Override
-    public void onGridNotification(GridNotification notification) {
-    }
-
-    @Override
-    public void setNetworkStatus(IGrid grid, int channelsInUse) {
-    }
-
-    @Override
-    public IGridHost getMachine() {
-        return this;
-    }
-
-    @Override
-    public void gridChanged() {
-    }
-
-    @Override
-    public @Nullable ItemStack getMachineRepresentation() {
-        return Stacks.EMPTY;
-    }
-
     // ── the patterns the hub holds ──
 
     @Override
     public void provideCrafting(ICraftingProviderHelper to) {
+        Map<Key, ICraftingPatternDetails> now = new HashMap<>();
         for (Key item : host.patterns()) {
-            ICraftingPatternDetails details = item.handle(Keys.ItemHandle.class) == null ? null : Ae2Grid.pattern(Stacks.of(item, 1), world);
-            if (details != null)
+            if (item.handle(Keys.ItemHandle.class) == null)
+                continue;
+            ICraftingPatternDetails details = read.get(item);
+            if (details == null)
+                details = Ae2Grid.pattern(Stacks.of(item, 1), world);
+            if (details != null) {
+                now.put(item, details);
                 to.addCraftingOption(this, details);
+            }
         }
+        read = now;
     }
 
     @Override

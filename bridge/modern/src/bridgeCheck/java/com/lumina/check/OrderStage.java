@@ -139,6 +139,12 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public void cable(Pos below, Pos pos) {
+        appeng.api.parts.PartHelper.setPart(level, Positions.toMc(pos), null, null,
+                (appeng.api.parts.IPartItem<?>) stack(GameCheck.item("ae2:fluix_glass_cable"), 1).getItem());
+    }
+
+    @Override
     public void breakBlock(Pos pos) {
         level.destroyBlock(Positions.toMc(pos), true);
     }
