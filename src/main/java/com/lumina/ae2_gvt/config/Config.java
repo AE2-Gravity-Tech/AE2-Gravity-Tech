@@ -64,9 +64,10 @@ public class Config {
                 .defineInRange("linkAllRadius", 16, 1, 64);
         LINK_ALL_MAX = BUILDER.comment("Machine Linker, Ctrl + right click: the most machines one click links")
                 .defineInRange("linkAllMax", 64, 1, 512);
-        REAL_CRAFTING = BUILDER.comment("Crafting-table patterns the twin-star hub finishes itself: false = it takes the materials and gives what the pattern was written with;",
-                "true = it runs the real recipe with the items it actually uses, so tools that wear, tools that do not, and buckets leave what the recipe says")
-                .define("realCrafting", false);
+        // not the older "realCrafting": that one was off by default, and every config file already written says so
+        REAL_CRAFTING = BUILDER.comment("Crafting-table patterns the twin-star hub finishes itself: true = it runs the real recipe with the items it actually uses,",
+                "so tools that wear, tools that do not, and buckets leave what the recipe says; false = it takes the materials and gives what the pattern was written with")
+                .define("runRealRecipes", true);
         CPU_PERF_PANEL = BUILDER.comment("Crafting status screens: false = the server no longer measures and sends the memory and speed panel of hub jobs",
                 "(saves a little server time per open screen; the panel disappears)")
                 .define("cpuPerfPanel", true);
