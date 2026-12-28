@@ -246,6 +246,11 @@ public final class EngineCheck {
             throw new AssertionError("the hub is not there: " + blocks);
         int started = com.lumina.bridge.ModContent.startAll(new com.lumina.bridge.Platform() {
             @Override
+            public java.nio.file.Path configFolder() {
+                return java.nio.file.Paths.get("there is none");
+            }
+
+            @Override
             public com.lumina.bridge.content.Items items() {
                 return null;        // only machines ask, and there is no world
             }

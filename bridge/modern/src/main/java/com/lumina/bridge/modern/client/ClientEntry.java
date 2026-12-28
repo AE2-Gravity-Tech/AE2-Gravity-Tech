@@ -43,6 +43,7 @@ public final class ClientEntry {
 
     public static void start(IEventBus bus) {
         bus.addListener(DressedModel::wrap);
+        EffectRenderer.start(bus);
         //? if >=26.4 {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;

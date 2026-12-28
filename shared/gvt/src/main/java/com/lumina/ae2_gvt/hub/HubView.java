@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.hub;
 
+import com.lumina.ae2_gvt.Options;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.screen.Canvas;
@@ -19,10 +20,15 @@ final class HubView implements View {
     private static final int LABEL = 0xFF404040, VALUE = 0xFF2A2A40, COUNT = 0xFF606070;
     /** Running: blue; not running: orange. Told apart without red and green, and in words. */
     private static final int ON = 0xFF2F6FB0, OFF = 0xFFB0601C;
+    private static final String EFFECTS = "gui.ae2_gvt.effects";
     private static final int RIGHT = 187;
 
     /** Arrow into a tray. */
     private static final List<String> TRAY = List.of("...##...", "...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "########");
+
+    /** A star; struck through while it is off. */
+    private static final List<String> STAR = List.of("...#....", "...#....", "..###...", "#######.", "..###...", "...#....", "...#....", "........"),
+            NO_STAR = List.of("...#...#", "...#..#.", "..##.#..", "####.##.", "...#.#..", "..#.#...", ".#..#...", "#.......");
 
     private Controls controls;
     private Scroll scroll;
@@ -50,6 +56,22 @@ final class HubView implements View {
             public void pressed() {
                 if (controls.isShiftDown())
                     controls.act(HubPanel.MIGRATE, 0);
+            }
+        });
+        controls.button(new Button() {
+            @Override
+            public List<String> icon() {
+                return Options.effects() ? STAR : NO_STAR;
+            }
+
+            @Override
+            public List<Text> hint() {
+                return List.of(Text.of(EFFECTS + (Options.effects() ? ".on" : ".off")), Text.of(EFFECTS + ".hint"));
+            }
+
+            @Override
+            public void pressed() {
+                Options.effects(!Options.effects());
             }
         });
     }

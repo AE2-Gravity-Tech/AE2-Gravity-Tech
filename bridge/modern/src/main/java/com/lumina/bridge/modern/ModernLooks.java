@@ -4,6 +4,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.effect.EffectSpec;
 import com.lumina.bridge.look.Dress;
 import com.lumina.bridge.look.Looks;
 import com.lumina.bridge.modern.client.ClientEntry;
@@ -12,13 +13,16 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 //? if >=1.21
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** How our blocks look while their structure is formed: what the server tells of it, and who draws it. */
 public final class ModernLooks {
@@ -51,6 +55,15 @@ public final class ModernLooks {
     /** The state whose model a dress begins with. */
     public static BlockState formed(Dress dress, BlockState placed) {
         return (dress.own() ? placed : Blocks.named(dress.model()).defaultBlockState()).setValue(SpecBlock.FORMED, true);
+    }
+
+    /** Machines that draw something round them, by the type of their block entity. */
+    public static Map<BlockEntityType<MachineEntity>, EffectSpec> effects() {
+        Map<BlockEntityType<MachineEntity>, EffectSpec> out = new LinkedHashMap<>();
+        for (SpecBlock block : Blocks.all())
+            if (block instanceof MachineBlock machine && block.spec.effect() != null)
+                out.put(machine.type, block.spec.effect());
+        return out;
     }
 
     /** As they are in the world. */

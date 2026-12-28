@@ -20,6 +20,7 @@ public final class GravityTech implements ModContent {
 
     @Override
     public void start(Platform platform) {
+        Options.start(platform);
         Hub.items = platform.items();
         Multiblocks.start(platform.structures());
         HubStructure.register();

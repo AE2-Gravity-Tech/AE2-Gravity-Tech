@@ -90,6 +90,11 @@ public final class LegacyEntry implements Platform {
     }
 
     @Override
+    public java.nio.file.Path configFolder() {
+        return Loader.instance().getConfigDir().toPath();
+    }
+
+    @Override
     public HostNode host(World world, Pos pos, NetworkHost host) {
         return Worlds.host(world, pos, host);
     }

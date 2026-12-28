@@ -94,6 +94,25 @@ ME 網路在 `com.lumina.bridge.network`：
 | 哪座結構成形了 | `shared/multiblock` 的 `Seen` |
 | 把算好的面畫出來 | 各版 bridge 的 `DressedModel` |
 
+### 特效
+
+成形的中樞會畫出黑洞、白洞、噴流、蟲洞橋和資料弧線。它是一批頂點加一支著色器，兩者都只寫一份：
+
+| 部分 | 寫在哪裡 |
+|---|---|
+| 形狀和動作 | `HubEffect`，形狀取自 1.21.1 的 `HexagramHubRenderer` |
+| 著色器的內容 | 1.21.1 的 `voxel_core_fx.fsh`；`effects.txt` 列出要取哪些 |
+| 著色器的開頭 | `bridge/shaders/`，每代一份，編譯時接上內容 |
+| 送進遊戲 | 各版 bridge 的 `EffectRenderer` |
+
+中樞畫面左側的星形按鈕可以開關特效，只影響自己的畫面。設定存在 `config/ae2_gvt.properties`，裡面的 `hubDetail`（0 到 2）可以降低細緻度。
+
+1.20.1 和 1.21.1 開著 Iris／Oculus 光影包時，特效會延到光影包畫完之後才畫；其他版本還沒處理光影包。
+
+26.4 開啟「改良透明」時，光會多分三個階段畫，每種半透明的特效都要附上這些階段，否則遊戲會當機；做法見 `EffectRenderer` 和 `bridge/shaders/26.4/tail.fsh`。
+
+只拍中樞和特效的測試：先設環境變數 `LOOK=effects`，再執行 `runLook`（舊版是 `runClient`）；26.4 加上 `LOOK_TRANSPARENCY=1` 會打開改良透明。
+
 1.7.10 和 1.12.2 的 AE2 沒有平滑石英半磚，中樞在這兩版改用賽特斯石英半磚（`Structures.named`）。
 
 ### 從 AE2 的終端下單
@@ -112,9 +131,8 @@ ME 網路在 `com.lumina.bridge.network`：
 
 還沒接上的：
 
-- 成形後的特效（黑洞與白洞）；順序見 [docs/方塊介面設計.md](docs/方塊介面設計.md)。
 - 中樞出現在 AE2 的樣板存取終端、幫其他 CPU 做合成台樣板。
-- 中樞畫面左側的理論檢視器、用量紀錄和特效開關；JEI／EMI 的查詢與收藏。
+- 中樞畫面左側的理論檢視器和用量紀錄；JEI／EMI 的查詢與收藏。
 - 機器（合成卡）向中樞下單，以及完成時通知玩家。
 - 機器接入接口（樣板直接送進機器）、節點圖、庫存請求。
 - 無限元件、黑洞磁碟這類超過 long 的倉庫。

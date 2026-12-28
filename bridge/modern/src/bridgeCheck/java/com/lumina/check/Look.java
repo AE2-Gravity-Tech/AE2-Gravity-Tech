@@ -49,6 +49,9 @@ final class Look {
         // what comes next is done in the screen: once the server has opened it
         if ((ticks == 129 || ticks == 154 || ticks == 267) && !(mc.player.containerMenu instanceof com.lumina.bridge.modern.MachineMenu) && ++waited < 400)
             return;
+        // LOOK=effects: only the hub as a whole and what it draws
+        if ("effects".equals(System.getenv("LOOK")) && (ticks == 60 || ticks == 560))
+            ticks = ticks == 60 ? 289 : 900;
         switch (++ticks) {
             case 20, 60 -> stand(mc, 6.5, 101.4, 8.5, 0, 12);
             case 100 -> click(mc, BESIDE.above(), Direction.UP);         // the hub in the hand, into the air
@@ -87,12 +90,37 @@ final class Look {
             case 772 -> top(mc, new com.lumina.bridge.content.Structures.Block("ae2_gvt:hub_pillar", null, com.lumina.bridge.content.Structures.Half.WHOLE));
             case 830 -> picture(mc, "again.png");
             // what shines at night
-            case 832 -> mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(mc.getSingleplayerServer().createCommandSourceStack(), "time set 18000"));
+            case 832 -> command(mc, "time set 18000");
             case 900 -> picture(mc, "night.png");
-            case 920 -> mc.stop();
+            // between its rings, both holes in sight: by day, by night, and switched off
+            case 902 -> {
+                //? if >=26.4 {
+                /*if (System.getenv("LOOK_TRANSPARENCY") != null)       // the game puts it back when it is only written in its options
+                    mc.options.improvedTransparency().set(true);
+                *///?}
+                command(mc, "time set 6000");
+                stand(mc, 400, 71, 455, 180, 0);
+            }
+            case 1000 -> {
+                picture(mc, "effect.png");
+                //? if >=26.4
+                /*System.out.println("look: improved transparency " + mc.options.improvedTransparency().get());*/
+            }
+            case 1002 -> command(mc, "time set 18000");
+            case 1040 -> picture(mc, "effect-night.png");
+            case 1042 -> stand(mc, 372, 72, 412, 180, 10);
+            case 1100 -> picture(mc, "hole.png");
+            case 1102 -> com.lumina.ae2_gvt.Options.effects(false);
+            case 1110 -> picture(mc, "off.png");
+            case 1112 -> com.lumina.ae2_gvt.Options.effects(true);
+            case 1130 -> mc.stop();
             default -> {
             }
         }
+    }
+
+    private static void command(Minecraft mc, String words) {
+        mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(mc.getSingleplayerServer().createCommandSourceStack(), words));
     }
 
     /** The hub's highest block. */

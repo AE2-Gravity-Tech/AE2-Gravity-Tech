@@ -20,6 +20,9 @@ public interface Platform {
     /** Something that should not have happened; {@code error} may be null. */
     void warn(String message, @Nullable Throwable error);
 
+    /** Where the player's settings are kept. */
+    java.nio.file.Path configFolder();
+
     /** Puts a host at {@code pos}, in no network yet. */
     HostNode host(World world, Pos pos, NetworkHost host);
 

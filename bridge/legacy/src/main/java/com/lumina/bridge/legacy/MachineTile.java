@@ -6,11 +6,14 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import com.lumina.bridge.Face;
+import com.lumina.bridge.ModId;
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.effect.EffectSpec;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.network.HostNode;
@@ -37,12 +40,18 @@ import appeng.api.util.AEPartLocation;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.items.CapabilityItemHandler;
 //?} else {
-/*import net.minecraft.block.Block;
+/*import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.block.Block;
 import net.minecraft.inventory.ISidedInventory;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraftforge.common.util.ForgeDirection;
 *///?}
 
@@ -81,12 +90,44 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
         *///?}
     }
 
+    BlockSpec spec() {
+        if (block == null)
+            block = (MachineBlock) getBlockType();
+        return block.spec;
+    }
+
+    /** Its structure is formed; on the player's computer. */
+    boolean looksFormed() {
+        return LegacyLooks.ROOM.isFormed(ModId.ID + ":" + spec().id(), pos());
+    }
+
+    private static final double FARTHEST = 512;
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        return spec().effect() == null ? super.getMaxRenderDistanceSquared() : FARTHEST * FARTHEST;
+    }
+
+    /** All that its effect reaches. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        EffectSpec effect = spec().effect();
+        if (effect == null)
+            return super.getRenderBoundingBox();
+        int x = pos().x(), y = pos().y(), z = pos().z(), reach = effect.reach();
+        //? if >=1.8 {
+        return new AxisAlignedBB(x - reach, y, z - reach, x + reach + 1, y + effect.up(), z + reach + 1);
+        //?} else {
+        /*return AxisAlignedBB.getBoundingBox(x - reach, y, z - reach, x + reach + 1, y + effect.up(), z + reach + 1);
+        *///?}
+    }
+
     /** On the server only. */
     Machine machine() {
         if (machine == null) {
-            if (block == null)
-                block = (MachineBlock) getBlockType();
-            machine = block.spec.machine().apply(this);
+            machine = spec().machine().apply(this);
             machine.load(saved);
             saved = new Data();
         }

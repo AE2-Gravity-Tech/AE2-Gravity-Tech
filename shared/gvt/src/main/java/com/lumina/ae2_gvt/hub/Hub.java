@@ -46,7 +46,7 @@ public final class Hub {
     }
 
     public static void register(Registrar registrar) {
-        registrar.block(metal("twin_star_hub").withLight(15).turned(Turn.FRONT).withFormedLook().withMachine(TwinStarHub::new));
+        registrar.block(metal("twin_star_hub").withLight(15).turned(Turn.FRONT).withFormedLook().withEffect(HubEffect.SPEC).withMachine(TwinStarHub::new));
         registrar.block(metal("hub_port").standingIn("hub_port_overlay").withMachine(HubPort::new));
         for (String tier : TIERS) {
             registrar.block(metal(tier + CRAFTING));

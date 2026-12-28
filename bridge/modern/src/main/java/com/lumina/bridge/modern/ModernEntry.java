@@ -81,6 +81,15 @@ public final class ModernEntry implements Platform {
     }
 
     @Override
+    public java.nio.file.Path configFolder() {
+        //? if >=1.21 {
+        return net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
+        //?} else {
+        /*return net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get();
+        *///?}
+    }
+
+    @Override
     public HostNode host(World world, Pos pos, NetworkHost host) {
         return Worlds.host(world, pos, host);
     }

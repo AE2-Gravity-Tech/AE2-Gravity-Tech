@@ -73,6 +73,9 @@ public final class Look {
         // what comes next is done in the screen: once the server has opened it
         if ((ticks == 129 || ticks == 154 || ticks == 267) && !(mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer) && ++held < 400)
             return;
+        // LOOK=effects: only the hub as a whole and what it draws
+        if ("effects".equals(System.getenv("LOOK")) && (ticks == 60 || ticks == 1300))
+            ticks = ticks == 60 ? 289 : 1900;
         switch (++ticks) {
             case 20:
             case 60:
@@ -154,20 +157,52 @@ public final class Look {
                 picture(mc, "again.png");
                 break;
             case 1802:      // what shines at night
-                //? if >=1.8 {
-                mc.getIntegratedServer().addScheduledTask(() -> mc.getIntegratedServer().getWorld(0).setWorldTime(18000));
-                //?} else {
-                /*mc.getIntegratedServer().worldServerForDimension(0).setWorldTime(18000);
-                *///?}
+                time(mc, 18000);
                 break;
             case 1870:
                 picture(mc, "night.png");
                 break;
-            case 1890:
+            case 1902:      // between its rings, both holes in sight: by day, by night, and switched off
+                time(mc, 6000);
+                stand(mc, 400, 71, 455, 180, 0);
+                break;
+            case 2000:
+                picture(mc, "effect.png");
+                break;
+            case 2002:
+                time(mc, 18000);
+                break;
+            case 2050:
+                picture(mc, "effect-night.png");
+                break;
+            case 2052:
+                stand(mc, 372, 72, 412, 180, 10);
+                break;
+            case 2110:
+                picture(mc, "hole.png");
+                break;
+            case 2112:
+                com.lumina.ae2_gvt.Options.effects(false);
+                break;
+            case 2120:
+                picture(mc, "off.png");
+                break;
+            case 2122:
+                com.lumina.ae2_gvt.Options.effects(true);
+                break;
+            case 2140:
                 mc.shutdown();
                 break;
             default:
         }
+    }
+
+    private static void time(Minecraft mc, long time) {
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(() -> mc.getIntegratedServer().getWorld(0).setWorldTime(time));
+        //?} else {
+        /*mc.getIntegratedServer().worldServerForDimension(0).setWorldTime(time);
+        *///?}
     }
 
     /** The hub's highest block. */

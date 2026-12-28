@@ -38,6 +38,7 @@ public final class BlockPictures {
 
     //? if >=1.8 {
     static void start(Blocks blocks) {
+        EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
 
@@ -62,6 +63,7 @@ public final class BlockPictures {
     //?} else {
     /*// 1.7.10 has no models: GTNHLib, which AE2 needs too, draws those of newer versions
     static void start(Blocks blocks) {
+        EffectRenderer.start();
         ModelRegistry.registerModid(ModId.ID);
         for (SpecBlock block : blocks.blocks) {
             if (block.spec.turn() == BlockSpec.Turn.FRONT)

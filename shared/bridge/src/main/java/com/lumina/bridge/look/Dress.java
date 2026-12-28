@@ -50,6 +50,12 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
             return looks;
         }
 
+        /** The block there is one of a formed structure. Any thread. */
+        public boolean isFormed(String id, Pos pos) {
+            Looks looks = this.looks;
+            return looks != null && looks.at(pos, id) != null;
+        }
+
         /** Pictures of all layers there may be. */
         public List<String> pictures() {
             List<String> out = new ArrayList<>();

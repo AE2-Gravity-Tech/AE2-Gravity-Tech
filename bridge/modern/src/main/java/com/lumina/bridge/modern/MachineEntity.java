@@ -6,12 +6,15 @@ import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.util.AECableType;
 import com.lumina.bridge.Face;
+import com.lumina.bridge.ModId;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.Positions;
+import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.effect.EffectSpec;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
@@ -25,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 //? if >=26.1 {
 /*import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -45,7 +49,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
-final class MachineEntity extends BlockEntity implements Site, IInWorldGridNodeHost {
+public final class MachineEntity extends BlockEntity implements Site, IInWorldGridNodeHost {
     private static final String TAG = "machine";
     private static final int MOST_STACKS = 4096;
 
@@ -61,6 +65,30 @@ final class MachineEntity extends BlockEntity implements Site, IInWorldGridNodeH
         super(block.type, pos, state);
         this.block = block;
     }
+
+    public BlockSpec spec() {
+        return block.spec;
+    }
+
+    /** Its structure is formed; on the player's computer. */
+    public boolean looksFormed() {
+        return ModernLooks.ROOM.isFormed(ModId.ID + ":" + block.spec.id(), pos());
+    }
+
+    /** All that its effect reaches. */
+    public AABB effectBox() {
+        EffectSpec effect = block.spec.effect();
+        BlockPos at = getBlockPos();
+        return effect == null ? new AABB(at)
+                : new AABB(at.getX() - effect.reach(), at.getY(), at.getZ() - effect.reach(), at.getX() + effect.reach() + 1, at.getY() + effect.up(), at.getZ() + effect.reach() + 1);
+    }
+
+    //? if <1.21 {
+    /*@Override
+    public AABB getRenderBoundingBox() {
+        return effectBox();
+    }
+    *///?}
 
     /** On the server only. */
     Machine machine() {
