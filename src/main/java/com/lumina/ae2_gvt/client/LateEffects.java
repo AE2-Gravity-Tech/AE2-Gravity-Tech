@@ -9,6 +9,7 @@ import com.lumina.ae2_gvt.compat.ShaderPacks;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.Minecraft;
@@ -104,8 +105,11 @@ public final class LateEffects<T extends BlockEntity> implements BlockEntityRend
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void draw(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && !QUEUED.isEmpty())
-            captureDepth();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
+            LevelPass.keepView(event);
+            if (!QUEUED.isEmpty())
+                captureDepth();
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || QUEUED.isEmpty())
             return;
         Vec3 camera = event.getCamera().getPosition();
@@ -118,10 +122,14 @@ public final class LateEffects<T extends BlockEntity> implements BlockEntityRend
                     Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0);
         }
         LevelPass.run(event, () -> {
+            // as in the level itself: the camera's turn is in the stack (the shaders take it out again), not in the model-view matrix
+            PoseStack modelView = RenderSystem.getModelViewStack();
+            modelView.setIdentity();
+            RenderSystem.applyModelViewMatrix();
             QUEUED.forEach((be, draw) -> {
                 if (be.isRemoved())
                     return;
-                PoseStack pose = new PoseStack();
+                PoseStack pose = LevelPass.turned();
                 pose.translate(be.getBlockPos().getX() - camera.x, be.getBlockPos().getY() - camera.y, be.getBlockPos().getZ() - camera.z);
                 draw.accept(pose, partial);
                 SceneSnapshot.BUFFERS.endBatch();
