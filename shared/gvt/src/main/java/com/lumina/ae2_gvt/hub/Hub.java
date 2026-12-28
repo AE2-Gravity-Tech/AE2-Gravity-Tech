@@ -47,21 +47,21 @@ public final class Hub {
 
     public static void register(Registrar registrar) {
         registrar.block(metal("twin_star_hub").withLight(15).turned(Turn.FRONT).withFormedLook().withMachine(TwinStarHub::new));
-        registrar.block(metal("hub_port").withMachine(HubPort::new));
+        registrar.block(metal("hub_port").standingIn("hub_port_overlay").withMachine(HubPort::new));
         for (String tier : TIERS) {
             registrar.block(metal(tier + CRAFTING));
             registrar.block(metal(tier + COMPUTING));
         }
         // what it is built of; the blocks round the sphere light its inside, which is too far from the crystals
-        registrar.block(metal("structure_frame").withFormedLook());
-        registrar.block(metal("machine_frame"));
+        registrar.block(metal("structure_frame").withFormedLook().withJoinedLook("structure_frame_formed", 4));
+        registrar.block(metal("machine_frame").withJoinedLook("machine_frame_joined", 1));
         registrar.block(stone("hub_helix_black").withLight(12).withFormedLook());
         registrar.block(stone("hub_helix_white").withLight(12).withFormedLook());
         registrar.block(stone("hub_ring").withLight(15).asBand().withFormedLook());
         registrar.block(stone("hub_pillar").withLight(10).turned(Turn.AXIS).withFormedLook());
-        registrar.block(crystal("gravity_block", 8));
-        registrar.block(crystal("antigravity_block", 12));
-        registrar.block(crystal("paradox_block", 15));
+        registrar.block(crystal("gravity_block", 8).withJoinedLook("gravity_block_joined", 1));
+        registrar.block(crystal("antigravity_block", 12).withJoinedLook("antigravity_block_joined", 1));
+        registrar.block(crystal("paradox_block", 15).withJoinedLook("paradox_block_joined", 1));
         registrar.screen(HubPanel.SCREEN);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);

@@ -79,10 +79,26 @@ final class Look {
             // and all of it
             case 290 -> stand(mc, 400, 85, 560, 180, 8);
             case 560 -> picture(mc, "structure.png");
-            case 600 -> mc.stop();
+            // near to where its rings pass, formed and, with one block of it gone, not
+            case 570 -> stand(mc, 401, 54, 468, 180, 30);
+            case 690 -> picture(mc, "formed.png");
+            case 692 -> top(mc, com.lumina.bridge.content.Structures.Block.AIR);
+            case 770 -> picture(mc, "unformed.png");
+            case 772 -> top(mc, new com.lumina.bridge.content.Structures.Block("ae2_gvt:hub_pillar", null, com.lumina.bridge.content.Structures.Half.WHOLE));
+            case 830 -> picture(mc, "again.png");
+            // what shines at night
+            case 832 -> mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getCommands().performPrefixedCommand(mc.getSingleplayerServer().createCommandSourceStack(), "time set 18000"));
+            case 900 -> picture(mc, "night.png");
+            case 920 -> mc.stop();
             default -> {
             }
         }
+    }
+
+    /** The hub's highest block. */
+    private static void top(Minecraft mc, com.lumina.bridge.content.Structures.Block block) {
+        mc.getSingleplayerServer().execute(() -> com.lumina.lmb.world.Multiblocks.game().place(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()),
+                com.lumina.bridge.Positions.of(CONTROLLER.above(120)), block));
     }
 
     private static void move(Minecraft mc, int slot) {

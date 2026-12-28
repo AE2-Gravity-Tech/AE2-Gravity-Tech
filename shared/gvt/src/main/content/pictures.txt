@@ -1,1 +1,7 @@
 gui/twin_star_hub
+block/structure_frame_formed
+block/machine_frame_joined
+block/gravity_block_joined
+block/antigravity_block_joined
+block/paradox_block_joined
+block/hub_port_overlay

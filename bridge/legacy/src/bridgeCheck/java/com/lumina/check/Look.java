@@ -8,10 +8,12 @@ import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.TwinStarHub;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.legacy.Worlds;
 import com.lumina.bridge.port.World;
+import com.lumina.lmb.world.Multiblocks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -133,11 +135,48 @@ public final class Look {
             case 1300:
                 picture(mc, "structure.png");
                 break;
-            case 1340:
+            case 1310:      // near to where its rings pass, formed and, with one block of it gone, not
+                stand(mc, 401, 54, 468, 180, 30);
+                break;
+            case 1500:
+                picture(mc, "formed.png");
+                break;
+            case 1502:
+                top(mc, Structures.Block.AIR);
+                break;
+            case 1650:
+                picture(mc, "unformed.png");
+                break;
+            case 1652:
+                top(mc, new Structures.Block("ae2_gvt:hub_pillar", null, Structures.Half.WHOLE));
+                break;
+            case 1800:
+                picture(mc, "again.png");
+                break;
+            case 1802:      // what shines at night
+                //? if >=1.8 {
+                mc.getIntegratedServer().addScheduledTask(() -> mc.getIntegratedServer().getWorld(0).setWorldTime(18000));
+                //?} else {
+                /*mc.getIntegratedServer().worldServerForDimension(0).setWorldTime(18000);
+                *///?}
+                break;
+            case 1870:
+                picture(mc, "night.png");
+                break;
+            case 1890:
                 mc.shutdown();
                 break;
             default:
         }
+    }
+
+    /** The hub's highest block. */
+    private static void top(Minecraft mc, Structures.Block block) {
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(() -> Multiblocks.game().place(Worlds.of(mc.getIntegratedServer().getWorld(0)), Pos.of(400, 130, 400), block));
+        //?} else {
+        /*Multiblocks.game().place(Worlds.of(mc.getIntegratedServer().worldServerForDimension(0)), Pos.of(400, 130, 400), block);
+        *///?}
     }
 
     private static void fill(World world) {

@@ -27,15 +27,22 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 
 /** The mod's blocks, made of their {@link BlockSpec}s. */
 public final class Blocks implements Registrar {
+    private static final Map<BlockSpec, SpecBlock> BY_SPEC = new HashMap<>();
     final List<SpecBlock> blocks = new ArrayList<>();
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
 
+    static SpecBlock named(BlockSpec spec) {
+        return BY_SPEC.get(spec);
+    }
+
     @Override
     public void block(BlockSpec spec) {
         SpecBlock block = SpecBlock.of(spec);
+        BY_SPEC.put(spec, block);
         block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
         blocks.add(block);
+        LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
         //? if <1.8
         /*GameRegistry.registerBlock(block, spec.id());*/
     }

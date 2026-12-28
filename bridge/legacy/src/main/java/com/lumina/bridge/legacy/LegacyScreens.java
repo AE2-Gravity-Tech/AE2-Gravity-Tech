@@ -35,7 +35,7 @@ import cpw.mods.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import cpw.mods.fml.relauncher.Side;
 *///?}
 
-/** Our screens, and the two packets between a screen and its panel. */
+/** Our screens, and the two packets between a screen and its panel; and the way for the one of {@link LegacyLooks}. */
 public final class LegacyScreens implements IGuiHandler {
     private static final List<ScreenSpec> SCREENS = new ArrayList<>();
     private static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel(ModId.ID);
@@ -48,6 +48,7 @@ public final class LegacyScreens implements IGuiHandler {
         NetworkRegistry.INSTANCE.registerGuiHandler(mod, new LegacyScreens());
         CHANNEL.registerMessage(ShownArrived.class, Shown.class, 0, Side.CLIENT);
         CHANNEL.registerMessage(ActArrived.class, Act.class, 1, Side.SERVER);
+        CHANNEL.registerMessage(LegacyLooks.ToldArrived.class, LegacyLooks.Told.class, 2, Side.CLIENT);
     }
 
     static void open(EntityPlayerMP player, ScreenSpec spec, MachineTile machine) {
@@ -75,6 +76,11 @@ public final class LegacyScreens implements IGuiHandler {
     static void show(EntityPlayerMP player, int window, Data data) {
         if (!(player instanceof GuiFakePlayer))
             CHANNEL.sendTo(new Shown(window, data), player);
+    }
+
+    static void send(EntityPlayerMP player, LegacyLooks.Told packet) {
+        if (!(player instanceof GuiFakePlayer))
+            CHANNEL.sendTo(packet, player);
     }
 
     /** From the player's computer. */

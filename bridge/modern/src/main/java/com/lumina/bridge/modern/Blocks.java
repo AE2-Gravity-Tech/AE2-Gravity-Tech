@@ -49,11 +49,13 @@ import java.util.Map;
 
 /** The mod's blocks, made of their {@link BlockSpec}s when the game asks for them. */
 final class Blocks implements Registrar {
+    private static Blocks here;
     private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     Blocks(IEventBus bus) {
+        here = this;
         bus.addListener(this::register);
         //? if >=1.21 {
         bus.addListener(this::capabilities);
@@ -65,9 +67,18 @@ final class Blocks implements Registrar {
         *///?}
     }
 
+    static java.util.Collection<SpecBlock> all() {
+        return here.blocks.values();
+    }
+
+    static SpecBlock named(BlockSpec spec) {
+        return here.blocks.get(spec);
+    }
+
     @Override
     public void block(BlockSpec spec) {
         blocks.put(spec, null);
+        ModernLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
     }
 
     @Override

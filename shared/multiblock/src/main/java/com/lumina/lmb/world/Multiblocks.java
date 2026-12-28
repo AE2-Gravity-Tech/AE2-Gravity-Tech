@@ -11,6 +11,7 @@ import com.lumina.lmb.core.Engine;
 import com.lumina.lmb.core.Instance;
 import com.lumina.lmb.core.Problem;
 import com.lumina.lmb.core.Record;
+import com.lumina.lmb.core.StructureListener;
 import com.lumina.lmb.core.WorldView;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,6 +26,7 @@ import java.util.Map;
 public final class Multiblocks {
     private static final Map<String, Definition<Block>> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<World, Level> LEVELS = new HashMap<>();
+    private static final Map<String, Map<String, String>> STANDS_FOR = new LinkedHashMap<>();
     private static Structures game;
 
     private Multiblocks() {
@@ -33,6 +35,7 @@ public final class Multiblocks {
     /** Once, while the game starts. */
     public static void start(Structures structures) {
         game = structures;
+        structures.looks(new Seen(DEFINITIONS, STANDS_FOR));
         structures.watch("lumina_multiblock", Level::new);
     }
 
@@ -40,9 +43,14 @@ public final class Multiblocks {
         return game;
     }
 
-    /** While the game starts, before a world is there. */
-    public static void register(Definition<Block> definition) {
+    /**
+     * While the game starts, before a world is there.
+     *
+     * @param standsFor by role: the block whose look all have there while it is formed, for roles that take more than one
+     */
+    public static void register(Definition<Block> definition, Map<String, String> standsFor) {
         DEFINITIONS.put(definition.id(), definition);
+        STANDS_FOR.put(definition.id(), standsFor);
     }
 
     /** The structure whose controller is at {@code pos}; null when there is none. */
@@ -68,13 +76,14 @@ public final class Multiblocks {
     }
 
     /** The core packs positions as {@link Pos} does. */
-    private static final class Level implements Structures.Watcher, WorldView<Block> {
+    private static final class Level implements Structures.Watcher, WorldView<Block>, StructureListener<Block> {
         private final World world;
         private final Engine<Block> engine;
 
         Level(World world, Runnable dirty) {
             this.world = world;
             engine = new Engine<>(this, DEFINITIONS, dirty);
+            engine.addObserver(this);
             LEVELS.put(world, this);
         }
 
@@ -116,6 +125,37 @@ public final class Multiblocks {
         @Override
         public void closed() {
             LEVELS.remove(world);
+        }
+
+        // ── what players see of it ──
+
+        @Override
+        public Map<Pos, Data> shown() {
+            Map<Pos, Data> out = new LinkedHashMap<>();
+            for (Instance<Block> structure : engine.all())
+                if (structure.isFormed())
+                    out.put(new Pos(structure.anchor()), Seen.told(structure.placement()));
+            return out;
+        }
+
+        @Override
+        public void formed(Instance<Block> structure) {
+            game.show(world, new Pos(structure.anchor()), Seen.told(structure.placement()));
+        }
+
+        @Override
+        public void recovered(Instance<Block> structure) {
+            formed(structure);
+        }
+
+        @Override
+        public void damaged(Instance<Block> structure) {
+            game.show(world, new Pos(structure.anchor()), null);
+        }
+
+        @Override
+        public void removed(Instance<Block> structure) {
+            damaged(structure);
         }
 
         // ── saving ──

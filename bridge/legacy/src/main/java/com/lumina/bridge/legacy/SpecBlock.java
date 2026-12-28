@@ -18,6 +18,7 @@ import java.util.List;
 import com.google.common.base.Optional;
 
 import com.lumina.bridge.Positions;
+import com.lumina.bridge.look.Dress;
 
 import net.minecraft.block.SoundType;
 import net.minecraft.block.properties.IProperty;
@@ -34,6 +35,9 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.common.property.ExtendedBlockState;
+import net.minecraftforge.common.property.IExtendedBlockState;
+import net.minecraftforge.common.property.IUnlistedProperty;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 //?} else {
@@ -45,7 +49,11 @@ import net.minecraft.util.MathHelper;
 *///?}
 
 /** A block made of its {@link BlockSpec}. The number the world keeps for one that turns is its {@link Face}'s. */
+//? if >=1.8 {
 public class SpecBlock extends Block {
+//?} else {
+/*public class SpecBlock extends Block implements com.gtnewhorizon.gtnhlib.api.IBlockModelProvider {
+*///?}
     //? if >=1.8 {
     static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     /** For the pictures only: in the world it is always false. */
@@ -68,6 +76,29 @@ public class SpecBlock extends Block {
         @Override
         public String getName(String value) {
             return value;
+        }
+    };
+
+    /** What it is drawn as in a formed structure; only its picture's model asks. */
+    static final IUnlistedProperty<Dress> DRESS = new IUnlistedProperty<Dress>() {
+        @Override
+        public String getName() {
+            return "dress";
+        }
+
+        @Override
+        public boolean isValid(Dress value) {
+            return true;
+        }
+
+        @Override
+        public Class<Dress> getType() {
+            return Dress.class;
+        }
+
+        @Override
+        public String valueToString(Dress value) {
+            return value.toString();
         }
     };
 
@@ -157,7 +188,13 @@ public class SpecBlock extends Block {
             properties.add(PART);
         if (making.formed())
             properties.add(FORMED);
-        return new BlockStateContainer(this, properties.toArray(new IProperty<?>[0]));
+        return new ExtendedBlockState(this, properties.toArray(new IProperty<?>[0]), new IUnlistedProperty<?>[]{DRESS});
+    }
+
+    @Override
+    public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
+        Dress dress = LegacyLooks.dress(world, pos.getX(), pos.getY(), pos.getZ(), this);
+        return dress == null ? state : ((IExtendedBlockState) state).withProperty(DRESS, dress);
     }
 
     @Override
@@ -221,11 +258,18 @@ public class SpecBlock extends Block {
             world.setBlockMetadataWithNotify(x, y, z, AGAINST_YAW[MathHelper.floor_double(placer.rotationYaw * 4 / 360 + 0.5) & 3].ordinal(), 2);
     }
 
+    @Override
+    @SideOnly(Side.CLIENT)
+    public com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel getModel(com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext context) {
+        return DressedModel.of(this, context);
+    }
+
     // drawn from its model, see BlockPictures; this is for what does not know of those
     @Override
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister register) {
         blockIcon = register.registerIcon(spec.material() == BlockSpec.Material.METAL ? "iron_block" : spec.material() == BlockSpec.Material.GLASS ? "glass" : "stone");
+        DressedModel.pictures(this, register);
     }
     *///?}
 }

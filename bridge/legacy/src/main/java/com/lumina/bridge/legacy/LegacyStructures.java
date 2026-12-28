@@ -17,11 +17,13 @@ import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.look.Looks;
 import com.lumina.bridge.port.World;
 
 import net.minecraft.block.BlockSlab;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.world.ChunkEvent;
@@ -38,10 +40,12 @@ import net.minecraft.world.IWorldEventListener;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 //?} else {
 /*import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.world.IWorldAccess;
 import net.minecraft.world.WorldSavedData;
@@ -174,6 +178,49 @@ public final class LegacyStructures implements Structures {
                 watcher.loaded(chunk[0], chunk[1]);
         for (Watcher watcher : watched.watchers)
             watcher.tick();
+    }
+
+    // ── what players see ──
+
+    @SubscribeEvent
+    public void joined(PlayerEvent.PlayerLoggedInEvent event) {
+        arrived(event.player);
+    }
+
+    @SubscribeEvent
+    public void moved(PlayerEvent.PlayerChangedDimensionEvent event) {
+        arrived(event.player);
+    }
+
+    @SubscribeEvent
+    public void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        arrived(event.player);
+    }
+
+    private void arrived(EntityPlayer player) {
+        if (!(player instanceof EntityPlayerMP to))
+            return;
+        LegacyScreens.send(to, new LegacyLooks.Told(null, null));
+        //? if >=1.8 {
+        Watched watched = worlds.get(to.world);
+        //?} else {
+        /*Watched watched = worlds.get(to.worldObj);
+        *///?}
+        if (watched != null)
+            for (Watcher watcher : watched.watchers)
+                watcher.shown().forEach((at, shown) -> LegacyScreens.send(to, new LegacyLooks.Told(at, shown)));
+    }
+
+    @Override
+    public void show(World world, Pos structure, @Nullable Data shown) {
+        for (Object player : world(world).playerEntities)
+            if (player instanceof EntityPlayerMP to)
+                LegacyScreens.send(to, new LegacyLooks.Told(structure, shown));
+    }
+
+    @Override
+    public void looks(Looks looks) {
+        LegacyLooks.ROOM.set(looks);
     }
 
     // ── Structures ──

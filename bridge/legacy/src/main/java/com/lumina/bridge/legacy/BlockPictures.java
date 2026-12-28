@@ -5,7 +5,10 @@ import com.lumina.bridge.ModId;
 //? if >=1.8 {
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 //?} else {
@@ -43,6 +46,19 @@ public final class BlockPictures {
         for (SpecBlock block : blocks.blocks)
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
     }
+
+    @SubscribeEvent
+    public void pictures(TextureStitchEvent.Pre event) {
+        for (String picture : LegacyLooks.ROOM.pictures())
+            event.getMap().registerSprite(new ResourceLocation(ModId.ID, "block/" + picture));
+    }
+
+    @SubscribeEvent
+    public void baked(ModelBakeEvent event) {
+        for (ModelResourceLocation name : event.getModelRegistry().getKeys())
+            if (name.getNamespace().equals(ModId.ID) && !name.getVariant().equals("inventory"))
+                event.getModelRegistry().putObject(name, new DressedModel(event.getModelRegistry().getObject(name)));
+    }
     //?} else {
     /*// 1.7.10 has no models: GTNHLib, which AE2 needs too, draws those of newer versions
     static void start(Blocks blocks) {
@@ -77,7 +93,7 @@ public final class BlockPictures {
                     }
                 });
             if (block.spec.formed())
-                property(block, new Named("formed", "false"));      // only its picture is another one, never the world
+                property(block, new Named("formed", "false"));      // only its picture is another one, never the world: see DressedModel
         }
     }
 

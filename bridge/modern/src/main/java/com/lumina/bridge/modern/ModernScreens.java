@@ -38,7 +38,7 @@ import java.util.Optional;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Our screens: one kind of menu for all of them, and the two packets between a screen and its panel. */
+/** Our screens: one kind of menu for all of them, and the two packets between a screen and its panel; and the way for the one of {@link ModernLooks}. */
 final class ModernScreens {
     private static final Map<String, ScreenSpec> SCREENS = new LinkedHashMap<>();
     static MenuType<MachineMenu> type;
@@ -154,7 +154,12 @@ final class ModernScreens {
     static void packets(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .playToClient(Shown.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Shown>ofMember(Shown::write, Shown::read), (packet, context) -> context.enqueueWork(() -> packet.arrived(context.player())))
-                .playToServer(Act.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Act>ofMember(Act::write, Act::read), (packet, context) -> context.enqueueWork(() -> packet.arrived((ServerPlayer) context.player())));
+                .playToServer(Act.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Act>ofMember(Act::write, Act::read), (packet, context) -> context.enqueueWork(() -> packet.arrived((ServerPlayer) context.player())))
+                .playToClient(ModernLooks.Told.TYPE, StreamCodec.<RegistryFriendlyByteBuf, ModernLooks.Told>ofMember(ModernLooks.Told::write, ModernLooks.Told::read), (packet, context) -> context.enqueueWork(packet::arrived));
+    }
+
+    static void send(ServerPlayer player, ModernLooks.Told packet) {
+        PacketDistributor.sendToPlayer(player, packet);
     }
 
     static void show(ServerPlayer player, int menu, Data data) {
@@ -182,6 +187,14 @@ final class ModernScreens {
             context.get().enqueueWork(() -> packet.arrived(context.get().getSender()));
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(2, ModernLooks.Told.class, ModernLooks.Told::write, ModernLooks.Told::read, (packet, context) -> {
+            context.get().enqueueWork(packet::arrived);
+            context.get().setPacketHandled(true);
+        }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    static void send(ServerPlayer player, ModernLooks.Told packet) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
     static void show(ServerPlayer player, int menu, Data data) {
@@ -196,15 +209,15 @@ final class ModernScreens {
     *///?}
 
     //? if >=26.1 {
-    /*private static Identifier id(String path) {
+    /*static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(ModId.ID, path);
     }
     *///?} elif >=1.21 {
-    private static ResourceLocation id(String path) {
+    static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(ModId.ID, path);
     }
     //?} else {
-    /*private static ResourceLocation id(String path) {
+    /*static ResourceLocation id(String path) {
         return new ResourceLocation(ModId.ID, path);
     }
     *///?}

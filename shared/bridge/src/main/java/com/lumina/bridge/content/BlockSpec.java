@@ -1,5 +1,6 @@
 package com.lumina.bridge.content;
 
+import com.lumina.bridge.look.Joined;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Function;
@@ -13,10 +14,12 @@ import java.util.function.Function;
  * @param light     0 to 15
  * @param band      of a band along its axis: its look says whether one like it is before it, behind it, both or neither
  * @param formed    has a second look for when its structure is formed; that look is never in the world
+ * @param joined    in a formed structure it is joined to all of the same around it, by this picture; null for one with a model of its own then, or none
+ * @param over      it may stand in for a block of a formed structure: it looks as that one then, with this picture of textures/block on top; null for others
  * @param machine   what stands in each placed one; null for plain blocks
  */
 public record BlockSpec(String id, String tab, Material material, float hardness, float resistance, boolean needsTool, int light, Turn turn, boolean band,
-                        boolean formed, @Nullable Function<Site, Machine> machine) {
+                        boolean formed, @Nullable Joined joined, @Nullable String over, @Nullable Function<Site, Machine> machine) {
     public enum Material {
         STONE, METAL, GLASS
     }
@@ -27,31 +30,39 @@ public record BlockSpec(String id, String tab, Material material, float hardness
     }
 
     public static BlockSpec of(String id, String tab, Material material, float hardness, float resistance) {
-        return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null);
+        return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null, null, null);
     }
 
     public BlockSpec withTool() {
-        return new BlockSpec(id, tab, material, hardness, resistance, true, light, turn, band, formed, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, true, light, turn, band, formed, joined, over, machine);
     }
 
     public BlockSpec withLight(int light) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, machine);
     }
 
     public BlockSpec turned(Turn turn) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, machine);
     }
 
     /** Along an axis, too. */
     public BlockSpec asBand() {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, Turn.AXIS, true, formed, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, Turn.AXIS, true, formed, joined, over, machine);
     }
 
     public BlockSpec withFormedLook() {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, true, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, true, joined, over, machine);
+    }
+
+    public BlockSpec withJoinedLook(String picture, int variants) {
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, new Joined(picture, variants), over, machine);
+    }
+
+    public BlockSpec standingIn(String over) {
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, machine);
     }
 
     public BlockSpec withMachine(Function<Site, Machine> machine) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, machine);
     }
 }

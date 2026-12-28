@@ -1,0 +1,110 @@
+package com.lumina.bridge.modern;
+
+import com.lumina.bridge.ModId;
+import com.lumina.bridge.Pos;
+import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.look.Dress;
+import com.lumina.bridge.look.Looks;
+import com.lumina.bridge.modern.client.ClientEntry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** How our blocks look while their structure is formed: what the server tells of it, and who draws it. */
+public final class ModernLooks {
+    static final Dress.Room ROOM = new Dress.Room();
+
+    private ModernLooks() {
+    }
+
+    static void send(ServerPlayer player, Told packet) {
+        if (!(player instanceof GuiFakePlayer))
+            ModernScreens.send(player, packet);
+    }
+
+    // ── for the models ──
+
+    public static List<String> pictures() {
+        return ROOM.pictures();
+    }
+
+    private static @Nullable String id(Block block) {
+        return block instanceof SpecBlock ours ? ModId.ID + ":" + ours.spec.id() : null;
+    }
+
+    /** Null when the block there looks as it is. Any thread. */
+    public static @Nullable Dress dress(BlockGetter level, BlockPos pos, BlockState state) {
+        String id = id(state.getBlock());
+        return id == null ? null : ROOM.of(id, pos.getX(), pos.getY(), pos.getZ(), (x, y, z) -> id(level.getBlockState(new BlockPos(x, y, z)).getBlock()));
+    }
+
+    /** The state whose model a dress begins with. */
+    public static BlockState formed(Dress dress, BlockState placed) {
+        return (dress.own() ? placed : Blocks.named(dress.model()).defaultBlockState()).setValue(SpecBlock.FORMED, true);
+    }
+
+    /** As they are in the world. */
+    public static List<BlockState> states() {
+        List<BlockState> out = new ArrayList<>();
+        for (SpecBlock block : Blocks.all())
+            for (BlockState state : block.getStateDefinition().getPossibleStates())
+                if (!state.hasProperty(SpecBlock.FORMED) || !state.getValue(SpecBlock.FORMED))
+                    out.add(state);
+        return out;
+    }
+
+    /** From the server: how a structure looks from now on, or, without a place, that there is none yet in this world. */
+    record Told(@Nullable Pos at, @Nullable Data shown)
+            //? if >=1.21
+            implements CustomPacketPayload
+    {
+        static final Told NONE = new Told(null, null);
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(at != null);
+            if (at == null)
+                return;
+            buf.writeLong(at.packed());
+            buf.writeBoolean(shown != null);
+            if (shown != null)
+                buf.writeNbt(Nbt.toNbt(shown));
+        }
+
+        static Told read(FriendlyByteBuf buf) {
+            return buf.readBoolean() ? new Told(new Pos(buf.readLong()), buf.readBoolean() ? Nbt.fromNbt(buf.readNbt()) : null) : NONE;
+        }
+
+        /** On the player's computer. */
+        void arrived() {
+            Looks looks = ROOM.looks();
+            if (looks == null)
+                return;
+            if (at == null) {
+                looks.cleared();
+                return;
+            }
+            int[] corners = looks.changed(at, shown);
+            if (corners != null)
+                ClientEntry.redraw(corners);
+        }
+
+        //? if >=1.21 {
+        static final Type<Told> TYPE = new Type<>(ModernScreens.id("told"));
+
+        @Override
+        public Type<Told> type() {
+            return TYPE;
+        }
+        //?}
+    }
+}

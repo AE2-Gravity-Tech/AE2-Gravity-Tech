@@ -36,6 +36,7 @@ public final class HubStructure {
     /** That of the hexagram this shape replaced: saves carry on. */
     private static final String ID = GravityTech.ID + ":hexagram_hub";
     static final String CONTROLLER = GravityTech.ID + ":twin_star_hub", PORT = GravityTech.ID + ":hub_port", PILLAR = GravityTech.ID + ":hub_pillar";
+    private static final String PORT_PLACE = "rim";
     /** Pillars up to this height may be ports instead. */
     private static final int PORT_TOP = HubShape.CY - 32;
     private static final String SAYS = "message.ae2_gvt.hexagram_hub.";
@@ -45,14 +46,14 @@ public final class HubStructure {
 
     public static void register() {
         Map<Block, Role<Block>> roles = new HashMap<>();
-        Role<Block> portPlace = Role.of("rim", b -> isOne(b, PILLAR) || isOne(b, PORT) ? Match.of(b.id()) : null);
+        Role<Block> portPlace = Role.of(PORT_PLACE, b -> isOne(b, PILLAR) || isOne(b, PORT) ? Match.of(b.id()) : null);
         int r = HubShape.R;
         RoleField.Builder<Block> field = RoleField.builder(HubShape.W, HubShape.H, HubShape.W);
         cells((x, y, z, cell) -> field.set(x + r, y, z + r, isPortPlace(cell, y) ? portPlace : roles.computeIfAbsent(block(cell), HubStructure::role)));
         field.anchor(r, 0, r);
         // the unturned controller looks south
         Multiblocks.register(Definition.builder(ID, Shape.fixed(field.build())).facing(new int[]{0, 0, 1}, HubStructure::frontOf)
-                .hatchKinds(PORT).limit(PORT, 1, Integer.MAX_VALUE).build());
+                .hatchKinds(PORT).limit(PORT, 1, Integer.MAX_VALUE).build(), Map.of(PORT_PLACE, PILLAR));
     }
 
     /** The hub whose controller is at {@code pos} is formed. */

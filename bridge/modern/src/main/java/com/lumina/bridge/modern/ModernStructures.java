@@ -6,11 +6,14 @@ import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.look.Looks;
 import com.lumina.bridge.port.World;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,12 +31,14 @@ import net.minecraft.resources.ResourceLocation;
 *///?}
 //? if >=1.21 {
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 //?} else {
 /*import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
 *///?}
@@ -73,12 +78,18 @@ public final class ModernStructures implements Structures {
 
     void start() {
         //? if >=1.21 {
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> arrived(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> arrived(e.getEntity()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> arrived(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Load e) -> opened(e.getLevel()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> closed(e.getLevel()));
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> tick(e.getLevel()));
         NeoForge.EVENT_BUS.addListener((ChunkEvent.Load e) -> loaded(e.getLevel(), e.getChunk().getPos()));
         //?} else {
-        /*MinecraftForge.EVENT_BUS.addListener((LevelEvent.Load e) -> opened(e.getLevel()));
+        /*MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> arrived(e.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> arrived(e.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> arrived(e.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((LevelEvent.Load e) -> opened(e.getLevel()));
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> closed(e.getLevel()));
         MinecraftForge.EVENT_BUS.addListener((TickEvent.LevelTickEvent e) -> {
             if (e.phase == TickEvent.Phase.END)
@@ -151,6 +162,29 @@ public final class ModernStructures implements Structures {
         Block block = INSTANCE.block(now);
         for (Watcher watcher : watched.watchers)
             watcher.changed(pos, block);
+    }
+
+    // ── what players see ──
+
+    private void arrived(Player player) {
+        if (!(player instanceof ServerPlayer to))
+            return;
+        ModernLooks.send(to, ModernLooks.Told.NONE);
+        Watched watched = levels.get((ServerLevel) to.level());
+        if (watched != null)
+            for (Watcher watcher : watched.watchers)
+                watcher.shown().forEach((at, shown) -> ModernLooks.send(to, new ModernLooks.Told(at, shown)));
+    }
+
+    @Override
+    public void show(World world, Pos structure, @Nullable Data shown) {
+        for (ServerPlayer player : level(world).players())
+            ModernLooks.send(player, new ModernLooks.Told(structure, shown));
+    }
+
+    @Override
+    public void looks(Looks looks) {
+        ModernLooks.ROOM.set(looks);
     }
 
     // ── Structures ──

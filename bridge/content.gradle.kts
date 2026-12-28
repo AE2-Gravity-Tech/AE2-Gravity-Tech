@@ -18,7 +18,7 @@ val convert = tasks.register("contentResources") {
     inputs.dir(content)
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
-    inputs.property("rules", 4)
+    inputs.property("rules", 5)
     outputs.dir(out)
     doLast {
         val to = out.get().asFile
@@ -33,12 +33,12 @@ val convert = tasks.register("contentResources") {
         fun named(texture: Any?) = if (number < 2100) standIns[texture] ?: texture else texture
 
         /** Its width in the height, where that is no picture for this version: before 1.13 all are square, or move. */
-        fun squeezed(id: String): Int {
+        fun squeezed(id: String): Double {
             if (number >= 1300 || !id.startsWith("$ns:"))
-                return 1
+                return 1.0
             val file = source("assets/$ns/textures/${id.substringAfter(":")}.png")
             val picture = javax.imageio.ImageIO.read(file)
-            return if (File(file.path + ".mcmeta").exists()) 1 else picture.height / picture.width
+            return if (File(file.path + ".mcmeta").exists()) 1.0 else picture.height.toDouble() / picture.width
         }
 
         fun texture(id: String) {
@@ -48,9 +48,10 @@ val convert = tasks.register("contentResources") {
             val times = squeezed(id)
             if (times > 1) {        // the same strip side by side; the models use the first
                 val strip = javax.imageio.ImageIO.read(source(path))
-                val square = java.awt.image.BufferedImage(strip.width * times, strip.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-                for (i in 0 until times)
-                    square.setRGB(i * strip.width, 0, strip.width, strip.height, strip.getRGB(0, 0, strip.width, strip.height, null, 0, strip.width), 0, strip.width)
+                val square = java.awt.image.BufferedImage(strip.height, strip.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                for (x in 0 until strip.height)
+                    for (y in 0 until strip.height)
+                        square.setRGB(x, y, strip.getRGB(x % strip.width, y))
                 to.resolve(path).parentFile.mkdirs()
                 javax.imageio.ImageIO.write(square, "png", to.resolve(path))
                 return
@@ -63,12 +64,12 @@ val convert = tasks.register("contentResources") {
 
         fun light(of: Map<*, *>) = ((of["neoforge_data"] as Map<*, *>?)?.get("block_light") as Number?)?.toInt() ?: 0
 
-        /** 26.1 and GTNHLib light whole elements: one for each light its faces have. */
+        /** 26.1 and GTNHLib light whole elements: one for each light its faces have. In 1.12.2 the bridge lights those without shade. */
         fun lit(elements: List<*>) = elements.flatMap { e ->
             e as Map<*, *>
             (e["faces"] as Map<*, *>).entries.groupBy { maxOf(light(e), light(it.value as Map<*, *>)) }.map { (light, faces) ->
                 e.filterKeys { it != "neoforge_data" } + ("faces" to faces.associate { it.key to (it.value as Map<*, *>).filterKeys { k -> k != "neoforge_data" } }) +
-                    (if (light > 0) mapOf("light_emission" to light) else mapOf())
+                    (if (light > 0) mapOf("light_emission" to light, if (number == 1202) "shade" to false else "light_emission" to light) else mapOf())
             }
         }
 
@@ -78,7 +79,7 @@ val convert = tasks.register("contentResources") {
             e + ("faces" to (e["faces"] as Map<*, *>).mapValues { (_, face) ->
                 face as Map<*, *>
                 val times = squeezed((json["textures"] as Map<*, *>)[(face["texture"] as String).removePrefix("#")] as String)
-                if (times == 1) face else face + ("uv" to (face["uv"] as List<*>).mapIndexed { i, at -> (at as Number).toDouble() / if (i % 2 == 0) times else 1 })
+                if (times == 1.0) face else face + ("uv" to (face["uv"] as List<*>).mapIndexed { i, at -> (at as Number).toDouble() / if (i % 2 == 0) times else 1.0 })
             })
         }
 
@@ -104,7 +105,7 @@ val convert = tasks.register("contentResources") {
             check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") }) { "$id: AE2 has no such picture in $minecraft" }
             if (number < 1300 && json["elements"] != null && json["textures"] != null && (json["textures"] as Map<*, *>).values.any { squeezed(it as String) > 1 })
                 json["elements"] = narrow(json)
-            if (number >= 260100 || number == 710)
+            if (number >= 260100 || number < 1300)
                 (json["elements"] as List<*>?)?.let { json["elements"] = lit(it) }
             val text = JsonOutput.toJson(json)
             write(path, if (number == 2001) text.replace("\"neoforge_data\"", "\"forge_data\"") else text)
@@ -115,7 +116,7 @@ val convert = tasks.register("contentResources") {
             val path = "assets/$ns/blockstates/$block.json"
             val json = read(source(path))
             fun looks(v: Any?) = (v as? List<*> ?: listOf(v)).map { it as Map<*, *> }     // one, or some to pick from by the place
-            // a formed look that only the 1.21.1 mod's own code draws: the plain one until the bridge has it
+            // a formed look that code draws, here the bridge's: its state never asks for a model, but has to name one
             val given = json["variants"] as Map<*, *>
             val variants = given.mapValues { (state, v) ->
                 val drawn = looks(v).any { read(source("assets/$ns/models/${(it["model"] as String).substringAfter(":")}.json")).containsKey("loader") }
@@ -134,7 +135,11 @@ val convert = tasks.register("contentResources") {
         }
 
         // pictures no model names
-        content.resolve("pictures.txt").readLines().filter { it.isNotBlank() }.forEach { texture("$ns:$it") }
+        content.resolve("pictures.txt").readLines().filter { it.isNotBlank() }.forEach {
+            texture("$ns:$it")
+            if (number == 710 && it.startsWith("block/"))       // where the game itself looks for them
+                to.resolve("assets/$ns/textures/$it.png").copyTo(to.resolve("assets/$ns/textures/blocks/${it.removePrefix("block/")}.png"))
+        }
 
         // names: of the blocks that are here, and all that is written here
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {

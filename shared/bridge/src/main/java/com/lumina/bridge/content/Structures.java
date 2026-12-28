@@ -4,8 +4,10 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.port.World;
+import com.lumina.bridge.look.Looks;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
 import java.util.function.BiFunction;
 
 /** What structures of many blocks need of the game. Server thread only. */
@@ -49,7 +51,18 @@ public interface Structures {
      */
     void watch(String name, BiFunction<World, Runnable, Watcher> each);
 
+    /** Tells all players in a world how a structure looks from now on; null: as its blocks are. */
+    void show(World world, Pos structure, @Nullable Data shown);
+
+    /** What becomes of {@link #show} on a player's computer. Once, while the game starts. */
+    void looks(Looks looks);
+
     interface Watcher {
+        /** All that a player who comes into the world is told, as {@link #show} did. */
+        default Map<Pos, Data> shown() {
+            return Map.of();
+        }
+
         /** What {@link #save} wrote; only when there is something. First of all. */
         void load(Data saved);
 

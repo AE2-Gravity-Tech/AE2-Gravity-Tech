@@ -199,10 +199,26 @@ public final class EngineCheck {
         System.out.println(new java.io.File(jar).getName() + ": " + classes + " classes, all readable");
     }
 
+    private static com.lumina.bridge.look.Looks looks;
+
+    /** A formed hub as a player's computer sees it: the port above the controller looks like the pillar it stands in for. */
+    private static void looks() {
+        com.lumina.bridge.Pos hub = com.lumina.bridge.Pos.of(0, 0, 0), port = com.lumina.bridge.Pos.of(0, 1, 0);
+        expect(looks.at(port, "ae2_gvt:hub_port") == null, "nothing is formed yet");
+        looks.changed(hub, new com.lumina.bridge.data.Data().putString("definition", "ae2_gvt:hexagram_hub").putInt("transform", 0).putIntArray("params", new int[0]));
+        expect("ae2_gvt:hub_pillar".equals(looks.at(port, "ae2_gvt:hub_port")), "the port looks like a pillar: " + looks.at(port, "ae2_gvt:hub_port"));
+        looks.cleared();
+        expect(looks.at(port, "ae2_gvt:hub_port") == null, "and then like itself");
+    }
+
     /** The hub's shape is made as the content starts, so on this Java too; nothing is built. */
     private static final com.lumina.bridge.content.Structures NO_WORLD = (com.lumina.bridge.content.Structures) java.lang.reflect.Proxy.newProxyInstance(
             EngineCheck.class.getClassLoader(), new Class<?>[]{com.lumina.bridge.content.Structures.class}, (self, method, given) -> {
-                if (!method.getName().equals("watch"))
+                if (method.getName().equals("named"))
+                    return given[0];
+                if (method.getName().equals("looks"))
+                    looks = (com.lumina.bridge.look.Looks) given[0];
+                else if (!method.getName().equals("watch"))
                     throw new AssertionError("asked for " + method + " without a world");
                 return null;
             });
@@ -265,6 +281,7 @@ public final class EngineCheck {
             }
         });
         expect(started == 1 && said.size() == 1 && said.get(0).endsWith("9223372036854775808"), "the content is found and starts: " + said);
+        looks();
         TheoryLayer theory = new TheoryLayer();
         pattern(theory, "1 log -> 4 plank");
         pattern(theory, "2 plank -> 4 stick");

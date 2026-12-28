@@ -29,7 +29,20 @@ public final class ClientEntry {
     }
     *///?}
 
+    /** Draws the chunks between two corners anew. */
+    public static void redraw(int[] c) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null)
+            return;
+        //? if >=26.4 {
+        /*mc.levelExtractor.setBlocksDirty(c[0], c[1], c[2], c[3], c[4], c[5]);
+        *///?} else {
+        mc.levelRenderer.setBlocksDirty(c[0], c[1], c[2], c[3], c[4], c[5]);
+        //?}
+    }
+
     public static void start(IEventBus bus) {
+        bus.addListener(DressedModel::wrap);
         //? if >=26.4 {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;
