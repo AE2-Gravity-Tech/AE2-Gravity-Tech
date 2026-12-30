@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.client;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Vector3f;
@@ -9,6 +10,7 @@ import org.lwjgl.opengl.GL11;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.BlendMode;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
 
@@ -26,10 +28,16 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
  * The same goes for the viewport and the scissor box: a mod that narrows them for its own pass and does not restore them (Accelerated
  * Rendering is set not to, by its config) squeezes everything drawn after into a corner of the screen - the hole and its ripples in the
  * bottom left. They are set to the whole frame for the draw and put back after it.
+ * <p>
+ * And for writing depth: a shader pack leaves it off at the end of the level, and a render type only ever switches it off, never on. A
+ * hole then left no depth, and the light behind it shone through. It is on for the draw and put back after it.
  */
 final class LevelPass {
     /** The matrices of the pass being drawn. */
     private static final Matrix4f VIEW = new Matrix4f(), PROJECTION = new Matrix4f();
+    /** The camera's turn in this frame, see {@link #keepView}. */
+    private static final Matrix4f TURN = new Matrix4f();
+    private static final Matrix3f TURN_NORMAL = new Matrix3f();
 
     private LevelPass() {
     }
@@ -76,26 +84,48 @@ final class LevelPass {
                 ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_PARTICLES);
     }
 
+    /**
+     * At a stage within the level: AFTER_LEVEL comes with the stack the projection was made in instead of the level's (Forge 1.20.1
+     * passes GameRenderer's local one), and whatever is drawn with that lands off the screen.
+     */
+    static void keepView(RenderLevelStageEvent event) {
+        TURN.set(event.getPoseStack().last().pose());
+        TURN_NORMAL.set(event.getPoseStack().last().normal());
+    }
+
+    /** A stack turned to the camera, as block entity renderers get it. */
+    static PoseStack turned() {
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(TURN);
+        pose.last().normal().set(TURN_NORMAL);
+        return pose;
+    }
+
     static void run(RenderLevelStageEvent event, Runnable draw) {
         PoseStack view = RenderSystem.getModelViewStack();
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         VertexSorting sorting = RenderSystem.getVertexSorting();
-        VIEW.set(event.getPoseStack().last().pose());
+        VIEW.set(event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL ? TURN : event.getPoseStack().last().pose());
         PROJECTION.set(event.getProjectionMatrix());
         int[] viewport = new int[4], scissor = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissor);
-        boolean scissorOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean scissorOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST), writesDepth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         view.pushPose();
-        view.last().pose().set(event.getPoseStack().last().pose());
+        view.last().pose().set(VIEW);
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
         RenderSystem.viewport(0, 0, main.width, main.height);
         GlStateManager._disableScissorTest();
+        RenderSystem.depthMask(true);
+        // 1.20.1's shaders set the blending of their json when they differ from the one before: ours name none, and after a blended one
+        // the first of them switched off what its render type had just switched on. Now the one before names none either.
+        new BlendMode().apply();
         try {
             draw.run();
         } finally {
+            RenderSystem.depthMask(writesDepth);
             RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             if (scissorOn) {
                 GlStateManager._enableScissorTest();
