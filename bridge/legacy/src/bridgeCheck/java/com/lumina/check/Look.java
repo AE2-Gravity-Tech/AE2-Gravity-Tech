@@ -76,6 +76,13 @@ public final class Look {
         // LOOK=effects: only the hub as a whole and what it draws
         if ("effects".equals(System.getenv("LOOK")) && (ticks == 60 || ticks == 1300))
             ticks = ticks == 60 ? 289 : 1900;
+        // LOOK=screens: the pattern graph and the machine access interface
+        if ("screens".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 2200;
+        if (ticks > 2200) {
+            screens(mc);
+            return;
+        }
         switch (++ticks) {
             case 20:
             case 60:
@@ -191,6 +198,128 @@ public final class Look {
                 com.lumina.ae2_gvt.Options.effects(true);
                 break;
             case 2140:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private PageHand hand;
+
+    private static World world(Minecraft mc) {
+        //? if >=1.8 {
+        return Worlds.of(mc.getIntegratedServer().getWorld(0));
+        //?} else {
+        /*return Worlds.of(mc.getIntegratedServer().worldServerForDimension(0));
+        *///?}
+    }
+
+    private static com.lumina.twinstar.network.NetworkEngine engine(Minecraft mc) {
+        TwinStarHub hub = (TwinStarHub) world(mc).machine(Pos.of(400, 10, 400));
+        return hub == null || hub.node() == null ? null : (com.lumina.twinstar.network.NetworkEngine) hub.node().service();
+    }
+
+    private static boolean running(Minecraft mc) {
+        return engine(mc) != null && engine(mc).hasHub();
+    }
+
+    private static String access(Minecraft mc) {
+        com.lumina.ae2_gvt.access.MachineAccess access = (com.lumina.ae2_gvt.access.MachineAccess) world(mc).machine(Pos.of(401, 12, 400));
+        StringBuilder out = new StringBuilder();
+        for (com.lumina.ae2_gvt.access.MachineAccess.Linked l : access.linked())
+            out.append(world(mc).blockVariety(l.getMachinePos())).append(' ').append(engine(mc).look(l));
+        for (com.lumina.twinstar.network.NetworkEngine.Seen p : engine(mc).patterns())
+            out.append("; ").append(p.pattern().outputs()).append(p.inHub()).append(p.nodes());
+        return out.toString();
+    }
+
+    private void screens(Minecraft mc) {
+        boolean page = mc.currentScreen instanceof com.lumina.bridge.legacy.PageGui, slots = mc.currentScreen instanceof net.minecraft.client.gui.inventory.GuiContainer;
+        if ((ticks == 2290 && !slots || ticks == 2300 && !page || ticks == 2430 && !slots) && ++held < 400)
+            return;
+        switch (++ticks) {
+            case 2202:
+                stand(mc, 402, 11.4, 403.5, 180, 12);
+                break;
+            case 2279:
+                if (!running(mc) && ++held < 1200)
+                    ticks--;
+                break;
+            case 2280:
+                click(mc, 400, 10, 400, 3);
+                break;
+            case 2292:
+                picture(mc, "hub.png");
+                break;
+            case 2294:
+                com.lumina.bridge.legacy.MachineGui.ask(mc.currentScreen, "graph");
+                break;
+            case 2301:
+                hand = new PageHand(mc.currentScreen);
+                break;
+            case 2330:
+                picture(mc, "graph-list.png");
+                break;
+            case 2332:
+                hand.type("玻");
+                break;
+            case 2345:
+                picture(mc, "graph-search.png");
+                break;
+            case 2346:
+                hand.click(40, 72);
+                break;
+            case 2360:
+                picture(mc, "graph.png");
+                break;
+            case 2361:
+                hand.click(40, 76);
+                break;
+            case 2375:
+                System.out.println("look: " + hand.said());
+                break;
+            case 2376:
+                hand.chip(1);
+                break;
+            case 2380:
+                hand.type("鐵");
+                break;
+            case 2390:
+                picture(mc, "graph-item.png");
+                break;
+            case 2391:
+                hand.key(com.lumina.bridge.screen.Page.Press.ENTER);
+                break;
+            case 2405:
+                picture(mc, "graph-node.png");
+                break;
+            case 2406:
+            case 2415:
+                hand.key(com.lumina.bridge.screen.Page.Press.UNDO);
+                break;
+            case 2424:
+                System.out.println("look: " + hand.said());
+                picture(mc, "graph-undone.png");
+                break;
+            case 2425:
+                hand.click(20, 12);
+                break;
+            case 2431:
+                close(mc);
+                break;
+            case 2440:
+                stand(mc, 401.5, 12.4, 402.5, 180, 20);
+                break;
+            case 2480:
+                click(mc, 401, 12, 400, 3);
+                break;
+            case 2500:
+                picture(mc, "access.png");
+                break;
+            case 2502:
+                System.out.println("look: " + access(mc));
+                break;
+            case 2520:
                 mc.shutdown();
                 break;
             default:

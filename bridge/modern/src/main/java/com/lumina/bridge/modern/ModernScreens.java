@@ -3,7 +3,9 @@ package com.lumina.bridge.modern;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.ScreenSpec;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,8 +37,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.Optional;
 *///?}
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** Our screens: one kind of menu for all of them, and the two packets between a screen and its panel; and the way for the one of {@link ModernLooks}. */
 final class ModernScreens {
@@ -150,11 +156,68 @@ final class ModernScreens {
         //?}
     }
 
+    /** A piece of what goes between a page and its desk, either way: {@link PageLine} reads it. */
+    record PagePart(byte[] bytes)
+            //? if >=1.21
+            implements CustomPacketPayload
+    {
+        void write(FriendlyByteBuf buf) {
+            buf.writeByteArray(bytes);
+        }
+
+        static PagePart read(FriendlyByteBuf buf) {
+            return new PagePart(buf.readByteArray());
+        }
+
+        //? if >=1.21 {
+        static final Type<PagePart> TYPE = new Type<>(id("page"));
+
+        @Override
+        public Type<PagePart> type() {
+            return TYPE;
+        }
+        //?}
+    }
+
+    private record PageEnds(Consumer<PagePart> to) implements PageLine.Ends {
+        @Override
+        public byte[] pack(Data data) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            NbtIo.writeCompressed(Nbt.toNbt(data), out);
+            return out.toByteArray();
+        }
+
+        @Override
+        public Data unpack(byte[] bytes) throws IOException {
+            //? if >=1.21 {
+            return Nbt.fromNbt(NbtIo.readCompressed(new ByteArrayInputStream(bytes), net.minecraft.nbt.NbtAccounter.create(MOST_UNPACKED)));
+            //?} else {
+            /*try (java.io.DataInputStream in = new java.io.DataInputStream(new java.util.zip.GZIPInputStream(new ByteArrayInputStream(bytes)))) {
+                return Nbt.fromNbt(NbtIo.read(in, new net.minecraft.nbt.NbtAccounter(MOST_UNPACKED)));
+            }
+            *///?}
+        }
+
+        @Override
+        public void send(byte[] packet) {
+            to.accept(new PagePart(packet));
+        }
+    }
+
+    /** Memory a tree may take as it is read; a list of all of a large network's products fits. */
+    private static final long MOST_UNPACKED = 1L << 28;
+
+    private static void pageArrived(PagePart packet) {
+        com.lumina.bridge.modern.client.PageScreen.arrived(packet.bytes, new PageEnds(ModernScreens::fromPlayer));
+    }
+
     //? if >=1.21 {
     static void packets(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .playToClient(Shown.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Shown>ofMember(Shown::write, Shown::read), (packet, context) -> context.enqueueWork(() -> packet.arrived(context.player())))
                 .playToServer(Act.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Act>ofMember(Act::write, Act::read), (packet, context) -> context.enqueueWork(() -> packet.arrived((ServerPlayer) context.player())))
+                .playToClient(PagePart.TYPE, StreamCodec.<RegistryFriendlyByteBuf, PagePart>ofMember(PagePart::write, PagePart::read), (packet, context) -> context.enqueueWork(() -> pageArrived(packet)))
+                .playToServer(PagePartBack.TYPE, StreamCodec.<RegistryFriendlyByteBuf, PagePartBack>ofMember(PagePartBack::write, PagePartBack::read), (packet, context) -> context.enqueueWork(() -> PageLine.fromPlayer(context.player().getUUID(), packet.bytes)))
                 .playToClient(ModernLooks.Told.TYPE, StreamCodec.<RegistryFriendlyByteBuf, ModernLooks.Told>ofMember(ModernLooks.Told::write, ModernLooks.Told::read), (packet, context) -> context.enqueueWork(packet::arrived));
     }
 
@@ -165,6 +228,36 @@ final class ModernScreens {
     static void show(ServerPlayer player, int menu, Data data) {
         if (!(player instanceof GuiFakePlayer))
             PacketDistributor.sendToPlayer(player, new Shown(menu, data));
+    }
+
+    /** The other way needs a name of its own. */
+    private record PagePartBack(byte[] bytes) implements CustomPacketPayload {
+        static final Type<PagePartBack> TYPE = new Type<>(id("page_back"));
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeByteArray(bytes);
+        }
+
+        static PagePartBack read(FriendlyByteBuf buf) {
+            return new PagePartBack(buf.readByteArray(1 << 15));
+        }
+
+        @Override
+        public Type<PagePartBack> type() {
+            return TYPE;
+        }
+    }
+
+    static PageLine.Ends toPlayer(ServerPlayer player) {
+        return new PageEnds(part -> PacketDistributor.sendToPlayer(player, part));
+    }
+
+    private static void fromPlayer(PagePart part) {
+        //? if >=26.1 {
+        /*net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PagePartBack(part.bytes));
+        *///?} else {
+        PacketDistributor.sendToServer(new PagePartBack(part.bytes));
+        //?}
     }
 
     /** From the player's computer. */
@@ -191,6 +284,23 @@ final class ModernScreens {
             context.get().enqueueWork(packet::arrived);
             context.get().setPacketHandled(true);
         }, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, PagePart.class, PagePart::write, PagePart::read, (packet, context) -> {
+            context.get().enqueueWork(() -> {
+                if (context.get().getSender() != null)
+                    PageLine.fromPlayer(context.get().getSender().getUUID(), packet.bytes);
+                else
+                    pageArrived(packet);
+            });
+            context.get().setPacketHandled(true);
+        });
+    }
+
+    static PageLine.Ends toPlayer(ServerPlayer player) {
+        return new PageEnds(part -> CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), part));
+    }
+
+    private static void fromPlayer(PagePart part) {
+        CHANNEL.sendToServer(part);
     }
 
     static void send(ServerPlayer player, ModernLooks.Told packet) {

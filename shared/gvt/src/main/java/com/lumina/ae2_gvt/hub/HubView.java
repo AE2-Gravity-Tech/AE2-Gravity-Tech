@@ -26,6 +26,9 @@ final class HubView implements View {
     /** Arrow into a tray. */
     private static final List<String> TRAY = List.of("...##...", "...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "########");
 
+    /** Two boxes and what joins them. */
+    private static final List<String> GRAPH = List.of("###.....", "#.#.....", "####....", "...#....", "...#.###", "...###.#", ".....###", "........");
+
     /** A star; struck through while it is off. */
     private static final List<String> STAR = List.of("...#....", "...#....", "..###...", "#######.", "..###...", "...#....", "...#....", "........"),
             NO_STAR = List.of("...#...#", "...#..#.", "..##.#..", "####.##.", "...#.#..", "..#.#...", ".#..#...", "#.......");
@@ -56,6 +59,22 @@ final class HubView implements View {
             public void pressed() {
                 if (controls.isShiftDown())
                     controls.act(HubPanel.MIGRATE, 0);
+            }
+        });
+        controls.button(new Button() {
+            @Override
+            public List<String> icon() {
+                return GRAPH;
+            }
+
+            @Override
+            public List<Text> hint() {
+                return List.of(Text.of("gui.twinstar.graph.open"), Text.of("gui.twinstar.graph.open.tooltip"));
+            }
+
+            @Override
+            public void pressed() {
+                controls.act(HubPanel.GRAPH, 0);
             }
         });
         controls.button(new Button() {

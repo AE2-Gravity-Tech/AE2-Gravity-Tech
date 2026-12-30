@@ -4,6 +4,7 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.Place;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Machine;
+import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
@@ -33,6 +34,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
     private final Site site;
     private final List<Linked> linked = new ArrayList<>();
     private @Nullable NetworkNode node;
+    /** a setting changed for one machine goes to all of the same kind */
+    private boolean together;
     /** the engine it has told of itself */
     private @Nullable NetworkEngine joined;
 
@@ -72,6 +75,14 @@ public final class MachineAccess implements Machine, IMachineAccess {
         public void slot(int slot) {
             this.slot = Math.max(0, Math.min(MOST_SLOT, slot));
             site.changed();
+        }
+
+        int slot() {
+            return slot;
+        }
+
+        boolean isPulse() {
+            return pulse;
         }
 
         /** A machine it also stands for: another tier, a structure's port. */
@@ -165,15 +176,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
 
         @Override
         public List<Port> ports() {
-            List<Port> out = new ArrayList<>();
-            int items = 0, fluids = 0;
-            for (Linked l : linked.subList(linked.indexOf(this) + 1, linked.size())) {
-                if (l.role == PortRole.MACHINE)
-                    break;
-                int number = l.role == PortRole.ITEM_IN ? l.slot > 0 ? l.slot : ++items : l.role == PortRole.FLUID_IN ? l.slot > 0 ? l.slot : ++fluids : 0;
-                out.add(new Port(l.pos, l.role, number));
-            }
-            return out;
+            return hatches(this);
         }
 
         /** The hub asks again while materials are left, so a few at most wait. */
@@ -228,6 +231,96 @@ public final class MachineAccess implements Machine, IMachineAccess {
     /** In the order they were linked. */
     public List<Linked> linked() {
         return List.copyOf(linked);
+    }
+
+    /** The blocks after a machine up to the next one, an input numbered by what is set or by its place among those of its kind. */
+    private List<Port> hatches(Linked machine) {
+        List<Port> out = new ArrayList<>();
+        int items = 0, fluids = 0;
+        for (Linked l : linked.subList(linked.indexOf(machine) + 1, linked.size())) {
+            if (l.role == PortRole.MACHINE)
+                break;
+            int number = l.role == PortRole.ITEM_IN ? l.slot > 0 ? l.slot : ++items : l.role == PortRole.FLUID_IN ? l.slot > 0 ? l.slot : ++fluids : 0;
+            out.add(new Port(l.pos, l.role, number));
+        }
+        return out;
+    }
+
+    /** The number an input hatch goes by; 0 for anything else, and for one no machine stands before. */
+    int number(Linked hatch) {
+        Linked machine = null;
+        for (Linked l : linked) {
+            if (l.role == PortRole.MACHINE)
+                machine = l;
+            if (l == hatch)
+                break;
+        }
+        if (machine == null)
+            return 0;
+        for (Port port : hatches(machine))
+            if (port.pos().equals(hatch.pos))
+                return port.slot();
+        return 0;
+    }
+
+    /** The block that stands there, as its item; null for none, and while its chunk is not loaded. */
+    @Nullable Key kind(Linked l) {
+        return l.getMachineWorld() == null ? null : site.world().blockItem(l.pos);
+    }
+
+    /** All machines of the same kind, the one asked for with them. */
+    List<Linked> same(Linked as) {
+        String kind = as.getMachineWorld() == null ? null : site.world().blockVariety(as.pos);
+        List<Linked> out = new ArrayList<>();
+        for (Linked l : linked)
+            if (l == as || kind != null && l.role == PortRole.MACHINE && as.role == PortRole.MACHINE && l.getMachineWorld() != null
+                    && kind.equals(site.world().blockVariety(l.pos)))
+                out.add(l);
+        return out;
+    }
+
+    /** With each machine the hatches after it. */
+    List<Linked> withHatches(List<Linked> some) {
+        List<Linked> out = new ArrayList<>();
+        boolean goes = false;
+        for (Linked l : linked) {
+            if (l.role == PortRole.MACHINE)
+                goes = some.contains(l);
+            if (goes || some.contains(l))
+                out.add(l);
+        }
+        return out;
+    }
+
+    /** Lets go of them and of their hatches; returns how many that were. */
+    int remove(List<Linked> some) {
+        List<Linked> gone = withHatches(some);
+        linked.removeAll(gone);
+        site.changed();
+        return gone.size();
+    }
+
+    boolean isTogether() {
+        return together;
+    }
+
+    void together(boolean on) {
+        together = on;
+        site.changed();
+    }
+
+    long now() {
+        return site.world().getGameTime();
+    }
+
+    NetworkEngine.MachineView look(Linked l) {
+        return joined == null ? new NetworkEngine.MachineView(NetworkEngine.MachineView.State.INACTIVE, null, 0, 0, 0) : joined.look(l);
+    }
+
+    @Override
+    public boolean used(Player player, Face face) {
+        player.open(AccessPanel.SCREEN, site);
+        return true;
     }
 
     private boolean isNear(Pos pos) {
@@ -286,6 +379,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     @Override
     public void load(Data saved) {
         linked.clear();
+        together = saved.getBoolean("editSame");
         for (Data each : saved.getList("machines"))
             linked.add(read(each));
     }
@@ -295,7 +389,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         DataList all = new DataList();
         for (Linked l : linked)
             all.add(l.save());
-        out.put("machines", all);
+        out.put("machines", all).putBoolean("editSame", together);
     }
 
     // ── as the engine sees it: only its machines ──

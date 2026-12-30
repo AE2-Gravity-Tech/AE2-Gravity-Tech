@@ -30,6 +30,11 @@ public interface World {
     /** What kind of machine stands at the position: the {@link com.lumina.bridge.key.Key#variety() variety} of the block's item; null when there is no block. */
     @org.jetbrains.annotations.Nullable String blockVariety(Pos pos);
 
+    /** The block's item, to show it; null when it has none. */
+    default com.lumina.bridge.key.@org.jetbrains.annotations.Nullable Key blockItem(Pos pos) {
+        return null;
+    }
+
     /** The registry name of the block at the position, for the debug log. */
     String blockId(Pos pos);
 

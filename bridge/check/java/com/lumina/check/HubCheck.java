@@ -277,6 +277,8 @@ public final class HubCheck {
                     break;
                 same(stage.stored(DRIVE, glass), 2L, "glass in the network");
                 same(stage.stored(DRIVE, sand), 3L, "sand left");
+                // it burns still, which in the oldest version is a block of its own
+                same(engine().look(access().linked().get(0)).state().name(), "IDLE", "the furnace is known while it burns: " + stage.block(FURNACE));
                 next();
                 step = 6;
                 break;

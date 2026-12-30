@@ -29,6 +29,13 @@ public final class ClientEntry {
     }
     *///?}
 
+    //? if >=1.21 {
+    /** Those the server this player is on has sent. */
+    public static net.minecraft.core.RegistryAccess registries() {
+        return net.minecraft.client.Minecraft.getInstance().level.registryAccess();
+    }
+    //?}
+
     /** Draws the chunks between two corners anew. */
     public static void redraw(int[] c) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

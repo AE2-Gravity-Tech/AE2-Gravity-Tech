@@ -1,2 +1,5 @@
 {
+  "gui.ae2_gvt.machine_access.none_linked": "No machine linked yet",
+  "gui.ae2_gvt.machine_access.none_linked.how": "Sneak + right-click this block with the Machine Linker, then click machines",
+  "gui.ae2_gvt.machine_access.also_hint": "Click with a block in hand: this machine also counts as that one. Empty hand: clears it"
 }

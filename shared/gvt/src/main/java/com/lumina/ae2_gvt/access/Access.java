@@ -15,6 +15,7 @@ public final class Access {
 
     public static void register(Registrar registrar) {
         registrar.block(BlockSpec.of("machine_access_block", GravityTech.ID, BlockSpec.Material.METAL, 2.2f, 11f).withMachine(MachineAccess::new));
+        registrar.screen(AccessPanel.SCREEN);
         registrar.item(new ItemSpec("machine_link_tool", GravityTech.ID, 1, new LinkTool()));
     }
 }

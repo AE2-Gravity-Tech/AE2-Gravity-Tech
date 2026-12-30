@@ -1,2 +1,5 @@
 {
+  "gui.ae2_gvt.machine_access.none_linked": "還沒有連接機器",
+  "gui.ae2_gvt.machine_access.none_linked.how": "拿機器連結器蹲下右鍵這個方塊，再右鍵機器",
+  "gui.ae2_gvt.machine_access.also_hint": "拿著方塊點一下：這台機器也算那一種。空手點：清除"
 }

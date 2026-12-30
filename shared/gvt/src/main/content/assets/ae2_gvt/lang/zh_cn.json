@@ -1,2 +1,5 @@
 {
+  "gui.ae2_gvt.machine_access.none_linked": "还没有连接机器",
+  "gui.ae2_gvt.machine_access.none_linked.how": "拿机器连接器潜行右键这个方块，再右键机器",
+  "gui.ae2_gvt.machine_access.also_hint": "拿着方块点一下：这台机器也算那一种。空手点：清除"
 }

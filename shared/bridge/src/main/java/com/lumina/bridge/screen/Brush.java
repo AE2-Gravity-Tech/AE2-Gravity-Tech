@@ -1,0 +1,87 @@
+package com.lumina.bridge.screen;
+
+import com.lumina.bridge.key.Key;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Drawing on a {@link Page}, one over the other in the order it is done. It can be moved and scaled; the version only draws where it is told, in the
+ * window's own units. Colours are ARGB.
+ */
+public final class Brush {
+    /** What a version draws. */
+    public interface Surface {
+        void fill(double left, double top, double right, double bottom, int argb);
+
+        /** Without a shadow. */
+        void text(String text, double left, double top, double scale, int argb);
+
+        /** An item, a fluid…, {@code size} units wide. */
+        void key(Key key, double left, double top, double size);
+
+        /** Only inside of it from now on. */
+        void clip(int left, int top, int right, int bottom);
+
+        void unclip();
+
+        /** All that comes after it lies over all that was drawn, things too. */
+        void raise();
+
+        /** Beside the mouse, over everything. */
+        void tip(List<String> lines, int mouseX, int mouseY);
+    }
+
+    private final Surface surface;
+    private double x, y, scale = 1;
+    private final Deque<double[]> before = new ArrayDeque<>();
+
+    public Brush(Surface surface) {
+        this.surface = surface;
+    }
+
+    /** What comes after it is moved, and scaled from there, until {@link #back}. */
+    public void to(double left, double top, double scale) {
+        before.push(new double[]{x, y, this.scale});
+        x += left * this.scale;
+        y += top * this.scale;
+        this.scale *= scale;
+    }
+
+    public void back() {
+        double[] was = before.pop();
+        x = was[0];
+        y = was[1];
+        scale = was[2];
+    }
+
+    public void fill(double left, double top, double width, double height, int argb) {
+        surface.fill(x + left * scale, y + top * scale, x + (left + width) * scale, y + (top + height) * scale, argb);
+    }
+
+    public void text(String text, double left, double top, int argb) {
+        surface.text(text, x + left * scale, y + top * scale, scale, argb);
+    }
+
+    public void key(Key key, double left, double top, double size) {
+        surface.key(key, x + left * scale, y + top * scale, size * scale);
+    }
+
+    /** In the window's own units, wherever the brush is. */
+    public void clip(int left, int top, int right, int bottom) {
+        surface.clip(left, top, right, bottom);
+    }
+
+    public void unclip() {
+        surface.unclip();
+    }
+
+    public void raise() {
+        surface.raise();
+    }
+
+    public void tip(List<String> lines, int mouseX, int mouseY) {
+        surface.tip(lines, mouseX, mouseY);
+    }
+}

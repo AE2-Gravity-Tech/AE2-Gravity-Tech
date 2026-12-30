@@ -2,6 +2,8 @@ package com.lumina.bridge.screen;
 
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -15,6 +17,11 @@ public interface View {
 
     /** On the texture and under the items. */
     void draw(Canvas canvas);
+
+    /** On none of its buttons and slots; true when something here was meant. */
+    default boolean clicked(int x, int y, int button) {
+        return false;
+    }
 
     /** What to say about the place under the mouse; empty for nothing. */
     default List<Text> hint(int x, int y) {
@@ -36,15 +43,39 @@ public interface View {
         void slots(String name, int there);
 
         boolean isShiftDown();
+
+        /** What the panel wrote as data; null when it is not in the game. */
+        @Nullable Key read(Data key);
     }
 
     interface Button {
-        /** 8 rows of 8, '#' where it is lit. */
-        List<String> icon();
+        /** 8 rows of 8, '#' where it is lit; none when there is something else on it. */
+        default List<String> icon() {
+            return List.of();
+        }
+
+        /** A number or the like in the place of a picture. */
+        default @Nullable String label() {
+            return null;
+        }
+
+        /** A thing in the place of a picture. */
+        default @Nullable Key thing() {
+            return null;
+        }
+
+        /** Asked before each frame: the next one takes its place while it is not there. */
+        default boolean isThere() {
+            return true;
+        }
 
         List<Text> hint();
 
         void pressed();
+
+        /** With the right mouse button. */
+        default void pressedBack() {
+        }
     }
 
     interface Scroll {

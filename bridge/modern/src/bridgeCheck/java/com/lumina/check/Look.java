@@ -52,6 +52,13 @@ final class Look {
         // LOOK=effects: only the hub as a whole and what it draws
         if ("effects".equals(System.getenv("LOOK")) && (ticks == 60 || ticks == 560))
             ticks = ticks == 60 ? 289 : 900;
+        // LOOK=screens: the pattern graph and the machine access interface
+        if ("screens".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 1200;
+        if (ticks > 1200) {
+            screens(mc);
+            return;
+        }
         switch (++ticks) {
             case 20, 60 -> stand(mc, 6.5, 101.4, 8.5, 0, 12);
             case 100 -> click(mc, BESIDE.above(), Direction.UP);         // the hub in the hand, into the air
@@ -114,6 +121,53 @@ final class Look {
             case 1110 -> picture(mc, "off.png");
             case 1112 -> com.lumina.ae2_gvt.Options.effects(true);
             case 1130 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private static Object screen(Minecraft mc) {
+        //? if >=26.4 {
+        /*return mc.gui.screen();
+        *///?} else {
+        return mc.screen;
+        //?}
+    }
+
+    private PageHand hand;
+
+    private void screens(Minecraft mc) {
+        boolean page = screen(mc) instanceof com.lumina.bridge.modern.client.PageScreen;
+        if ((ticks == 1290 && !(mc.player.containerMenu instanceof com.lumina.bridge.modern.MachineMenu) || ticks == 1300 && !page
+                || ticks == 1430 && !(mc.player.containerMenu instanceof com.lumina.bridge.modern.MachineMenu)) && ++waited < 400)
+            return;
+        switch (++ticks) {
+            case 1202 -> stand(mc, 402, 11.4, 403.5, 180, 12);
+            case 1280 -> click(mc, CONTROLLER, Direction.SOUTH);
+            case 1292 -> picture(mc, "hub.png");
+            case 1294 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "graph", 0);
+            case 1301 -> hand = new PageHand(screen(mc));
+            case 1330 -> picture(mc, "graph-list.png");
+            case 1332 -> hand.type("玻");
+            case 1345 -> picture(mc, "graph-search.png");
+            case 1346 -> hand.click(40, 72);
+            case 1360 -> picture(mc, "graph.png");
+            case 1361 -> hand.click(40, 76);
+            case 1375 -> System.out.println("look: " + hand.said());
+            case 1376 -> hand.chip(1);
+            case 1380 -> hand.type("鐵");
+            case 1390 -> picture(mc, "graph-item.png");
+            case 1391 -> hand.key(com.lumina.bridge.screen.Page.Press.ENTER);
+            case 1405 -> picture(mc, "graph-node.png");
+            case 1406 -> hand.key(com.lumina.bridge.screen.Page.Press.UNDO);
+            case 1415 -> hand.key(com.lumina.bridge.screen.Page.Press.UNDO);
+            case 1424 -> System.out.println("look: " + hand.said());
+            case 1425 -> hand.click(20, 12);
+            case 1431 -> mc.player.closeContainer();
+            case 1440 -> stand(mc, 401.5, 12.4, 402.5, 180, 20);
+            case 1480 -> click(mc, new BlockPos(401, 12, 400), Direction.SOUTH);
+            case 1500 -> picture(mc, "access.png");
+            case 1520 -> mc.stop();
             default -> {
             }
         }

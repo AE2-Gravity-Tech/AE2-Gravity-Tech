@@ -2,12 +2,15 @@ package com.lumina.bridge.screen;
 
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
+import com.lumina.bridge.key.Key;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 
 /** A {@link View} with its buttons and scrollbar, the same in every version: a version's screen passes on the mouse and draws where it is told. */
@@ -18,7 +21,10 @@ public final class OpenView implements View.Controls {
     private final View view;
     private final ObjIntConsumer<String> act;
     private final BooleanSupplier shift;
-    private final List<View.Button> buttons = new ArrayList<>();
+    private final List<View.Button> all = new ArrayList<>();
+    /** those that are there now */
+    private List<View.Button> buttons = List.of();
+    private final Function<Data, @Nullable Key> read;
     private final Map<String, Integer> there = new HashMap<>();
     private Bar bar;
     private boolean dragging;
@@ -26,8 +32,10 @@ public final class OpenView implements View.Controls {
     /**
      * @param act   sends it to the {@link Panel}
      * @param shift the player holds that key
+     * @param read  a thing from what the panel wrote of it
      */
-    public OpenView(ScreenSpec spec, ObjIntConsumer<String> act, BooleanSupplier shift) {
+    public OpenView(ScreenSpec spec, ObjIntConsumer<String> act, BooleanSupplier shift, Function<Data, @Nullable Key> read) {
+        this.read = read;
         this.spec = spec;
         this.act = act;
         this.shift = shift;
@@ -74,7 +82,7 @@ public final class OpenView implements View.Controls {
 
     @Override
     public void button(View.Button button) {
-        buttons.add(button);
+        all.add(button);
     }
 
     @Override
@@ -92,11 +100,17 @@ public final class OpenView implements View.Controls {
         return shift.getAsBoolean();
     }
 
+    @Override
+    public @Nullable Key read(Data key) {
+        return key.size() == 0 ? null : read.apply(key);
+    }
+
     // ── for the version's screen; places are from the screen's upper left corner ──
 
     /** Before each frame. */
     public void update(Data shown) {
         view.update(shown);
+        buttons = all.stream().filter(View.Button::isThere).toList();
     }
 
     /** Whether the slot with that number in its block is to be seen. */
@@ -118,6 +132,12 @@ public final class OpenView implements View.Controls {
                 for (int column = 0; column < icon.get(row).length(); column++)
                     if (icon.get(row).charAt(column) == '#')
                         canvas.fill(left + 4 + column, top + 4 + row, 1, 1, 0xFFDEDEEA);
+            String label = buttons.get(i).label();
+            if (label != null)
+                canvas.text(Text.plain(label), left + (SIZE - canvas.width(Text.plain(label))) / 2 + 1, top + 4, 0xFFDEDEEA);
+            Key thing = buttons.get(i).thing();
+            if (thing != null)
+                canvas.key(thing, left + 2, top + 2, SIZE - 4);
         }
         if (bar != null) {
             int top = bar.top + bar.knob();
@@ -134,14 +154,19 @@ public final class OpenView implements View.Controls {
         return button >= 0 ? buttons.get(button).hint() : view.hint(mouseX, mouseY);
     }
 
-    /** With the left mouse button; true when something here was meant. */
-    public boolean clicked(double x, double y) {
+    /** @param mouse 0 left, 1 right; true when something here was meant */
+    public boolean clicked(double x, double y, int mouse) {
         int button = buttonAt((int) Math.floor(x), (int) Math.floor(y));
         if (button >= 0) {
-            buttons.get(button).pressed();
+            if (mouse == 0)
+                buttons.get(button).pressed();
+            else if (mouse == 1)
+                buttons.get(button).pressedBack();
             return true;
         }
-        if (bar == null || x < bar.left || x >= bar.left + BAR || y < bar.top || y >= bar.top + bar.height)
+        if (view.clicked((int) Math.floor(x), (int) Math.floor(y), mouse))
+            return true;
+        if (mouse != 0 || bar == null || x < bar.left || x >= bar.left + BAR || y < bar.top || y >= bar.top + bar.height)
             return false;
         dragging = true;
         bar.to(y);

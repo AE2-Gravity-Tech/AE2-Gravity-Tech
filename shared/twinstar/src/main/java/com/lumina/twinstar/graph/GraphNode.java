@@ -85,25 +85,39 @@ public record GraphNode(int id, NodeKind kind, Data values, List<GraphNode> kids
     }
 
     /** Another with the same in it, so that no change of one reaches the other. */
-    private static Data copy(Data from) {
+    public static Data copy(Data from) {
         Data to = new Data();
-        from.raw().forEach((name, value) -> {
-            if (value instanceof Data d)
-                to.put(name, copy(d));
-            else if (value instanceof DataList l)
-                to.put(name, l);
-            else if (value instanceof int[] a)
-                to.putIntArray(name, a);
-            else if (value instanceof String s)
-                to.putString(name, s);
-            else if (value instanceof Long n)
-                to.putLong(name, n);
-            else if (value instanceof Double n)
-                to.putDouble(name, n);
-            else if (value instanceof Byte n)
-                to.putBoolean(name, n != 0);
-            else
-                to.putInt(name, ((Number) value).intValue());
+        from.raw().forEach((name, value) -> put(to, name, value instanceof Data d ? copy(d) : value));
+        return to;
+    }
+
+    private static void put(Data to, String name, Object value) {
+        if (value instanceof Data d)
+            to.put(name, d);
+        else if (value instanceof DataList l)
+            to.put(name, l);
+        else if (value instanceof int[] a)
+            to.putIntArray(name, a);
+        else if (value instanceof String s)
+            to.putString(name, s);
+        else if (value instanceof Long n)
+            to.putLong(name, n);
+        else if (value instanceof Double n)
+            to.putDouble(name, n);
+        else if (value instanceof Byte n)
+            to.putBoolean(name, n != 0);
+        else
+            to.putInt(name, ((Number) value).intValue());
+    }
+
+    /** The same without these. */
+    public static Data without(Data from, String... names) {
+        Data to = new Data();
+        Data all = copy(from);
+        List<String> gone = List.of(names);
+        all.raw().forEach((name, value) -> {
+            if (!gone.contains(name))
+                put(to, name, value);
         });
         return to;
     }

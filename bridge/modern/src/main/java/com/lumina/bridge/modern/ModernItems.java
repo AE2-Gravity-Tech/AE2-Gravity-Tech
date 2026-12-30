@@ -30,6 +30,13 @@ final class ModernItems implements Items {
         return ServerLifecycleHooks.getCurrentServer();
     }
 
+    //? if >=1.21 {
+    /** The server's; on the computer of a player on another's server, those that one sent. */
+    private static net.minecraft.core.RegistryAccess registries() {
+        return server() != null ? server().registryAccess() : com.lumina.bridge.modern.client.ClientEntry.registries();
+    }
+    //?}
+
     @Override
     public @Nullable Key named(String name) {
         //? if >=26.1 {
@@ -66,9 +73,9 @@ final class ModernItems implements Items {
 
     static Data tag(AEKey key) {
         //? if >=26.1 {
-        /*return Nbt.fromNbt((CompoundTag) AEKey.CODEC.encodeStart(server().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), key).getOrThrow());
+        /*return Nbt.fromNbt((CompoundTag) AEKey.CODEC.encodeStart(registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), key).getOrThrow());
         *///?} elif >=1.21 {
-        return Nbt.fromNbt(key.toTagGeneric(server().registryAccess()));
+        return Nbt.fromNbt(key.toTagGeneric(registries()));
         //?} else {
         /*return Nbt.fromNbt(key.toTagGeneric());
         *///?}
@@ -76,9 +83,9 @@ final class ModernItems implements Items {
 
     static @Nullable AEKey key(Data data) {
         //? if >=26.1 {
-        /*return AEKey.CODEC.parse(server().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), Nbt.toNbt(data)).result().orElse(null);
+        /*return AEKey.CODEC.parse(registries().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), Nbt.toNbt(data)).result().orElse(null);
         *///?} elif >=1.21 {
-        return AEKey.fromTagGeneric(server().registryAccess(), Nbt.toNbt(data));
+        return AEKey.fromTagGeneric(registries(), Nbt.toNbt(data));
         //?} else {
         /*return AEKey.fromTagGeneric(Nbt.toNbt(data));
         *///?}

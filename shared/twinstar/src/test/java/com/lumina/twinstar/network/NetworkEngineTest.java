@@ -14,6 +14,7 @@ import com.lumina.bridge.port.PatternSite;
 import com.lumina.bridge.port.PatternSites;
 import com.lumina.bridge.port.Power;
 import com.lumina.twinstar.algorithm.model.Amount;
+import com.lumina.twinstar.graph.GraphData;
 import com.lumina.twinstar.graph.GraphNode;
 import com.lumina.twinstar.graph.NodeKind;
 import org.junit.jupiter.api.Test;
@@ -348,6 +349,34 @@ class NetworkEngineTest {
         Planned plan = engine.order(INGOT, 1, false).get();
         assertFalse(plan.isComplete());
         assertEquals(List.of(PLATE), plan.plan().missingMachines.values().stream().map(engine::key).toList());
+    }
+
+    /** The graph's desk: what it answers comes through as data. */
+    @Test
+    void theGraphShowsAPatternWithItsNeighbours() {
+        Written smelt = pattern(NetworkPattern.Kind.PROCESSING, ORE, 2, INGOT, 3), press = pattern(NetworkPattern.Kind.PROCESSING, INGOT, 1, PLATE, 1);
+        net.offers = List.of(new Network.Offer(smelt, 0, false), new Network.Offer(press, 0, true));
+        engine.added(new Hub());
+        List<GraphData.Answer> said = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger back = new java.util.concurrent.atomic.AtomicInteger();
+        GraphDesk desk = new GraphDesk(() -> engine, player -> back.incrementAndGet());
+        desk.opened(null, data -> said.add(GraphData.Answer.read(data, engine::read)));
+        assertEquals(java.util.Set.of(INGOT, PLATE), java.util.Set.copyOf(said.get(0).products()));
+        desk.told(GraphData.list(7, List.of(PLATE)).save(engine::write));
+        assertEquals(7, said.get(1).listed().number());
+        assertEquals(List.of(press.item()), said.get(1).listed().cards().stream().map(GraphData.Card::definition).toList());
+        assertTrue(said.get(1).listed().cards().get(0).inHub());
+        GraphNode limit = GraphNode.of(NodeKind.MAX_RUNS).with("n", 4);
+        desk.told(GraphData.show(press.item(), List.of(limit), 0).save(engine::write));
+        GraphData.View view = said.get(2).view();
+        assertEquals(List.of(smelt.item()), view.before().stream().map(GraphData.Card::definition).toList());
+        assertTrue(view.after().isEmpty());
+        assertEquals(4, view.attached().get(0).amount("n"));
+        assertEquals(1, view.centre().nodes());
+        assertEquals(List.of(new NetworkPattern.Stack(INGOT, 1)), view.centre().inputs());
+        assertEquals(1, engine.patternBook().of(press.item()).size());
+        desk.told(GraphData.back().save(engine::write));
+        assertEquals(1, back.get());
     }
 
     private final ArrayDeque<Runnable> work = new ArrayDeque<>();

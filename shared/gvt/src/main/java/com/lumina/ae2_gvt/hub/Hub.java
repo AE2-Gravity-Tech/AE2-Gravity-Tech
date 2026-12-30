@@ -63,6 +63,7 @@ public final class Hub {
         registrar.block(crystal("antigravity_block", 12).withJoinedLook("antigravity_block_joined", 1));
         registrar.block(crystal("paradox_block", 15).withJoinedLook("paradox_block_joined", 1));
         registrar.screen(HubPanel.SCREEN);
+        registrar.page(HubPanel.PATTERN_GRAPH);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }

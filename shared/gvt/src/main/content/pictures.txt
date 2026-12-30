@@ -5,3 +5,4 @@ block/gravity_block_joined
 block/antigravity_block_joined
 block/paradox_block_joined
 block/hub_port_overlay
+gui/machine_access_interface

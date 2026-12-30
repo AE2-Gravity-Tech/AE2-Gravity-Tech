@@ -8,6 +8,7 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
 import com.lumina.bridge.content.Text;
+import com.lumina.bridge.key.Key;
 import com.lumina.bridge.screen.Canvas;
 import com.lumina.bridge.screen.OpenView;
 
@@ -29,7 +30,12 @@ public final class MachineGui extends GuiContainer {
         this.container = container;
         xSize = container.spec.width();
         ySize = container.spec.height();
-        view = new OpenView(container.spec, (what, value) -> LegacyScreens.act(container.windowId, what, value), GuiScreen::isShiftKeyDown);
+        view = new OpenView(container.spec, (what, value) -> LegacyScreens.act(container.windowId, what, value), GuiScreen::isShiftKeyDown, LegacyItems.INSTANCE::read);
+    }
+
+    /** As its button would. */
+    public static void ask(GuiScreen screen, String what) {
+        LegacyScreens.act(((MachineGui) screen).container.windowId, what, 0);
     }
 
     /** Runs it on the game's own thread, for its player. */
@@ -85,7 +91,7 @@ public final class MachineGui extends GuiContainer {
     //? if >=1.8 {
     @Override
     protected void mouseClicked(int x, int y, int button) throws java.io.IOException {
-        if (button != 0 || !view.clicked(x - guiLeft, y - guiTop))
+        if (!view.clicked(x - guiLeft, y - guiTop, button))
             super.mouseClicked(x, y, button);
     }
 
@@ -103,7 +109,7 @@ public final class MachineGui extends GuiContainer {
     //?} else {
     /*@Override
     protected void mouseClicked(int x, int y, int button) {
-        if (button != 0 || !view.clicked(x - guiLeft, y - guiTop))
+        if (!view.clicked(x - guiLeft, y - guiTop, button))
             super.mouseClicked(x, y, button);
     }
 
@@ -155,6 +161,18 @@ public final class MachineGui extends GuiContainer {
         @Override
         public int width(Text text) {
             return font().getStringWidth(words(text));
+        }
+
+        @Override
+        public void text(Text text, int left, int top, int width, int argb) {
+            String all = words(text);
+            text(Text.plain(font().getStringWidth(all) <= width ? all : font().trimStringToWidth(all, width - font().getStringWidth("…")) + "…"), left, top, argb);
+        }
+
+        @Override
+        public void key(Key key, int left, int top, int size) {
+            Things.draw(MachineGui.this, key, guiLeft + left, guiTop + top, size);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);      // the slots come next
         }
     }
 }

@@ -88,7 +88,12 @@ final class LegacyWorld implements World {
         IBlockState state = world.getBlockState(Positions.toMc(pos));
         ItemStack stack = block.getItem(world, Positions.toMc(pos), state);
         //?} else {
-        /*ItemStack stack = new ItemStack(item, 1, block.getDamageValue(world, pos.x(), pos.y(), pos.z()));
+        /*// a furnace that burns is another block here, as is a lamp that shines: both drop the one they are made of
+        int number = world.getBlockMetadata(pos.x(), pos.y(), pos.z());
+        Block made = Block.getBlockFromItem(block.getItemDropped(number, world.rand, 0));
+        boolean other = made != block && made.getClass() == block.getClass() && Item.getItemFromBlock(made) != null;
+        ItemStack stack = other ? new ItemStack(made, 1, block.damageDropped(number))
+                : new ItemStack(item, 1, block.getDamageValue(world, pos.x(), pos.y(), pos.z()));
         *///?}
         return Stacks.isEmpty(stack) ? null : stack;
     }
@@ -138,6 +143,12 @@ final class LegacyWorld implements World {
     public @Nullable String blockVariety(Pos pos) {
         ItemStack item = item(pos);
         return item == null ? null : Keys.of(item).variety();
+    }
+
+    @Override
+    public @Nullable Key blockItem(Pos pos) {
+        ItemStack item = item(pos);
+        return item == null ? null : Keys.of(item);
     }
 
     @Override

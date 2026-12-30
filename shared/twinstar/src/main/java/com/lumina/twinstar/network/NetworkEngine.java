@@ -8,6 +8,7 @@ import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkJob;
 import com.lumina.bridge.network.NetworkOrder;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.network.NetworkService;
 import com.lumina.bridge.network.Refusal;
 import com.lumina.bridge.port.World;
@@ -43,6 +44,7 @@ import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -115,16 +117,20 @@ public final class NetworkEngine implements NetworkService {
         final int id, priority;
         final boolean inHub;
         final @Nullable Key item;
+        final NetworkPattern pattern;
+        final @Nullable Key machine;
         final List<GraphNode> nodes;
         /** what there was of its materials with other data on them */
         final @Nullable List<Key> variants;
         long seen;
 
-        Known(int id, Network.Offer offer, List<GraphNode> nodes, @Nullable List<Key> variants, long seen) {
+        Known(int id, Network.Offer offer, @Nullable Key machine, List<GraphNode> nodes, @Nullable List<Key> variants, long seen) {
+            this.machine = machine;
             this.id = id; // -1 for a pattern the engine does not use
             this.priority = offer.priority();
             this.inHub = offer.inHub();
             this.item = offer.pattern().item();
+            this.pattern = offer.pattern();
             this.nodes = nodes;
             this.variants = variants;
             this.seen = seen;
@@ -238,6 +244,48 @@ public final class NetworkEngine implements NetworkService {
         return out;
     }
 
+    /** What a linked machine is doing. {@code output}: the main product of the run in it; {@code fed} of {@code total}: how much of that run's materials is in. */
+    public record MachineView(State state, @Nullable Key output, long fed, long total, long runs) {
+        public enum State {
+            /** no power, or not on the network */
+            INACTIVE,
+            NO_HUB,
+            /** no pattern in the hub is for it */
+            NO_PATTERN,
+            IDLE,
+            /** materials of a run going in */
+            FEEDING,
+            /** runs in it whose products are not all back */
+            WORKING
+        }
+    }
+
+    public MachineView look(IMachineAccess access) {
+        if (!access.isAccessActive())
+            return new MachineView(MachineView.State.INACTIVE, null, 0, 0, 0);
+        if (!hasHub())
+            return new MachineView(MachineView.State.NO_HUB, null, 0, 0, 0);
+        HubState.MachineStatus s = hub.machineStatus(access);
+        if (s == null)
+            return new MachineView(isAskedFor(access) ? MachineView.State.IDLE : MachineView.State.NO_PATTERN, null, 0, 0, 0);
+        Pattern p = s.job().snapshot().pattern(s.pattern());
+        Key output = null;
+        for (int o = 0; o < p.outputCount() && output == null; o++)
+            if (!p.isByproduct(o))
+                output = index.key(p.outputItem(o));
+        return new MachineView(s.feeding() ? MachineView.State.FEEDING : MachineView.State.WORKING, output, s.fed(), s.total(), s.runsIn().saturatedLong());
+    }
+
+    /** Some pattern in the hub is for that machine, or for the one it also stands for. */
+    private boolean isAskedFor(IMachineAccess access) {
+        World world = access.getMachineWorld();
+        String there = world == null || !world.isLoaded(access.getMachinePos()) ? null : world.blockVariety(access.getMachinePos());
+        for (Known k : known.values())
+            if (k.inHub && k.machine != null && (k.machine.variety().equals(there) || access.getMachine() != null && k.machine.sameVariety(access.getMachine())))
+                return true;
+        return false;
+    }
+
     /** What kinds of machine a pattern can be sent to now. */
     private Set<String> machineKinds() {
         Set<String> out = new HashSet<>();
@@ -288,6 +336,67 @@ public final class NetworkEngine implements NetworkService {
         heldLastTick = holds;
     }
 
+    // ── the patterns as a player sees them ──
+
+    /** A pattern on the network with what is attached to it. */
+    public record Seen(Key item, NetworkPattern pattern, boolean inHub, List<GraphNode> nodes) {
+    }
+
+    /** Who makes and who takes each thing, and the patterns by their items. */
+    private record Links(Map<Key, Seen> byItem, Map<Key, List<Seen>> makers, Map<Key, List<Seen>> users) {
+    }
+
+    /** Null after a change of the patterns. */
+    private @Nullable Links links;
+
+    private Links links() {
+        syncPatterns();
+        if (links != null)
+            return links;
+        Links now = new Links(new LinkedHashMap<>(), new LinkedHashMap<>(), new HashMap<>());
+        for (Known k : known.values()) {
+            if (k.item == null)
+                continue;
+            Seen seen = new Seen(k.item, k.pattern, k.inHub, k.nodes);
+            now.byItem.put(k.item, seen);
+            for (NetworkPattern.Stack in : k.pattern.slots()) {
+                List<Seen> users = now.users.computeIfAbsent(in.key(), key -> new ArrayList<>());
+                if (users.isEmpty() || users.get(users.size() - 1) != seen)
+                    users.add(seen);
+            }
+            for (NetworkPattern.Stack out : k.pattern.outputs())
+                now.makers.computeIfAbsent(out.key(), key -> new ArrayList<>()).add(seen);
+        }
+        return links = now;
+    }
+
+    /** By its encoded item; null when it is not on the network. */
+    public @Nullable Seen pattern(Key item) {
+        return links().byItem.get(item);
+    }
+
+    public Collection<Seen> patterns() {
+        return links().byItem.values();
+    }
+
+    public List<Seen> making(Key what) {
+        return links().makers.getOrDefault(what, List.of());
+    }
+
+    public List<Seen> using(Key what) {
+        return links().users.getOrDefault(what, List.of());
+    }
+
+    /** All that some pattern makes. */
+    public Set<Key> products() {
+        return links().makers.keySet();
+    }
+
+    /** What {@link #write} wrote. */
+    public @Nullable Key read(Data key) {
+        return network.readKey(key);
+    }
+
     // ── patterns and stock ──
 
     private void syncPatterns() {
@@ -312,8 +421,9 @@ public final class NetworkEngine implements NetworkService {
                 continue;
             }
             Pattern made = null;
+            NodeSettings settings = NodeSettings.of(offer.pattern(), nodes, network::readKey);
             try {
-                made = reader.read(offer, NodeSettings.of(offer.pattern(), nodes, network::readKey), variants, nextPattern);
+                made = reader.read(offer, settings, variants, nextPattern);
             } catch (RuntimeException e) {
                 Twinstar.platform().warn("The twin-star engine skips a pattern it cannot read: " + source, e);
             }
@@ -323,12 +433,14 @@ public final class NetworkEngine implements NetworkService {
             }
             if (old != null && old.id >= 0)
                 remove.add(old.id);
-            known.put(source, new Known(made == null ? -1 : made.id, offer, nodes, nodes.isEmpty() ? null : variants.of(offer, nodes), scan));
+            links = null;
+            known.put(source, new Known(made == null ? -1 : made.id, offer, settings.machine(), nodes, nodes.isEmpty() ? null : variants.of(offer, nodes), scan));
         }
         if (seen < known.size())
             known.values().removeIf(old -> {
                 if (old.seen == scan)
                     return false;
+                links = null;
                 if (old.id >= 0)
                     remove.add(old.id);
                 return true;

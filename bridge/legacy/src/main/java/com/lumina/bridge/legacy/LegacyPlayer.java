@@ -2,11 +2,15 @@ package com.lumina.bridge.legacy;
 
 import java.util.UUID;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.screen.PageLine;
+import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -43,6 +47,11 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public @Nullable Key holding() {
+        return Stacks.key(player.inventory.getItemStack());
+    }
+
+    @Override
     public boolean isSneaking() {
         return player.isSneaking();
     }
@@ -60,6 +69,16 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     @Override
     public void open(ScreenSpec screen, Site machine) {
         LegacyScreens.open(player, screen, (MachineTile) machine);
+    }
+
+    @Override
+    public void open(PageSpec page, Site machine) {
+        if (player instanceof GuiFakePlayer)
+            return;
+        player.closeScreen();
+        MachineTile at = (MachineTile) machine;
+        PageLine.open(this, page, machine, () -> !player.isDead && !at.isInvalid() && at.level() == player.getEntityWorld()
+                && player.getDistanceSq(at.pos().x() + 0.5, at.pos().y() + 0.5, at.pos().z() + 0.5) <= 64, LegacyScreens.toPlayer(player));
     }
 
     /** Blocks' names have other keys in these versions; the name files are made the same way, in content.gradle.kts. */

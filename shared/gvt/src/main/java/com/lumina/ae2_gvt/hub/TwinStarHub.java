@@ -11,6 +11,7 @@ import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.ItemSlots;
+import com.lumina.twinstar.network.NetworkEngine;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
@@ -59,6 +60,11 @@ public final class TwinStarHub implements Machine, NetworkHost {
     /** Its place in the network; null until it is started. */
     public @Nullable HostNode node() {
         return node;
+    }
+
+    /** Null while it is in no network. */
+    @Nullable NetworkEngine engine() {
+        return node != null && node.service() instanceof NetworkEngine engine ? engine : null;
     }
 
     // ── what it brings to the network ──

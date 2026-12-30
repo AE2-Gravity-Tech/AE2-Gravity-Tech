@@ -5,8 +5,11 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.port.ItemSlots;
+import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.Panel;
 import com.lumina.bridge.screen.ScreenSpec;
+import com.lumina.twinstar.client.graph.PatternGraphPage;
+import com.lumina.twinstar.network.GraphDesk;
 
 import java.math.BigInteger;
 import java.util.List;
@@ -16,12 +19,16 @@ final class HubPanel implements Panel {
     static final int COLUMNS = 9, ROWS = 4;
     /** Names of its slots and of what it tells and is asked. */
     static final String BLACK = "black", WHITE = "white", PATTERNS = "patterns", CAPACITY = "capacity", PARALLEL = "parallel", STATE = "state", STORED = "stored",
-            SCROLL = "scroll", MIGRATE = "migrate", UNLIMITED = "∞";
+            SCROLL = "scroll", MIGRATE = "migrate", GRAPH = "graph", UNLIMITED = "∞";
     static final String GUI = "gui.ae2_gvt.twin_star_hub.";
 
     static final ScreenSpec SCREEN = new ScreenSpec("twin_star_hub", "ae2_gvt:textures/gui/twin_star_hub.png", 195, 233,
             List.of(new ScreenSpec.Slots(BLACK, 11, 23, 1, 1), new ScreenSpec.Slots(WHITE, 98, 23, 1, 1), new ScreenSpec.Slots(PATTERNS, 8, 62, COLUMNS, ROWS)),
             8, 149, machine -> new HubPanel((TwinStarHub) machine), HubView::new);
+
+    /** The network's patterns and what is attached to them; back leads here again. */
+    static final PageSpec PATTERN_GRAPH = new PageSpec("pattern_graph",
+            site -> new GraphDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site)), PatternGraphPage::new);
 
     private final TwinStarHub hub;
     private int row;
@@ -54,6 +61,8 @@ final class HubPanel implements Panel {
     public void act(Player player, String what, int value) {
         if (what.equals(SCROLL))
             row = Math.max(0, Math.min(value, HubPatterns.MOST / COLUMNS));
+        else if (what.equals(GRAPH))
+            player.open(PATTERN_GRAPH, hub.site());
         else if (what.equals(MIGRATE))
             player.tell(!hub.state().equals(TwinStarHub.RUNNING) ? Text.of(GUI + "migrate.inactive") : Text.of(GUI + "migrate.done", hub.takeAssemblerPatterns()));
     }

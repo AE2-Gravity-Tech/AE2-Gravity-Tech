@@ -1,6 +1,8 @@
 package com.lumina.bridge.modern.client;
 
 import com.lumina.bridge.content.Text;
+import com.lumina.bridge.key.Key;
+import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.modern.MachineMenu;
 import com.lumina.bridge.modern.ScreenSide;
 import com.lumina.bridge.screen.Canvas;
@@ -32,7 +34,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         imageWidth = ScreenSide.spec(menu).width();
         imageHeight = ScreenSide.spec(menu).height();
         //?}
-        view = new OpenView(ScreenSide.spec(menu), (what, value) -> ScreenSide.act(menu, what, value), MachineScreen::shift);
+        view = new OpenView(ScreenSide.spec(menu), (what, value) -> ScreenSide.act(menu, what, value), MachineScreen::shift, ScreenSide.items()::read);
     }
 
     private static boolean shift() {
@@ -120,7 +122,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     //? if >=26.1 {
     /*@Override
     public boolean mouseClicked(MouseButtonEvent event, boolean twice) {
-        return event.button() == 0 && view.clicked(event.x() - leftPos, event.y() - topPos) || super.mouseClicked(event, twice);
+        return view.clicked(event.x() - leftPos, event.y() - topPos, event.button()) || super.mouseClicked(event, twice);
     }
 
     @Override
@@ -140,7 +142,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     *///?} else {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        return button == 0 && view.clicked(x - leftPos, y - topPos) || super.mouseClicked(x, y, button);
+        return view.clicked(x - leftPos, y - topPos, button) || super.mouseClicked(x, y, button);
     }
 
     @Override
@@ -211,6 +213,29 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         @Override
         public int width(Text text) {
             return font.width(ScreenSide.component(text));
+        }
+
+        @Override
+        public void text(Text text, int left, int top, int width, int argb) {
+            String all = ScreenSide.component(text).getString();
+            text(Text.plain(font.width(all) <= width ? all : font.plainSubstrByWidth(all, width - font.width("…")) + "…"), left, top, argb);
+        }
+
+        @Override
+        public void key(Key key, int left, int top, int size) {
+            float scale = size / 16f;
+            //? if >=26.1 {
+            /*graphics.pose().pushMatrix();
+            graphics.pose().translate(leftPos + left, topPos + top).scale(scale);
+            appeng.client.api.AEKeyRendering.drawInGui(minecraft, graphics, 0, 0, Keys.toAe(key));
+            graphics.pose().popMatrix();
+            *///?} else {
+            graphics.pose().pushPose();
+            graphics.pose().translate(leftPos + left, topPos + top, 0);
+            graphics.pose().scale(scale, scale, scale);
+            appeng.api.client.AEKeyRendering.drawInGui(minecraft, graphics, 0, 0, Keys.toAe(key));
+            graphics.pose().popPose();
+            //?}
         }
     }
 }
