@@ -58,6 +58,39 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public void hold(Key key, int count) {
+        player.containerMenu.setCarried(key.handle(AEItemKey.class).toStack(count));
+    }
+
+    @Override
+    public void letGo(int count) {
+        ItemStack held = player.containerMenu.getCarried().copy();
+        held.shrink(count);
+        player.containerMenu.setCarried(held);
+    }
+
+    @Override
+    public int store(Key key, int count) {
+        ItemStack stack = key.handle(AEItemKey.class).toStack(count);
+        player.getInventory().add(stack);
+        return count - stack.getCount();
+    }
+
+    @Override
+    public int fetch(Key key, int count) {
+        int got = 0;
+        for (int i = 0; i < 36 && got < count; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.isEmpty() || !Keys.of(AEItemKey.of(stack)).equals(key))
+                continue;
+            int n = Math.min(count - got, stack.getCount());
+            player.getInventory().removeItem(i, n);
+            got += n;
+        }
+        return got;
+    }
+
+    @Override
     public NetworkPattern.@Nullable Stack holdingInside() {
         GenericStack in = ContainerItemStrategies.getContainedStack(player.containerMenu.getCarried());
         return in == null ? null : new NetworkPattern.Stack(Keys.of(in.what()), in.amount());

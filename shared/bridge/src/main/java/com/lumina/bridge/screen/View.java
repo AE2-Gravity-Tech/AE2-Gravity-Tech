@@ -18,6 +18,15 @@ public interface View {
     /** On the texture and under the items. */
     void draw(Canvas canvas);
 
+    /** Over the items. */
+    default void drawOver(Canvas canvas) {
+    }
+
+    /** @param up 1 away from the player, -1; true when something here was meant */
+    default boolean wheel(int x, int y, int up) {
+        return false;
+    }
+
     /** On none of its buttons and slots; true when something here was meant. */
     default boolean clicked(int x, int y, int button) {
         return false;

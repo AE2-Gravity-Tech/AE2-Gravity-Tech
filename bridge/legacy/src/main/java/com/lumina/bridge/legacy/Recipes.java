@@ -130,7 +130,7 @@ public final class Recipes {
     }
     *///?}
 
-    private static ItemStack ae2(String name) {
+    static ItemStack ae2(String name) {
         String[] at = name.split("\\.");
         try {
             Object definitions = AEApi.instance().definitions();

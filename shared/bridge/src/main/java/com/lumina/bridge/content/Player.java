@@ -29,6 +29,18 @@ public interface Player {
     /** How many of it. */
     int holdingCount();
 
+    /** Puts so many on the mouse, which holds nothing. */
+    void hold(Key key, int count);
+
+    /** Takes so many off the mouse. */
+    void letGo(int count);
+
+    /** Into the player's slots; how many went in. */
+    int store(Key key, int count);
+
+    /** Out of the player's slots; how many there were. */
+    int fetch(Key key, int count);
+
     /** What is in the thing on the mouse: a bucket's fluid; null for nothing. */
     NetworkPattern.@Nullable Stack holdingInside();
 

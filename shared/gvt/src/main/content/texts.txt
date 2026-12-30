@@ -5,3 +5,9 @@ message.ae2_gvt.machine_access.
 message.ae2_gvt.paradox_seed.
 itemGroup.ae2_gvt.
 death.attack.ae2_gvt.
+gui.ae2_gvt.factory.
+gui.ae2_gvt.return_inputs
+ae2_gvt.key_type.graviton
+gui.ae2_gvt.large_factory.
+multiblock.ae2_gvt.large_gravity_factory
+message.ae2_gvt.large_gravity_factory

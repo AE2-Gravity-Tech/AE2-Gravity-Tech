@@ -144,6 +144,13 @@ public final class BlockPictures {
                         return world.getBlock(x, y, z) == block && world.getBlockMetadata(x, y, z) == number;
                     }
                 });
+            if (block.spec.nature().works())
+                property(block, new Named("working", "false") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return String.valueOf((world.getBlockMetadata(x, y, z) & SpecBlock.WORKS) != 0);
+                    }
+                });
             if (block.spec.formed())
                 property(block, new Named("formed", "false"));      // only its picture is another one, never the world: see DressedModel
         }

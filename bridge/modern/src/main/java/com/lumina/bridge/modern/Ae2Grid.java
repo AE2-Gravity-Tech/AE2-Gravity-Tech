@@ -173,6 +173,16 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         }
 
         @Override
+        public long requested(Key key) {
+            return crafting().getRequestedAmount(Keys.toAe(key)) + engine.requested(key);
+        }
+
+        @Override
+        public int crafters() {
+            return crafting().getCpus().size() + (engine.hasHub() ? 1 : 0);
+        }
+
+        @Override
         public boolean isMark(Key key) {
             return ModernItems.isMarkItem(key);
         }
@@ -208,6 +218,10 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
     /** What a molecular assembler makes. */
     static boolean isRecipe(@Nullable IPatternDetails details) {
         return details instanceof AECraftingPattern || details instanceof AEStonecuttingPattern || details instanceof AESmithingTablePattern;
+    }
+
+    static NetworkPattern read(IPatternDetails details) {
+        return new Details(details);
     }
 
     private record Details(IPatternDetails details) implements NetworkPattern {

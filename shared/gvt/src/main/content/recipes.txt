@@ -45,3 +45,5 @@ paradox/paradox_dust
 paradox/paradox_processor
 twin_star_hub
 annihilation_tnt
+machines/gravity_processing_factory
+large_factory/large_gravity_factory

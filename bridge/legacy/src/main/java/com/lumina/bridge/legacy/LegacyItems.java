@@ -27,6 +27,8 @@ final class LegacyItems implements Items {
     /** The one with number 0. */
     @Override
     public @Nullable Key named(String id) {
+        if (id.startsWith("ae2:"))      // as recipes write what AE2 calls otherwise in each version
+            return Keys.of(Recipes.ae2(id.substring(4)));
         //? if >=1.8 {
         Item item = Item.REGISTRY.getObject(new net.minecraft.util.ResourceLocation(id));
         //?} else {
@@ -83,11 +85,27 @@ final class LegacyItems implements Items {
         *///?}
     }
 
+    @Override
+    public Key speedCard() {
+        //? if >=1.8 {
+        return Keys.of(appeng.api.AEApi.instance().definitions().materials().cardSpeed().maybeStack(1).get());
+        //?} else {
+        /*return Keys.of((ItemStack) appeng.api.AEApi.instance().definitions().materials().cardSpeed().maybeStack(1).get());
+        *///?}
+    }
+
     /** One without data is a blank that lost what it was. */
     @Override
     public boolean isPattern(Key key) {
         Keys.ItemHandle item = key.handle(Keys.ItemHandle.class);
         return item != null && item.tag() != null && item.item() instanceof ICraftingPatternItem;
+    }
+
+    @Override
+    public com.lumina.bridge.network.@Nullable NetworkPattern pattern(Key pattern, World world) {
+        Keys.ItemHandle item = pattern.handle(Keys.ItemHandle.class);
+        ICraftingPatternDetails details = item == null ? null : Ae2Grid.pattern(item.toStack(1), ((LegacyWorld) world).world);
+        return details == null ? null : Ae2Grid.read(details, ((LegacyWorld) world).world);
     }
 
     @Override

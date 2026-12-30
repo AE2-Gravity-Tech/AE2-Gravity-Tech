@@ -29,8 +29,14 @@ public interface Items {
     /** AE2's card that has things crafted. */
     Key craftingCard();
 
+    /** AE2's card that makes machines faster. */
+    Key speedCard();
+
     /** An encoded pattern of AE2 or of a mod that adds to it. */
     boolean isPattern(Key key);
+
+    /** What an encoded pattern says; null when it is none, or cannot be read any more. */
+    com.lumina.bridge.network.@Nullable NetworkPattern pattern(Key pattern, World world);
 
     /** A pattern of the crafting table, stonecutter or smithing table: what a molecular assembler makes. */
     boolean isForAssembler(Key pattern, World world);

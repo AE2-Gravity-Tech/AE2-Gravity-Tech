@@ -102,6 +102,21 @@ public final class OrderCheck {
         /** One of the mod's natural things in the middle of its chunk, as the game would make it. */
         void natural(String id, Pos pos);
 
+        /** What is neither item nor fluid is stored in the network there, too, for this test. */
+        void holdsMatter(Pos pos);
+
+        /** From a cable of energy; how much went in. */
+        long charge(Pos pos, int energy);
+
+        /** As AE2's pattern provider beside it does with an encoded pattern: whether the machine took it. */
+        boolean hand(Pos pos, Key pattern);
+
+        /** A player copies the settings of a machine to another with AE2's memory card. */
+        void copy(Pos from, Pos to);
+
+        /** The player who does that has these in their slots; how many were there before. */
+        int pocket(Key key, int count);
+
         /** A sneaking player clicks it with AE2's wrench. */
         void wrench(Pos pos);
 

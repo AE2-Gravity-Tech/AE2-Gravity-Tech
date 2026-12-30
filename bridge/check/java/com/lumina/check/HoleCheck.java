@@ -19,6 +19,7 @@ import com.lumina.lmb.world.Multiblocks;
 
 /** Holes, what explosions make, and annihilation TNT, in a running world. */
 final class HoleCheck {
+    private static final int FOOD = 60;
     static final Pos HOLE = Pos.of(30, 101, 28);
     private static final Pos MADE = Pos.of(24, 101, 28), TNT = Pos.of(1600, 30, 1600), FIELD = Pos.of(1600, 128, 1600), FELL = Pos.of(2408, 10, 1608);
     private static final String ID = "ae2_gvt:", RIFT = ID + "space_rift";
@@ -83,8 +84,10 @@ final class HoleCheck {
     }
 
     static int after(World world) {
-        if (!(world.machine(HOLE) instanceof Hole) || ((Hole) world.machine(HOLE)).nutrients() != 7)
-            throw new AssertionError("the hole has its nutrients after the restart: " + world.machine(HOLE));
+        // crystals may have grown of some of it: six, in four steps each
+        long food = world.machine(HOLE) instanceof Hole ? ((Hole) world.machine(HOLE)).nutrients() : -1;
+        if (food > FOOD || food < FOOD - 24)
+            throw new AssertionError("the hole has its nutrients after the restart: " + food);
         return 1;
     }
 
@@ -184,11 +187,12 @@ final class HoleCheck {
                 next();
                 break;
             case 5:
-                if (waited < 5 || waited < 300 && lies(field, FIELD.relative(Face.DOWN, 2), cobble) == 0)     // the land round it is made first
+                // not every tick: nobody is there, so each look loads it for a moment, and what was put there may not be written yet
+                if (waited % 40 != 39 || waited < 300 && lies(field, FIELD.relative(Face.DOWN, 2), cobble) == 0)     // the land round it is made first
                     break;
                 same(lies(TNT, cobble), 0, "what falls into the tear is gone");
                 same(blocks.at(field, FIELD).id(), RIFT, "there is a tear in the starfield");
-                same(count(field, FIELD.relative(Face.DOWN, 4), 2, "sky_stone_block"), 25, "with a landing, too");
+                same(count(field, FIELD.relative(Face.DOWN, 4), 2, "sky_stone_block"), 25, "with a landing, too" + landing());
                 same(lies(field, FIELD.relative(Face.DOWN, 2), cobble), 9, "there it lies, and does not go back");
                 same(count(field, Pos.of(FIELD.x() + 40, 60, FIELD.z() + 40), 30, "sky_stone") > 100, true, "pieces of sky stone adrift");
                 Rift.open(field, FIELD.relative(Face.UP, 9));
@@ -269,6 +273,14 @@ final class HoleCheck {
         same(steps, grown * 4, "a nutrient for each step, of " + had);
     }
 
+    private String landing() {
+        StringBuilder out = new StringBuilder();
+        for (int x = -2; x <= 2; x++)
+            for (int z = -2; z <= 2; z++)
+                out.append(' ').append(x).append(',').append(z).append('=').append(blocks.at(field, FIELD.offset(x, -4, z)).id());
+        return out.toString();
+    }
+
     private int count(World in, Pos middle, int reach, String of) {
         int n = 0;
         int high = reach < 10 ? 0 : reach;
@@ -307,7 +319,7 @@ final class HoleCheck {
     private void keep() {
         com.lumina.bridge.data.Data now = new com.lumina.bridge.data.Data();
         hole().load(now.putLong("nutrients", 0));
-        drop(HOLE, cobble, 7);
+        drop(HOLE, cobble, FOOD);
         hole().tick();
     }
 }

@@ -5,6 +5,7 @@ import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.pathing.ControllerState;
 import appeng.api.networking.IGridNodeListener;
 import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.security.IActionHost;
@@ -82,6 +83,20 @@ class Ae2Node implements NetworkNode, IActionHost {
                 if (c.getOtherSide(own) == there)
                     return c;
         return null;
+    }
+
+    @Override
+    public boolean mayLink(NetworkNode other) {
+        IGridNode own = node.getNode(), there = ((Ae2Node) other).node.getNode();
+        return own != null && there != null && (isAlone(own) || isAlone(there)) && !isAtOdds(own) && !isAtOdds(there);
+    }
+
+    private static boolean isAlone(IGridNode node) {
+        return node.getGrid().getPathingService().getControllerState() == ControllerState.NO_CONTROLLER;
+    }
+
+    private static boolean isAtOdds(IGridNode node) {
+        return node.getGrid().getPathingService().getControllerState() == ControllerState.CONTROLLER_CONFLICT;
     }
 
     @Override

@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 18)
+    inputs.property("rules", 20)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -309,7 +309,7 @@ val convert = tasks.register("contentResources") {
         val recipes = content.resolve("recipes.txt").readLines().filter { it.isNotBlank() }
         val forge = mapOf("c:ingots/iron" to "forge:ingots/iron", "c:ingots/gold" to "forge:ingots/gold", "c:ingots/copper" to "forge:ingots/copper",
             "c:ingots/netherite" to "forge:ingots/netherite", "c:dusts/redstone" to "forge:dusts/redstone", "c:obsidians" to "forge:obsidian",
-            "c:gems/diamond" to "forge:gems/diamond", "c:gems/amethyst" to "forge:gems/amethyst", "c:ender_pearls" to "forge:ender_pearls")
+            "c:silicon" to "forge:silicon", "c:gems/certus_quartz" to "forge:gems/certus_quartz", "c:gems/diamond" to "forge:gems/diamond", "c:gems/amethyst" to "forge:gems/amethyst", "c:ender_pearls" to "forge:ender_pearls")
         // Before 1.13: names of the ore dictionary, and AE2's things by where its API has them. What the game did not have yet is the nearest it had:
         // gold for copper, quartz for amethyst, a block of diamond for netherite; an interface was a pattern provider, too.
         val oldest = mapOf("#c:ingots/iron" to "ore:ingotIron", "#c:ingots/gold" to "ore:ingotGold", "#c:ingots/copper" to "ore:ingotGold", "#c:ingots/netherite" to "ore:blockDiamond",
@@ -320,22 +320,32 @@ val convert = tasks.register("contentResources") {
             "ae2:printed_calculation_processor" to "ae2:materials.calcProcessorPrint", "ae2:printed_silicon" to "ae2:materials.siliconPrint", "ae2:crafting_unit" to "ae2:blocks.craftingUnit",
             "ae2:sky_stone_block" to if (number == 710) "ae2:blocks.skyStone" else "ae2:blocks.skyStoneBlock", "ae2:interface" to "ae2:blocks.iface", "ae2:pattern_provider" to "ae2:blocks.iface",
             "ae2:wireless_receiver" to if (number == 710) "ae2:materials.wireless" else "ae2:materials.wirelessReceiver", "ae2:controller" to "ae2:blocks.controller",
-            "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
+            "#c:gems/certus_quartz" to "ae2:materials.certusQuartzCrystal", "#c:silicon" to "ae2:materials.silicon", "ae2:certus_quartz_dust" to "ae2:materials.certusQuartzDust",
+            "ae2:certus_quartz_crystal" to "ae2:materials.certusQuartzCrystal", "ae2:fluix_dust" to "ae2:materials.fluixDust", "ae2:fluix_crystal" to "ae2:materials.fluixCrystal",
+            "ae2:logic_processor" to "ae2:materials.logicProcessor", "ae2:calculation_processor" to "ae2:materials.calcProcessor", "ae2:engineering_processor" to "ae2:materials.engProcessor",
+            "ae2:quartz_vibrant_glass" to "ae2:blocks.quartzVibrantGlass", "ae2:inscriber" to "ae2:blocks.inscriber",
+            "ae2:storage_bus" to "ae2:parts.storageBus", "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
         fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
         fun old(of: Any?) = name(of).let { oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
         fun part(of: Any?): Any = name(of).let { if (number >= 260100) it else if (it.startsWith("#")) mapOf("tag" to if (number == 2001) forge[it.drop(1)] ?: it.drop(1) else it.drop(1)) else mapOf("item" to it) }
         // the mod's own kinds, read by the bridge: the same everywhere but for the names of what goes in
         val own = mutableListOf<Any>()
         for (path in content.resolve("own_recipes.txt").readLines().filter { it.isNotBlank() }) {
-            val json = read(source("data/$ns/recipe/$path.json"))
+            @Suppress("UNCHECKED_CAST")
+            val json = slurper.parseText(source("data/$ns/recipe/$path.json").readText().replace("lumina_multiblock:", "$ns:").let {
+                // one interface was both: the stock assembly would take the very same things as the pattern assembly
+                if (number < 1300 && path == "factory/stock_assembly") it.replace("ae2:interface", "ae2:storage_bus") else it
+            }) as MutableMap<String, Any?>
             val kind = (json.remove("type") as String).substringAfter(":")
             fun named(of: Any?): Any? = when {
                 of is List<*> -> of.map(::named)
+                number < 1300 && of is Map<*, *> && "id" in of && of["id"].toString().startsWith("ae2:") -> of + ("id" to old(mapOf("item" to of["id"])))
                 of is Map<*, *> && ("item" in of || "tag" in of) -> if (number < 1300) mapOf("item" to old(of), "count" to (of["count"] ?: 1))
                     else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
                 else -> of
             }
-            val out = json.mapValues { named(it.value) }
+            json.remove("neoforge:conditions")
+            val out = json.mapValues { named(it.value) } + ("id" to path)
             if (number < 1300)
                 own += out + ("kind" to kind)
             else

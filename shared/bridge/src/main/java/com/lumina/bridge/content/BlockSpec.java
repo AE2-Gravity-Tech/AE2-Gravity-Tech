@@ -89,44 +89,49 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
 
     /** What stands behind it is seen, and two of the same have no faces between them. */
     public BlockSpec seeThrough() {
-        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
     }
 
     public BlockSpec shaped(Shape shape) {
-        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
     }
 
     /** A crystal on a side of another block: so many sixteenths high, and so far in from that block's edges. */
     public BlockSpec asBud(int height, int margin) {
-        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
     }
 
     public BlockSpec giving(Loot loot) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse, nature.works));
     }
 
     public BlockSpec growing(Growth growth) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse, nature.works));
     }
 
     /** Nothing of it is drawn; so far in from its place's edges it is solid, but others may stand on all its sides as on a whole block. Cannot be mined nor pushed. */
     public BlockSpec asCore(int margin) {
-        return with(new Nature(Shape.CORE, 16 - 2 * margin, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(Shape.CORE, 16 - 2 * margin, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
     }
 
     /** Nothing of it is drawn but its effect, it stands in nobody's way, and it can neither be pointed at nor broken. With no tab it has no item either. */
     public BlockSpec asGhost() {
-        return with(new Nature(Shape.GHOST, 0, 0, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+        return with(new Nature(Shape.GHOST, 0, 0, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+    }
+
+    /** Has a second look for while its machine says that it works: {@link Site#working}. */
+    public BlockSpec withWorkingLook() {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, true));
     }
 
     /** What an explosion that takes it sets off. */
     public BlockSpec whenBlown(Blown blown) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, blown, nature.fuse));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, blown, nature.fuse, nature.works));
     }
 
     /** Lit as TNT is, and burns as long; then this happens and no explosion. */
     public BlockSpec withFuse(Blown fuse) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, fuse));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, fuse, nature.works));
     }
 
     /** Something that happens at a place, once. */
@@ -145,10 +150,11 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
      * @param growth null: nothing happens to it by itself
      * @param blown  see {@link #whenBlown}
      * @param fuse   see {@link #withFuse}
+     * @param works  see {@link #withWorkingLook}
      */
     public record Nature(Shape shape, int height, int margin, boolean clear, @Nullable Loot loot, @Nullable Growth growth,
-                         @Nullable Blown blown, @Nullable Blown fuse) {
-        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null, null, null);
+                         @Nullable Blown blown, @Nullable Blown fuse, boolean works) {
+        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null, null, null, false);
     }
 
     /**

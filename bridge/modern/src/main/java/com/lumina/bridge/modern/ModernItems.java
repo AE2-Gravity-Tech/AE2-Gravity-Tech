@@ -39,6 +39,9 @@ final class ModernItems implements Items {
 
     @Override
     public @Nullable Key named(String name) {
+        Matter matter = Matter.named(name);
+        if (matter != null)
+            return Keys.of(matter);
         //? if >=26.1 {
         /*Identifier id = Identifier.tryParse(name);
         return id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null : Keys.of(AEItemKey.of(BuiltInRegistries.ITEM.getValue(id)));
@@ -63,7 +66,7 @@ final class ModernItems implements Items {
     public boolean matches(Key key, String name) {
         AEItemKey item = key.handle(AEItemKey.class);
         if (item == null)
-            return false;
+            return key.id().equals(name);
         if (!name.startsWith("#"))
             return BuiltInRegistries.ITEM.getKey(item.getItem()).toString().equals(name);
         //? if >=26.1 {
@@ -101,9 +104,21 @@ final class ModernItems implements Items {
     }
 
     @Override
+    public Key speedCard() {
+        return Keys.of(AEItemKey.of(appeng.core.definitions.AEItems.SPEED_CARD.asItem()));
+    }
+
+    @Override
     public boolean isPattern(Key key) {
         AEItemKey item = key.handle(AEItemKey.class);
         return item != null && PatternDetailsHelper.isEncodedPattern(item.toStack(1));
+    }
+
+    @Override
+    public com.lumina.bridge.network.@Nullable NetworkPattern pattern(Key pattern, World world) {
+        AEItemKey item = pattern.handle(AEItemKey.class);
+        var details = item == null ? null : PatternDetailsHelper.decodePattern(item, ((ModernWorld) world).level());
+        return details == null ? null : Ae2Grid.read(details);
     }
 
     @Override

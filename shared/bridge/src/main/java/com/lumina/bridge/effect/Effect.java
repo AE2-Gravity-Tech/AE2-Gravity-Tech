@@ -6,15 +6,18 @@ public interface Effect {
     enum Layer {
         /** Hides what is behind. */
         SOLID,
+        /** Laid over what is behind by its alpha, hidden by what is in front, and hides nothing itself. */
+        OVER,
         /** Added onto what is behind, hidden by what is in front, and hides nothing itself. */
         LIGHT
     }
 
     /**
      * @param seconds time in the world
+     * @param working its machine is at work
      * @param x       the eye, in blocks from the block's middle; y and z too
      */
-    record Frame(float seconds, float x, float y, float z) {
+    record Frame(float seconds, boolean working, float x, float y, float z) {
     }
 
     /** Off by the player's choice. */

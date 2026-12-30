@@ -35,6 +35,7 @@ class SpecBlock extends Block implements Ours {
     static final Property<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** For the pictures only: in the world it is always false. */
     static final BooleanProperty FORMED = BooleanProperty.create("formed");
+    static final BooleanProperty WORKING = BooleanProperty.create("working");
     private static final Property<Direction.Axis> AXIS = BlockStateProperties.AXIS;
 
     enum Part implements StringRepresentable {
@@ -74,6 +75,8 @@ class SpecBlock extends Block implements Ours {
             state = state.setValue(PART, Part.SINGLE);
         if (spec.formed())
             state = state.setValue(FORMED, false);
+        if (spec.nature().works())
+            state = state.setValue(WORKING, false);
         registerDefaultState(state);
     }
 
@@ -165,6 +168,8 @@ class SpecBlock extends Block implements Ours {
             builder.add(PART);
         if (making.formed())
             builder.add(FORMED);
+        if (making.nature().works())
+            builder.add(WORKING);
     }
 
     @Override

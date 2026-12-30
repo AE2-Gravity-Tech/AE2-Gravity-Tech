@@ -88,6 +88,14 @@ dependencies {
 // interfaces of other mods that AE2's classes name: empty, never packed
 val stubs = sourceSets.create("stubs") { java.srcDir(rootProject.file("bridge/legacy/stubs")) }
 dependencies { compileOnly(stubs.output) }
+if (minecraftVersion == "1.7.10") {      // those that name the game's classes: energy was another mod's there
+    val patched = sourceSets["patchedMc"]
+    val more = sourceSets.create("gameStubs") {
+        java.srcDir(rootProject.file("bridge/legacy/stubs-1.7.10"))
+        compileClasspath += patched.output + patched.compileClasspath
+    }
+    dependencies { compileOnly(more.output) }
+}
 
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is
 val modId = tasks.register("modId") {

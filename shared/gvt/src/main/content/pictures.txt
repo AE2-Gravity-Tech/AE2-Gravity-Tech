@@ -12,3 +12,9 @@ block/antigravity_machine_casing_joined
 block/antigravity_window_joined
 block/paradox_machine_casing_joined
 block/paradox_window_joined
+gui/gravity_processing_factory
+gui/large_gravity_factory
+gui/pattern_assembly
+gui/stock_assembly
+block/pattern_assembly_overlay
+block/stock_assembly_overlay

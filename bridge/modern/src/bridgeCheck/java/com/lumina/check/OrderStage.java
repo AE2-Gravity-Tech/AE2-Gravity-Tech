@@ -272,6 +272,116 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public void holdsMatter(Pos pos) {
+        Map<appeng.api.stacks.AEKey, Long> kept = new java.util.HashMap<>();
+        MEStorage store = new MEStorage() {
+            @Override
+            public long insert(appeng.api.stacks.AEKey what, long amount, Actionable mode, IActionSource source) {
+                if (what instanceof AEItemKey || what instanceof appeng.api.stacks.AEFluidKey)
+                    return 0;
+                if (mode == Actionable.MODULATE)
+                    kept.merge(what, amount, Long::sum);
+                return amount;
+            }
+
+            @Override
+            public long extract(appeng.api.stacks.AEKey what, long amount, Actionable mode, IActionSource source) {
+                long out = Math.min(amount, kept.getOrDefault(what, 0L));
+                if (mode == Actionable.MODULATE && out > 0)
+                    kept.merge(what, -out, Long::sum);
+                return out;
+            }
+
+            @Override
+            public void getAvailableStacks(appeng.api.stacks.KeyCounter out) {
+                kept.forEach(out::add);
+            }
+
+            @Override
+            public net.minecraft.network.chat.Component getDescription() {
+                return net.minecraft.network.chat.Component.literal("matter");
+            }
+        };
+        for (Direction side : Direction.values()) {
+            var node = GridHelper.getExposedNode(level, Positions.toMc(pos), side);
+            if (node != null) {
+                node.getGrid().getStorageService().addGlobalStorageProvider(mounts -> mounts.mount(store));
+                return;
+            }
+        }
+        throw new AssertionError("no network at " + pos);
+    }
+
+    @Override
+    public long charge(Pos pos, int energy) {
+        //? if >=26.1 {
+        /*var to = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, Positions.toMc(pos), Direction.UP);
+        try (var move = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int in = to.insert(energy, move);
+            move.commit();
+            return in;
+        }
+        *///?} elif >=1.21 {
+        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, Positions.toMc(pos), Direction.UP).receiveEnergy(energy, false);
+        //?} else {
+        /*return level.getBlockEntity(Positions.toMc(pos)).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(AssertionError::new)
+                .receiveEnergy(energy, false);
+        *///?}
+    }
+
+    @Override
+    public boolean hand(Pos pos, Key pattern) {
+        var details = PatternDetailsHelper.decodePattern(pattern.handle(AEItemKey.class), level);
+        //? if >=1.21 {
+        var machine = appeng.api.implementations.blockentities.ICraftingMachine.of(level, Positions.toMc(pos), Direction.UP);
+        //?} else {
+        /*var machine = appeng.api.implementations.blockentities.ICraftingMachine.of(level.getBlockEntity(Positions.toMc(pos)), Direction.UP);
+        *///?}
+        var inputs = new appeng.api.stacks.KeyCounter[details.getInputs().length];
+        for (int i = 0; i < inputs.length; i++) {
+            inputs[i] = new appeng.api.stacks.KeyCounter();
+            var in = details.getInputs()[i];
+            inputs[i].add(in.getPossibleInputs()[0].what(), in.getPossibleInputs()[0].amount() * in.getMultiplier());
+        }
+        return machine != null && machine.acceptsPlans() && machine.pushPattern(details, inputs, Direction.UP);
+    }
+
+    private void click(ServerPlayer player, Pos pos) {
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(Positions.toMc(pos)), net.minecraft.core.Direction.UP, Positions.toMc(pos), false);
+        //? if >=1.21 {
+        net.neoforged.neoforge.common.CommonHooks
+        //?} else {
+        /*net.minecraftforge.common.ForgeHooks
+        *///?}
+                .onRightClickBlock(player, net.minecraft.world.InteractionHand.MAIN_HAND, Positions.toMc(pos), hit);
+    }
+
+    @Override
+    public void copy(Pos from, Pos to) {
+        ServerPlayer player = player();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack(GameCheck.item("ae2:memory_card"), 1));
+        player.setShiftKeyDown(true);
+        click(player, from);
+        player.setShiftKeyDown(false);
+        click(player, to);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    @Override
+    public int pocket(Key key, int count) {
+        var slots = player().getInventory();
+        int had = 0;
+        for (int i = 0; i < 36; i++)
+            if (!slots.getItem(i).isEmpty() && Keys.of(AEItemKey.of(slots.getItem(i))).equals(key)) {
+                had += slots.getItem(i).getCount();
+                slots.setItem(i, ItemStack.EMPTY);
+            }
+        if (count > 0)
+            slots.setItem(20, stack(key, count));
+        return had;
+    }
+
+    @Override
     public void wrench(Pos pos) {
         ServerPlayer player = player();
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack(item("wrench"), 1));

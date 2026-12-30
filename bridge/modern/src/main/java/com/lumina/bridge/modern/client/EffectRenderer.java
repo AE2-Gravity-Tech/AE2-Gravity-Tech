@@ -154,7 +154,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         stack.translate(0.5, 0.5, 0.5);
         PoseStack.Pose pose = stack.last();
         for (Effect.Layer layer : Effect.Layer.values())
-            spec.draw(layer, machine.front(), seconds, (float) (eye.x - at.getX() - 0.5), (float) (eye.y - at.getY() - 0.5), (float) (eye.z - at.getZ() - 0.5),
+            spec.draw(layer, machine.front(), seconds, machine.looksWorking(), (float) (eye.x - at.getX() - 0.5), (float) (eye.y - at.getY() - 0.5), (float) (eye.z - at.getZ() - 0.5),
                     brush(pose, buffers.getBuffer(types.get(layer))));
         stack.popPose();
     }
@@ -200,6 +200,9 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
             out.put(Effect.Layer.SOLID, RenderType.create(ModId.ID + "_" + shader + "_solid", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 20, false, false,
                     RenderType.CompositeState.builder().setShaderState(drawnBy).setDepthTestState(LEQUAL_DEPTH_TEST).setWriteMaskState(COLOR_DEPTH_WRITE)
                             .setCullState(NO_CULL).createCompositeState(false)));
+            out.put(Effect.Layer.OVER, RenderType.create(ModId.ID + "_" + shader + "_over", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 18, false, false,
+                    RenderType.CompositeState.builder().setShaderState(drawnBy).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false)));
             out.put(Effect.Layer.LIGHT, RenderType.create(ModId.ID + "_" + shader + "_light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 22, false, false,
                     RenderType.CompositeState.builder().setShaderState(drawnBy).setTransparencyState(LIGHTNING_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST)
                             .setWriteMaskState(COLOR_WRITE).setCullState(NO_CULL).createCompositeState(false)));
@@ -283,7 +286,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
 
     // as it is in this frame; the drawing itself may be on another thread
     static final class Seen extends BlockEntityRenderState {
-        private boolean on;
+        private boolean on, working;
         private Face front = Face.NORTH;
         private float seconds, x, y, z;
     }
@@ -306,6 +309,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
                 event.registerDynamicPipelines((to, context) -> {
                     to.register(pipeline(spec.shader(), Effect.Layer.SOLID, null), RenderPassLayouts.COLOR_DEPTH);
                     to.registerOit(stage -> pipeline(spec.shader(), Effect.Layer.LIGHT, stage));
+                    to.registerOit(stage -> pipeline(spec.shader(), Effect.Layer.OVER, stage));
                 });
         });
         // by the name of the type
@@ -319,6 +323,8 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         Map<Effect.Layer, RenderType> types = new EnumMap<>(Effect.Layer.class);
         types.put(Effect.Layer.SOLID, RenderType.create(ModId.ID + "_" + shader + "_solid",
                 RenderSetup.nonOitBuilder(pipeline(shader, Effect.Layer.SOLID, null)).createRenderSetup()));
+        types.put(Effect.Layer.OVER, RenderType.create(ModId.ID + "_" + shader + "_over",
+                RenderSetup.builder(stage -> pipeline(shader, Effect.Layer.OVER, stage)).createRenderSetup()));
         types.put(Effect.Layer.LIGHT, RenderType.create(ModId.ID + "_" + shader + "_light",
                 RenderSetup.builder(stage -> pipeline(shader, Effect.Layer.LIGHT, stage)).createRenderSetup()));
         return types;
@@ -333,8 +339,11 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
                     .withPrimitiveTopology(PrimitiveTopology.QUADS).withVertexShader(program).withFragmentShader(program).withCull(false)
                     .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), solid));
             return RenderPipelines.finishDynamicPipeline(builder, Identifier.fromNamespaceAndPath(ModId.ID, shader + "_" + layer.name().toLowerCase(java.util.Locale.ROOT)),
-                    !solid, stage, plain -> plain.withColorTargetState(solid ? ColorTargetState.DEFAULT : new ColorTargetState(BlendFunction.LIGHTNING)),
-                    staged -> staged.withShaderDefine("OIT_ADDITIVE"), null, null, null);
+                    !solid, stage, plain -> plain.withColorTargetState(solid ? ColorTargetState.DEFAULT : new ColorTargetState(layer == Effect.Layer.OVER ? BlendFunction.TRANSLUCENT : BlendFunction.LIGHTNING)),
+                    staged -> {
+                        if (layer == Effect.Layer.LIGHT)
+                            staged.withShaderDefine("OIT_ADDITIVE");
+                    }, null, null, null);
         });
     }
     //?} else {
@@ -370,7 +379,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         return RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
                 .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
                 .withLocation(Identifier.fromNamespaceAndPath(ModId.ID, "pipeline/" + shader + "_" + name(layer))).withVertexShader(program).withFragmentShader(program)
-                .withColorTargetState(solid ? ColorTargetState.DEFAULT : new ColorTargetState(BlendFunction.LIGHTNING))
+                .withColorTargetState(solid ? ColorTargetState.DEFAULT : new ColorTargetState(layer == Effect.Layer.OVER ? BlendFunction.TRANSLUCENT : BlendFunction.LIGHTNING))
                 .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), solid)).withCull(false).build();
     }
     //?}
@@ -388,6 +397,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
             return;
         BlockPos at = machine.getBlockPos();
         seen.front = machine.front();
+        seen.working = machine.looksWorking();
         seen.seconds = (machine.getLevel().getGameTime() % LONGEST + partial) / TICKS;
         seen.x = (float) (eye.x - at.getX() - 0.5);
         seen.y = (float) (eye.y - at.getY() - 0.5);
@@ -399,11 +409,12 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         if (!seen.on)
             return;
         Face front = seen.front;
+        boolean working = seen.working;
         float seconds = seen.seconds, x = seen.x, y = seen.y, z = seen.z;
         stack.pushPose();
         stack.translate(0.5, 0.5, 0.5);
         for (Effect.Layer layer : Effect.Layer.values())
-            to.order(layer.ordinal()).submitCustomGeometry(stack, types.get(layer), (pose, corners) -> spec.draw(layer, front, seconds, x, y, z, brush(pose, corners)));
+            to.order(layer.ordinal()).submitCustomGeometry(stack, types.get(layer), (pose, corners) -> spec.draw(layer, front, seconds, working, x, y, z, brush(pose, corners)));
         stack.popPose();
     }
 

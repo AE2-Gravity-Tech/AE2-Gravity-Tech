@@ -63,6 +63,8 @@ final class HubEffect implements Effect {
             solid[detail].draw(brush);
             return;
         }
+        if (layer == Layer.OVER)
+            return;
         if (still[detail] == null)
             still(still[detail] = new Sketch(), detail);
         still[detail].draw(brush);

@@ -192,6 +192,23 @@ public final class Ae2Grid implements Ae2Engine {
         }
 
         @Override
+        public long requested(Key key) {
+            appeng.api.networking.crafting.ICraftingGrid crafting = grid.getCache(appeng.api.networking.crafting.ICraftingGrid.class);
+            //? if >=1.8 {
+            IAEItemStack what = Ae2Stacks.item(key, 1);
+            return (what == null ? 0 : crafting.requesting(what)) + engine.requested(key);
+            //?} else {
+            /*IAEStack<?> what = Ae2Stacks.item(key, 1);
+            return crafting.isRequesting(what != null ? what : Ae2Stacks.fluid(key, 1)) ? Long.MAX_VALUE : engine.requested(key);
+            *///?}
+        }
+
+        @Override
+        public int crafters() {
+            return grid.<appeng.api.networking.crafting.ICraftingGrid>getCache(appeng.api.networking.crafting.ICraftingGrid.class).getCpus().size() + (engine.hasHub() ? 1 : 0);
+        }
+
+        @Override
         public boolean isMark(Key key) {
             return LegacyItems.INSTANCE.isMark(key);
         }
@@ -224,6 +241,10 @@ public final class Ae2Grid implements Ae2Engine {
 
     static @Nullable ICraftingPatternDetails pattern(ItemStack item, @Nullable WorldServer world) {
         return item.getItem() instanceof ICraftingPatternItem reader ? reader.getPatternForItem(item, world) : null;
+    }
+
+    static NetworkPattern read(ICraftingPatternDetails details, @Nullable WorldServer world) {
+        return new Details(details, world);
     }
 
     private record Details(ICraftingPatternDetails details, @Nullable WorldServer world) implements NetworkPattern {

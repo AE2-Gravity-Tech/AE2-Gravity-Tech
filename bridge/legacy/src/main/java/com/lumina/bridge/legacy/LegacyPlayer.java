@@ -62,6 +62,40 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public void hold(Key key, int count) {
+        player.inventory.setItemStack(Stacks.of(key, count));
+        player.updateHeldItem();
+    }
+
+    @Override
+    public void letGo(int count) {
+        int left = holdingCount() - count;
+        player.inventory.setItemStack(left <= 0 ? Stacks.EMPTY : Stacks.withCount(player.inventory.getItemStack().copy(), left));
+        player.updateHeldItem();
+    }
+
+    @Override
+    public int store(Key key, int count) {
+        ItemStack stack = Stacks.of(key, count);
+        player.inventory.addItemStackToInventory(stack);
+        return count - Stacks.count(stack);
+    }
+
+    @Override
+    public int fetch(Key key, int count) {
+        int got = 0;
+        for (int i = 0; i < 36 && got < count; i++) {
+            ItemStack stack = player.inventory.getStackInSlot(i);
+            if (Stacks.isEmpty(stack) || !Keys.of(stack).equals(key))
+                continue;
+            int n = Math.min(count - got, Stacks.count(stack));
+            player.inventory.decrStackSize(i, n);
+            got += n;
+        }
+        return got;
+    }
+
+    @Override
     public NetworkPattern.@Nullable Stack holdingInside() {
         ItemStack held = player.inventory.getItemStack();
         if (Stacks.isEmpty(held))

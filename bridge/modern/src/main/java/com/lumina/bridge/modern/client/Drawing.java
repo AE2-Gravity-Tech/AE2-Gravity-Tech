@@ -57,6 +57,24 @@ final class Drawing implements Canvas {
     }
 
     @Override
+    public void image(String texture, int sheet, int left, int top, int width, int height, int u, int v) {
+        //? if >=26.4 {
+        /*graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, Identifier.parse(texture), leftPos + left, topPos + top, u, v, width, height, sheet, 256);
+        *///?} elif >=26.1 {
+        /*graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.parse(texture), leftPos + left, topPos + top, u, v, width, height, sheet, 256);
+        *///?} elif >=1.21 {
+        graphics.blit(ResourceLocation.parse(texture), leftPos + left, topPos + top, (float) u, (float) v, width, height, sheet, 256);
+        //?} else {
+        /*graphics.blit(new ResourceLocation(texture), leftPos + left, topPos + top, (float) u, (float) v, width, height, sheet, 256);
+        *///?}
+    }
+
+    @Override
+    public void amount(String amount, int left, int top) {
+        appeng.client.gui.me.common.StackSizeRenderer.renderSizeLabel(graphics, font, leftPos + left, topPos + top, amount);
+    }
+
+    @Override
     public void text(Text text, int left, int top, int argb) {
         //? if >=26.1 {
         /*graphics.text(font, ScreenSide.component(text), leftPos + left, topPos + top, argb, false);

@@ -19,6 +19,13 @@ import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
+import com.lumina.bridge.network.PatternHolder;
+import com.lumina.bridge.network.ProviderNode;
+import com.lumina.bridge.port.Energy;
+import appeng.api.crafting.IPatternDetails;
+import appeng.api.implementations.blockentities.ICraftingMachine;
+import appeng.api.implementations.blockentities.PatternContainerGroup;
+import appeng.api.stacks.KeyCounter;
 import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
@@ -273,6 +280,10 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> what, @Nullable Direction side) {
+        if (what == ForgeCapabilities.ENERGY && !isRemoved() && energy(side) != null)
+            return LazyOptional.of(() -> new Cables(energy(side))).cast();
+        if (what == appeng.capabilities.Capabilities.CRAFTING_MACHINE && !isRemoved() && handed(side) != null)
+            return LazyOptional.of(() -> handed(side)).cast();
         FluidTanks tanks = what == ForgeCapabilities.FLUID_HANDLER && !isRemoved() ? tanks(side) : null;
         if (tanks != null)
             return LazyOptional.of(() -> new TankHandler(tanks)).cast();
@@ -304,6 +315,151 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     @Override
     public NetworkNode node(NetworkNode.Spec spec) {
         return join(new Ae2Node((ServerLevel) level, pos(), spec));
+    }
+
+    @Override
+    public ProviderNode provider(NetworkNode.Spec spec, PatternHolder holder) {
+        return join(new Ae2Provider((ServerLevel) level, pos(), spec, holder, block));
+    }
+
+    @Override
+    public void working(boolean on) {
+        if (getBlockState().getValue(SpecBlock.WORKING) != on)
+            level.setBlock(getBlockPos(), getBlockState().setValue(SpecBlock.WORKING, on), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
+    /** On the player's computer. */
+    public boolean looksWorking() {
+        return getBlockState().hasProperty(SpecBlock.WORKING) && getBlockState().getValue(SpecBlock.WORKING);
+    }
+
+    // ── energy ──
+
+    private @Nullable Energy energy(@Nullable Direction side) {
+        return level instanceof ServerLevel ? machine().energy(side == null ? null : Positions.of(side)) : null;
+    }
+
+    //? if >=26.1 {
+    /*net.neoforged.neoforge.transfer.energy.@Nullable EnergyHandler cables(@Nullable Direction side) {
+        Energy energy = energy(side);
+        return energy == null ? null : new Cables(energy);
+    }
+
+    // what came in is remembered until the transaction is over
+    private static final class Cables extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Long> implements net.neoforged.neoforge.transfer.energy.EnergyHandler {
+        private final Energy energy;
+        private long coming;
+
+        Cables(Energy energy) {
+            this.energy = energy;
+        }
+
+        @Override
+        protected Long createSnapshot() {
+            return coming;
+        }
+
+        @Override
+        protected void revertToSnapshot(Long before) {
+            coming = before;
+        }
+
+        @Override
+        protected void onRootCommit(Long before) {
+            energy.insert(coming, false);
+            coming = 0;
+        }
+
+        @Override
+        public long getAmountAsLong() {
+            return energy.stored() + coming;
+        }
+
+        @Override
+        public long getCapacityAsLong() {
+            return energy.capacity();
+        }
+
+        @Override
+        public int insert(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+            int in = (int) Math.max(0, energy.insert(coming + amount, true) - coming);
+            if (in > 0) {
+                updateSnapshots(transaction);
+                coming += in;
+            }
+            return in;
+        }
+
+        @Override
+        public int extract(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
+            return 0;
+        }
+    }
+    *///?} elif >=1.21 {
+    net.neoforged.neoforge.energy.@Nullable IEnergyStorage cables(@Nullable Direction side) {
+        Energy energy = energy(side);
+        return energy == null ? null : new Cables(energy);
+    }
+
+    private record Cables(Energy energy) implements net.neoforged.neoforge.energy.IEnergyStorage {
+    //?} else {
+    /*private record Cables(Energy energy) implements net.minecraftforge.energy.IEnergyStorage {
+    *///?}
+        //? if <26.1 {
+        @Override
+        public int receiveEnergy(int most, boolean simulate) {
+            return (int) energy.insert(most, simulate);
+        }
+
+        @Override
+        public int extractEnergy(int most, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return (int) Math.min(Integer.MAX_VALUE, energy.stored());
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return (int) Math.min(Integer.MAX_VALUE, energy.capacity());
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+    //?}
+
+    // ── whole patterns from a provider beside it ──
+
+    @Nullable ICraftingMachine handed(@Nullable Direction side) {
+        return level instanceof ServerLevel && machine().takesPatterns() ? new Handed(this) : null;
+    }
+
+    private record Handed(MachineEntity to) implements ICraftingMachine {
+        @Override
+        public PatternContainerGroup getCraftingMachineInfo() {
+            return new PatternContainerGroup(AEItemKey.of(new net.minecraft.world.item.ItemStack(to.block)), to.block.getName(), List.of());
+        }
+
+        @Override
+        public boolean pushPattern(IPatternDetails details, KeyCounter[] inputs, Direction back) {
+            return to.machine().push(Ae2Grid.read(details), Ae2Provider.sum(inputs), 1);
+        }
+
+        /** Always: a provider told no here would put the things in as a pipe does. */
+        @Override
+        public boolean acceptsPlans() {
+            return true;
+        }
     }
 
     @Override

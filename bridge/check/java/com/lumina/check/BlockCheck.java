@@ -29,6 +29,8 @@ public final class BlockCheck {
     private long since = -1;
     private Probe.Told gone;
     private HoleCheck holes;
+    private FactoryCheck factory;
+    private LargeFactoryCheck large;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -63,11 +65,13 @@ public final class BlockCheck {
             if (since < 0) {
                 since = world.getGameTime();
                 stage.load(MaterialCheck.KEPT, 16);
+                stage.load(FactoryCheck.KEPT, 4);
+                stage.load(LargeFactoryCheck.FACTORY, 4);
             }
             if (world.getGameTime() - since < 20)
                 return null;
             after();
-            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world);
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -82,10 +86,18 @@ public final class BlockCheck {
             passed += MaterialCheck.run(world, stage);
             holes = new HoleCheck(world, stage);
         }
-        int more = holes.tick();
+        int more = large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
         if (more == 0)
             return null;
         passed += more;
+        if (factory == null) {
+            factory = new FactoryCheck(world, stage);
+            return null;
+        }
+        if (large == null) {
+            large = new LargeFactoryCheck(world, stage);
+            return null;
+        }
         return "blocks passed: " + passed + " answers";
     }
 

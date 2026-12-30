@@ -78,12 +78,14 @@ final class Blocks implements Registrar {
         bus.addListener(ModernScreens::packets);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::exploded);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::explodes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cards::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
         /*ModernScreens.packets();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::exploded);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::explodes);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Cards::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
@@ -134,6 +136,11 @@ final class Blocks implements Registrar {
     public void world(com.lumina.bridge.content.OwnWorldSpec spec) {
         worlds.add(new ModernLand.Own(spec));
         ModernLooks.SKIES.put(ModId.ID + ":" + spec.id(), spec.sky());
+    }
+
+    @Override
+    public void matter(com.lumina.bridge.content.MatterSpec spec) {
+        Matter.add(spec);
     }
 
     @Override
@@ -199,6 +206,17 @@ final class Blocks implements Registrar {
             Item item = new BlockItem(block, of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        //? if >=1.21 {
+        event.register(appeng.api.stacks.AEKeyType.REGISTRY_KEY, to -> Matter.Kind.all().forEach(kind -> to.register(kind.getId(), kind)));
+        //?} else {
+        /*event.register(Registries.BLOCK, to -> Matter.Kind.all().forEach(appeng.api.stacks.AEKeyTypes::register));
+        *///?}
+        event.register(Registries.ITEM, to -> Matter.all().forEach(matter -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(matter.id())));*/
+            to.register(id(matter.id()), matter.drawnAs = new Item(of));
         }));
         event.register(Registries.ITEM, to -> items.forEach(spec -> {
             Item.Properties of = new Item.Properties().stacksTo(spec.stack());
@@ -311,12 +329,15 @@ final class Blocks implements Registrar {
         for (Block block : blocks.values())
             if (block instanceof MachineBlock machine) {
                 event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);
+                event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE, machine.type, MachineEntity::handed);
                 //? if >=26.1 {
                 /*event.registerBlockEntity(Capabilities.Item.BLOCK, machine.type, MachineEntity::items);
                 event.registerBlockEntity(Capabilities.Fluid.BLOCK, machine.type, MachineEntity::fluids);
+                event.registerBlockEntity(Capabilities.Energy.BLOCK, machine.type, MachineEntity::cables);
                 *///?} else {
                 event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, machine.type, MachineEntity::items);
                 event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, machine.type, MachineEntity::fluids);
+                event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, machine.type, MachineEntity::cables);
                 //?}
             }
     }

@@ -44,6 +44,24 @@ class PageLineTest {
     }
 
     private static final Player PLAYER = new Player() {
+        @Override
+        public void hold(Key key, int count) {
+        }
+
+        @Override
+        public void letGo(int count) {
+        }
+
+        @Override
+        public int store(Key key, int count) {
+            return 0;
+        }
+
+        @Override
+        public int fetch(Key key, int count) {
+            return 0;
+        }
+
         public UUID id() { return new UUID(1, 2); }
         public void tell(Text text) { }
         public void hint(Text text) { }

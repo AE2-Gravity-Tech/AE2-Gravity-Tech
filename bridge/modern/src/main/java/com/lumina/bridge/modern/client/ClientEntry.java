@@ -77,6 +77,11 @@ public final class ClientEntry {
         EffectRenderer.start(bus);
         Marks.start();
         SceneRenderer.start(bus);
+        //? if >=1.21 {
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> MatterPicture.start()));
+        //?} else {
+        /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> MatterPicture.start()));
+        *///?}
         //? if >=26.4 {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;

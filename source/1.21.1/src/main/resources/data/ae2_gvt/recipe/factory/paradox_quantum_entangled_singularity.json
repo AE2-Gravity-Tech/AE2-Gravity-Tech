@@ -1,0 +1,26 @@
+{
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "item": "ae2:singularity",
+      "count": 2
+    },
+    {
+      "item": "ae2_gvt:paradox_dust",
+      "count": 2
+    },
+    {
+      "item": "ae2_gvt:anti_singularity",
+      "count": 1
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2_gvt:paradox_quantum_entangled_singularity",
+      "count": 2
+    }
+  ],
+  "time": 20,
+  "energy": 50000,
+  "antigravitons": 128
+}

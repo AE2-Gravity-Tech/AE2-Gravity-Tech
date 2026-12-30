@@ -425,6 +425,85 @@ final class OrderStage implements OrderCheck.Stage {
         com.lumina.bridge.legacy.LegacyLand.make(id, world, pos.x(), pos.z());
     }
 
+    /** It is an item here. */
+    @Override
+    public void holdsMatter(Pos pos) {
+    }
+
+    @Override
+    public long charge(Pos pos, int energy) {
+        //? if >=1.8 {
+        return tile(pos).getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY, net.minecraft.util.EnumFacing.UP).receiveEnergy(energy, false);
+        //?} else {
+        /*return ((com.lumina.bridge.legacy.MachineTile) tile(pos)).receiveEnergy(ForgeDirection.UP, energy, false);
+        *///?}
+    }
+
+    @Override
+    public boolean hand(Pos pos, Key pattern) {
+        ItemStack item = pattern.handle(Keys.ItemHandle.class).toStack(1);
+        appeng.api.networking.crafting.ICraftingPatternDetails details = ((appeng.api.implementations.ICraftingPatternItem) item.getItem()).getPatternForItem(item, world);
+        appeng.api.implementations.tiles.ICraftingMachine machine = (appeng.api.implementations.tiles.ICraftingMachine) tile(pos);
+        //? if >=1.8 {
+        return machine.acceptsPlans() && machine.pushPattern(details, null, net.minecraft.util.EnumFacing.UP);
+        //?} else {
+        /*return machine.acceptsPlans() && machine.pushPattern(details, null, ForgeDirection.UP);
+        *///?}
+    }
+
+    private void click(EntityPlayerMP player, Pos pos) {
+        //? if >=1.8 {
+        net.minecraftforge.common.ForgeHooks.onRightClickBlock(player, net.minecraft.util.EnumHand.MAIN_HAND, new BlockPos(pos.x(), pos.y(), pos.z()), net.minecraft.util.EnumFacing.UP,
+                new net.minecraft.util.math.Vec3d(0.5, 0.5, 0.5));
+        //?} else {
+        /*net.minecraftforge.event.ForgeEventFactory.onPlayerInteract(player, net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
+                pos.x(), pos.y(), pos.z(), 1, world);
+        *///?}
+    }
+
+    @Override
+    public void copy(Pos from, Pos to) {
+        EntityPlayerMP player = player();
+        //? if >=1.8 {
+        ItemStack card = appeng.api.AEApi.instance().definitions().items().memoryCard().maybeStack(1).get();
+        //?} else {
+        /*ItemStack card = (ItemStack) appeng.api.AEApi.instance().definitions().items().memoryCard().maybeStack(1).get();
+        *///?}
+        player.inventory.setInventorySlotContents(player.inventory.currentItem, card);
+        player.setSneaking(true);
+        click(player, from);
+        player.setSneaking(false);
+        click(player, to);
+        //? if >=1.8 {
+        player.inventory.setInventorySlotContents(player.inventory.currentItem, ItemStack.EMPTY);
+        //?} else {
+        /*player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
+        *///?}
+    }
+
+    @Override
+    public int pocket(Key key, int count) {
+        net.minecraft.entity.player.InventoryPlayer slots = player().inventory;
+        int had = 0;
+        for (int i = 0; i < 36; i++) {
+            ItemStack there = slots.getStackInSlot(i);
+            //? if >=1.8 {
+            if (there.isEmpty() || !Keys.of(there).equals(key))
+                continue;
+            had += there.getCount();
+            slots.setInventorySlotContents(i, ItemStack.EMPTY);
+            //?} else {
+            /*if (there == null || !Keys.of(there).equals(key))
+                continue;
+            had += there.stackSize;
+            slots.setInventorySlotContents(i, null);
+            *///?}
+        }
+        if (count > 0)
+            slots.setInventorySlotContents(20, key.handle(Keys.ItemHandle.class).toStack(count));
+        return had;
+    }
+
     @Override
     public void wrench(Pos pos) {
         EntityPlayerMP player = player();
@@ -526,9 +605,24 @@ final class OrderStage implements OrderCheck.Stage {
         return String.valueOf(tile(pos));
     }
 
+    //? if >=1.8 {
     private EntityPlayerMP player() {
         return FakePlayerFactory.getMinecraft(world);
     }
+    //?} else {
+    /*private static EntityPlayerMP nobody;
+
+    /^* Forge's has no connection, and still tries to send what it is told. ^/
+    private EntityPlayerMP player() {
+        if (nobody == null)
+            nobody = new net.minecraftforge.common.util.FakePlayer(world, FakePlayerFactory.getMinecraft(world).getGameProfile()) {
+                @Override
+                public void addChatMessage(net.minecraft.util.IChatComponent said) {
+                }
+            };
+        return nobody;
+    }
+    *///?}
 
     private ICraftingGrid crafting(Pos pos) {
         return grid(pos).getCache(ICraftingGrid.class);

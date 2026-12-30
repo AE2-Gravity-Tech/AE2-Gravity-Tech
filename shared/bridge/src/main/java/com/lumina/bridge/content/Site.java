@@ -5,6 +5,8 @@ import com.lumina.bridge.Pos;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
+import com.lumina.bridge.network.PatternHolder;
+import com.lumina.bridge.network.ProviderNode;
 import com.lumina.bridge.port.World;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +29,13 @@ public interface Site {
 
     /** Its place in the ME network, from {@link Machine#started} on; it leaves when the machine has {@link Machine#stopped}. */
     NetworkNode node(NetworkNode.Spec spec);
+
+    /** The same for what offers patterns. */
+    ProviderNode provider(NetworkNode.Spec spec, PatternHolder holder);
+
+    /** Its block looks as one at work, or not; for one that has such a look. */
+    default void working(boolean on) {
+    }
 
     /** The same for what brings the engine. */
     HostNode host(NetworkNode.Spec spec, NetworkHost host);

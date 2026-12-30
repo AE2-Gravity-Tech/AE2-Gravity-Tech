@@ -53,6 +53,15 @@ public final class MachineGui extends GuiContainer {
         GL11.glColor4f(1, 1, 1, 1);
     }
 
+    /** Over the items; from the screen's own corner. */
+    @Override
+    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        view.drawOver(new Drawing(this, 0, 0));
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+    }
+
     @Override
     public void drawScreen(int mouseX, int mouseY, float part) {
         //? if >=1.8

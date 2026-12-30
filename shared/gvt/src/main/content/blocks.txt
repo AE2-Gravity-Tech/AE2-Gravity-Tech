@@ -52,3 +52,7 @@ black_hole
 white_hole
 annihilation_tnt
 space_rift
+gravity_processing_factory
+pattern_assembly
+stock_assembly
+large_gravity_factory

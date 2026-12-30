@@ -26,3 +26,5 @@ anti_singularity
 chaos_matter
 paradox_alloy_plate
 paradox_quantum_entangled_singularity
+graviton
+antigraviton

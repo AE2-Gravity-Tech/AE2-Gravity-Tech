@@ -19,16 +19,22 @@ import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
+import com.lumina.bridge.network.PatternHolder;
+import com.lumina.bridge.network.ProviderNode;
+import com.lumina.bridge.port.Energy;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 
 import appeng.api.AEApi;
+import appeng.api.implementations.tiles.ICraftingMachine;
 import appeng.api.networking.IGridHost;
+import appeng.api.networking.crafting.ICraftingPatternDetails;
 import appeng.api.networking.IGridNode;
 import appeng.api.util.AECableType;
 
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -57,9 +63,11 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
 //? if >=1.8 {
-public final class MachineTile extends TileEntity implements Standing, IGridHost, ITickable {
+public final class MachineTile extends TileEntity implements Standing, IGridHost, ICraftingMachine, ITickable {
 //?} else {
-/*public final class MachineTile extends TileEntity implements Standing, IGridHost, ISidedInventory, net.minecraftforge.fluids.IFluidHandler {
+/*@cpw.mods.fml.common.Optional.Interface(iface = "cofh.api.energy.IEnergyReceiver", modid = "CoFHAPI|energy")
+public final class MachineTile extends TileEntity implements Standing, IGridHost, ICraftingMachine, ISidedInventory, net.minecraftforge.fluids.IFluidHandler,
+        cofh.api.energy.IEnergyReceiver {
 *///?}
     private static final String TAG = "machine", OWNER = "owner";
     private static final int MOST_STACKS = 4096;
@@ -249,12 +257,56 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
         return was.getBlock() != now.getBlock();
     }
 
+    // ── energy ──
+
+    private @Nullable Energy energy(@Nullable EnumFacing side) {
+        return level() instanceof WorldServer ? machine().energy(side == null ? null : Positions.of(side)) : null;
+    }
+
+    private record Cables(Energy energy) implements net.minecraftforge.energy.IEnergyStorage {
+        @Override
+        public int receiveEnergy(int most, boolean simulate) {
+            return (int) energy.insert(most, simulate);
+        }
+
+        @Override
+        public int extractEnergy(int most, boolean simulate) {
+            return 0;
+        }
+
+        @Override
+        public int getEnergyStored() {
+            return (int) Math.min(Integer.MAX_VALUE, energy.stored());
+        }
+
+        @Override
+        public int getMaxEnergyStored() {
+            return (int) Math.min(Integer.MAX_VALUE, energy.capacity());
+        }
+
+        @Override
+        public boolean canExtract() {
+            return false;
+        }
+
+        @Override
+        public boolean canReceive() {
+            return true;
+        }
+    }
+
+    @Override
+    public boolean pushPattern(ICraftingPatternDetails details, InventoryCrafting materials, EnumFacing back) {
+        return handed(details);
+    }
+
     // ── hoppers and pipes ──
 
     private @Nullable ItemSlots slots(@Nullable EnumFacing side) {
         return level() instanceof WorldServer ? machine().slots(side == null ? null : Positions.of(side)) : null;
     }
 
+    private static final Capability<net.minecraftforge.energy.IEnergyStorage> ENERGY = net.minecraftforge.energy.CapabilityEnergy.ENERGY;
     private static final Capability<net.minecraftforge.fluids.capability.IFluidHandler> FLUIDS = net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
 
     private com.lumina.bridge.port.@Nullable FluidTanks tanks(@Nullable EnumFacing side) {
@@ -263,11 +315,13 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
     @Override
     public boolean hasCapability(Capability<?> what, @Nullable EnumFacing side) {
-        return what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && slots(side) != null || what == FLUIDS && tanks(side) != null || super.hasCapability(what, side);
+        return what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && slots(side) != null || what == FLUIDS && tanks(side) != null || what == ENERGY && energy(side) != null || super.hasCapability(what, side);
     }
 
     @Override
     public <T> @Nullable T getCapability(Capability<T> what, @Nullable EnumFacing side) {
+        if (what == ENERGY && energy(side) != null)
+            return ENERGY.cast(new Cables(energy(side)));
         if (what == FLUIDS && tanks(side) != null)
             return FLUIDS.cast(new TankHandler(tanks(side)));
         ItemSlots slots = what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? slots(side) : null;
@@ -290,6 +344,37 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     @Override
     public boolean shouldRefresh(Block was, Block now, int wasNumber, int nowNumber, net.minecraft.world.World world, int x, int y, int z) {
         return was != now;
+    }
+
+    // ── energy ──
+
+    private @Nullable Energy energy(ForgeDirection side) {
+        return level() instanceof WorldServer ? machine().energy(side == ForgeDirection.UNKNOWN ? null : Face.values()[side.ordinal()]) : null;
+    }
+
+    @Override
+    public int receiveEnergy(ForgeDirection from, int most, boolean simulate) {
+        return energy(from) == null ? 0 : (int) energy(from).insert(most, simulate);
+    }
+
+    @Override
+    public int getEnergyStored(ForgeDirection from) {
+        return energy(from) == null ? 0 : (int) Math.min(Integer.MAX_VALUE, energy(from).stored());
+    }
+
+    @Override
+    public int getMaxEnergyStored(ForgeDirection from) {
+        return energy(from) == null ? 0 : (int) Math.min(Integer.MAX_VALUE, energy(from).capacity());
+    }
+
+    @Override
+    public boolean canConnectEnergy(ForgeDirection from) {
+        return spec().machine() != null && energy(from) != null;
+    }
+
+    @Override
+    public boolean pushPattern(ICraftingPatternDetails details, InventoryCrafting materials, ForgeDirection back) {
+        return handed(details);
     }
 
     // ── hoppers and pipes: a block's slots have one numbering here, so what its sides show lies one after the other ──
@@ -401,8 +486,8 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
         at(slot, 0, (s, i) -> {
-            s.extract(i, s.count(i), false);
-            return Stacks.isEmpty(stack) ? 0 : s.insert(i, Keys.of(stack), stack.stackSize, false);
+            s.set(i, Stacks.isEmpty(stack) ? null : Keys.of(stack), Stacks.isEmpty(stack) ? 0 : stack.stackSize);
+            return 0;
         });
     }
 
@@ -413,7 +498,8 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
     @Override
     public boolean canInsertItem(int slot, ItemStack stack, int side) {
-        return isItemValidForSlot(slot, stack);
+        // a hopper adds to the very stack it was shown, which is only a copy: it may fill empty slots, not add to others
+        return at(slot, false, (s, i) -> s.key(i) == null) && isItemValidForSlot(slot, stack);
     }
 
     @Override
@@ -454,7 +540,43 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     }
     *///?}
 
+    // ── whole patterns from an interface beside it ──
+
+    private boolean handed(ICraftingPatternDetails details) {
+        return !details.isCraftable() && machine().push(Ae2Grid.read(details, (WorldServer) level()), Ae2Provider.sum(details), 1);
+    }
+
+    @Override
+    public boolean acceptsPlans() {
+        return level() instanceof WorldServer && machine().takesPatterns();
+    }
+
     // ── ME network ──
+
+    @Override
+    public ProviderNode provider(NetworkNode.Spec spec, PatternHolder holder) {
+        return join(new Ae2Provider((WorldServer) level(), pos(), spec, holder, this));
+    }
+
+    @Override
+    public void working(boolean on) {
+        if (looksWorking() == on)
+            return;
+        //? if >=1.8 {
+        world.setBlockState(getPos(), world.getBlockState(getPos()).withProperty(SpecBlock.WORKING, on), 2);
+        //?} else {
+        /*level().setBlockMetadataWithNotify(xCoord, yCoord, zCoord, level().getBlockMetadata(xCoord, yCoord, zCoord) ^ SpecBlock.WORKS, 2);
+        *///?}
+    }
+
+    boolean looksWorking() {
+        //? if >=1.8 {
+        IBlockState state = world.getBlockState(getPos());
+        return state.getPropertyKeys().contains(SpecBlock.WORKING) && state.getValue(SpecBlock.WORKING);
+        //?} else {
+        /*return spec().nature().works() && (level().getBlockMetadata(xCoord, yCoord, zCoord) & SpecBlock.WORKS) != 0;
+        *///?}
+    }
 
     @Override
     public NetworkNode node(NetworkNode.Spec spec) {

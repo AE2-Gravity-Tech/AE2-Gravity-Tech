@@ -131,6 +131,12 @@ public final class Blocks implements Registrar {
         LegacyLife.watch(watch);
     }
 
+    /** There is nothing in a network here but items and fluids. */
+    @Override
+    public void matter(com.lumina.bridge.content.MatterSpec spec) {
+        add(spec.id(), null, new Item());
+    }
+
     @Override
     public void scene(com.lumina.bridge.effect.SceneSpec spec) {
         LegacyLooks.SCENES.add(spec);

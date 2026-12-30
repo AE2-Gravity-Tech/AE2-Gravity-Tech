@@ -46,7 +46,7 @@ public final class Multiblocks {
     /**
      * While the game starts, before a world is there.
      *
-     * @param standsFor by role: the block whose look all have there while it is formed, for roles that take more than one
+     * @param standsFor by role: the block whose look all have there while it is formed, for roles that take more than one; "" for those not to be seen then
      */
     public static void register(Definition<Block> definition, Map<String, String> standsFor) {
         DEFINITIONS.put(definition.id(), definition);
@@ -57,6 +57,12 @@ public final class Multiblocks {
     public static @Nullable Instance<Block> at(World world, Pos pos) {
         Level level = LEVELS.get(world);
         return level == null ? null : level.engine.at(pos.packed());
+    }
+
+    /** All that have the block there as a part, formed or not. */
+    public static List<Instance<Block>> owners(World world, Pos pos) {
+        Level level = LEVELS.get(world);
+        return level == null ? List.of() : level.engine.owners(pos.packed());
     }
 
     /** What is wrong with it, at most so many, for messages; empty when it is formed or there is none. */

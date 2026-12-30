@@ -25,6 +25,9 @@ public interface Registrar {
     default void explosions(ExplosionWatch watch) {
     }
 
+    default void matter(MatterSpec spec) {
+    }
+
     default void scene(SceneSpec spec) {
     }
 

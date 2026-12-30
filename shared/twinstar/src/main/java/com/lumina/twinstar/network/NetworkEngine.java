@@ -267,6 +267,10 @@ public final class NetworkEngine implements NetworkService {
 
     public enum Stored {DONE, ALREADY_THERE, NO_ROOM}
 
+    public Network network() {
+        return network;
+    }
+
     /** All that the network stores; with or without a hub. */
     public com.lumina.bridge.port.Contents stored() {
         return network.storage();

@@ -62,6 +62,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     public void extractContents(GuiGraphicsExtractor graphics) {
         super.extractContents(graphics);
+        graphics.nextStratum();
+        view.drawOver(new Drawing(graphics, leftPos, topPos));
         if (menu.getCarried().isEmpty())
             hint(graphics.mouseX(), graphics.mouseY(), lines -> graphics.setComponentTooltipForNextFrame(font, lines, graphics.mouseX(), graphics.mouseY()));
     }
@@ -80,6 +82,8 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.nextStratum();
+        view.drawOver(new Drawing(graphics, leftPos, topPos));
         super.extractTooltip(graphics, mouseX, mouseY);
         if (menu.getCarried().isEmpty())
             hint(mouseX, mouseY, lines -> graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY));
@@ -101,6 +105,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         //? if <1.21
         /*renderBackground(graphics);*/
         super.render(graphics, mouseX, mouseY, part);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 200);       // the items are so high
+        view.drawOver(new Drawing(graphics, leftPos, topPos));
+        graphics.pose().popPose();
         renderTooltip(graphics, mouseX, mouseY);
         if (menu.getCarried().isEmpty())
             hint(mouseX, mouseY, lines -> graphics.renderComponentTooltip(font, lines, mouseX, mouseY));

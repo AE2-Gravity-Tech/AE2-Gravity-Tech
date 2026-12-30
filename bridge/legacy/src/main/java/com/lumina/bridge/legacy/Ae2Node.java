@@ -20,6 +20,7 @@ import appeng.api.networking.IGridBlock;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.pathing.ControllerState;
 import appeng.api.networking.security.IActionHost;
 import appeng.api.util.AECableType;
 import appeng.api.util.AEColor;
@@ -107,6 +108,17 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
         } catch (Exception e) {     // AE2's own, of another package in each version: no permission there
             return false;
         }
+    }
+
+    @Override
+    public boolean mayLink(NetworkNode other) {
+        IGridNode there = ((Ae2Node) other).node;
+        return !gone && !((Ae2Node) other).gone && (state(node) == ControllerState.NO_CONTROLLER || state(there) == ControllerState.NO_CONTROLLER)
+                && state(node) != ControllerState.CONTROLLER_CONFLICT && state(there) != ControllerState.CONTROLLER_CONFLICT;
+    }
+
+    private static ControllerState state(IGridNode node) {
+        return node.getGrid().<appeng.api.networking.pathing.IPathingGrid>getCache(appeng.api.networking.pathing.IPathingGrid.class).getControllerState();
     }
 
     @Override

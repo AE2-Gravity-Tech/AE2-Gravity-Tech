@@ -120,7 +120,7 @@ public final class OpenView implements View.Controls {
 
     /** Under the items. */
     public void draw(Canvas canvas, int mouseX, int mouseY) {
-        canvas.image(spec.texture(), 0, 0, spec.width(), spec.height(), 0, 0);
+        canvas.image(spec.texture(), spec.sheet(), 0, 0, spec.width(), spec.height(), 0, 0);
         view.draw(canvas);
         for (int i = 0; i < buttons.size(); i++) {
             boolean under = i == buttonAt(mouseX, mouseY);
@@ -134,6 +134,11 @@ public final class OpenView implements View.Controls {
             for (int line = 4; line <= 10; line += 3)
                 canvas.fill(bar.left + 3, top + line, BAR - 6, 1, on ? 0xFF8B8DA8 : 0xFFA0A2B6);
         }
+    }
+
+    /** Over the items. */
+    public void drawOver(Canvas canvas) {
+        view.drawOver(canvas);
     }
 
     public List<Text> hint(int mouseX, int mouseY) {
@@ -174,6 +179,8 @@ public final class OpenView implements View.Controls {
 
     /** @param up how far, away from the player */
     public boolean wheel(double x, double y, double up) {
+        if (up != 0 && view.wheel((int) Math.floor(x), (int) Math.floor(y), (int) Math.signum(up)))
+            return true;
         if (bar == null || bar.last == 0 || up == 0 || x < 0 || y < 0 || x >= spec.width() || y >= spec.height())
             return false;
         bar.row = Math.max(0, Math.min(bar.last, bar.row - (int) Math.signum(up)));

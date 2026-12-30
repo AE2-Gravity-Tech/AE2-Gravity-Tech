@@ -81,6 +81,13 @@ final class Look {
         // LOOK=holes: a black and a white hole, their waves, the tear in space and where it leads
         if ("holes".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 4000;
+        // LOOK=factories: the gravity factories at work, and their screens
+        if ("factories".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 5000;
+        if (ticks >= 5000) {
+            factories(mc);
+            return;
+        }
         if (ticks >= 4000) {
             holes(mc);
             return;
@@ -166,6 +173,37 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void factories(Minecraft mc) {
+        switch (++ticks) {
+            case 5001 -> stand(mc, 43.6, 103.6, 57.0, 152, 14);
+            case 5060 -> mc.getSingleplayerServer().execute(() -> ShownFactories.start(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), new OrderStage(mc.getSingleplayerServer().overworld())));
+            case 5130 -> picture(mc, "factory.png");
+            case 5131 -> stand(mc, 41.4, 101.9, 54.6, 158, 8);
+            case 5165 -> picture(mc, "factory-near.png");
+            case 5166 -> stand(mc, 36.6, 103.4, 47.4, -37, 14);
+            case 5200 -> picture(mc, "factory-back.png");
+            case 5201 -> stand(mc, 26.5, 101.6, 43.4, 180, 20);
+            case 5230 -> picture(mc, "factory-small.png");
+            case 5231 -> click(mc, new BlockPos(26, 101, 40), Direction.SOUTH);
+            case 5262 -> picture(mc, "factory-screen.png");
+            case 5263 -> mc.player.closeContainer();
+            case 5264 -> stand(mc, 40.5, 102.2, 55.2, 180, 14);
+            case 5290 -> click(mc, new BlockPos(40, 101, 52), Direction.SOUTH);
+            case 5325 -> picture(mc, "factory-large-screen.png");
+            case 5326 -> mc.player.closeContainer();
+            case 5327 -> stand(mc, 40.5, 106.5, 53.6, 180, 70);
+            case 5350 -> click(mc, new BlockPos(40, 104, 51), Direction.UP);
+            case 5385 -> picture(mc, "factory-stock-screen.png");
+            case 5386 -> mc.player.closeContainer();
+            case 5387 -> stand(mc, 38.2, 102.6, 47.2, -37, 20);
+            case 5415 -> click(mc, new BlockPos(40, 101, 50), Direction.NORTH);
+            case 5450 -> picture(mc, "factory-pattern-screen.png");
+            case 5460 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void holes(Minecraft mc) {

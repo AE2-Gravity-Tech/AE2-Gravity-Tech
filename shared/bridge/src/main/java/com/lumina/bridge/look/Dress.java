@@ -19,6 +19,9 @@ import java.util.Map;
  * @param layers what comes on top
  */
 public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) {
+    /** Not to be seen. */
+    private static final Dress HIDDEN = new Dress(null, false, List.of());
+
     /**
      * @param picture in textures/block
      * @param clear   has clear places
@@ -82,6 +85,8 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
             BlockSpec own = specs.get(id);
             boolean always = own != null && own.joined() != null && own.joined().always();
             String as = always ? id : looks == null || own == null ? null : looks.at(Pos.of(x, y, z), id);
+            if (!always && as != null && as.isEmpty())
+                return HIDDEN;
             BlockSpec spec = as == null ? null : specs.get(as);
             if (spec == null || !spec.formed() && spec.joined() == null)
                 return null;
@@ -89,7 +94,7 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
             if (spec.joined() != null) {
                 Joined.Same same = (nx, ny, nz) -> {
                     String there = seen(looks, blocks, nx, ny, nz);
-                    return as.equals(there) || always && spec.joined().others().contains(there);
+                    return as.equals(there) || always && (spec.joined().others().contains(there) || spec.nature().clear() && there != null && there.isEmpty());
                 };
                 int eighths = always ? blocks.eighths(x, y, z) : Eighths.ALL;
                 Map<Face, List<Piece>> pieces = new EnumMap<>(Face.class);
@@ -117,10 +122,8 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
         private @Nullable String seen(@Nullable Looks looks, Blocks blocks, int x, int y, int z) {
             String id = blocks.at(x, y, z);
             BlockSpec spec = id == null ? null : specs.get(id);
-            if (spec == null || spec.over() == null)
-                return id;
-            String as = looks == null ? null : looks.at(Pos.of(x, y, z), id);
-            return as == null ? id : as;
+            String as = spec == null || looks == null ? null : looks.at(Pos.of(x, y, z), id);
+            return as == null || spec.over() == null && !as.isEmpty() ? id : as;
         }
     }
 }

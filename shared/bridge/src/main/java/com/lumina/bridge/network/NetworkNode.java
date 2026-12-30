@@ -15,6 +15,9 @@ public interface NetworkNode {
     record Spec(boolean cables, boolean channel, boolean dense) {
     }
 
+    /** The networks of both would go on once they are joined: not two that each have an ME controller. */
+    boolean mayLink(NetworkNode other);
+
     /** Joins two of ours without a cable; true when they are joined now. */
     boolean link(NetworkNode other);
 

@@ -58,6 +58,7 @@ public class SpecBlock extends Block implements Ours {
     static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
     /** For the pictures only: in the world it is always false. */
     static final PropertyBool FORMED = PropertyBool.create("formed");
+    static final PropertyBool WORKING = PropertyBool.create("working");
     private static final PropertyEnum<EnumFacing.Axis> AXIS = PropertyEnum.create("axis", EnumFacing.Axis.class);
     /** By the number the world keeps. */
     private static final List<EnumFacing.Axis> AXES = Arrays.asList(EnumFacing.Axis.Y, EnumFacing.Axis.Z, EnumFacing.Axis.X);
@@ -135,6 +136,8 @@ public class SpecBlock extends Block implements Ours {
             state = state.withProperty(PART, "single");
         if (spec.formed())
             state = state.withProperty(FORMED, false);
+        if (spec.nature().works())
+            state = state.withProperty(WORKING, false);
         setDefaultState(state);
         //?} else {
         /*setStepSound(sound(spec));
@@ -228,7 +231,11 @@ public class SpecBlock extends Block implements Ours {
         return above && below ? "middle" : above ? "low" : below ? "high" : "single";
     }
 
+    /** In the number of one that works, besides where its front is. */
+    static final int WORKS = 8;
+
     static Face front(int number) {
+        number &= WORKS - 1;
         return number >= Face.NORTH.ordinal() && number <= Face.EAST.ordinal() ? Face.values()[number] : Face.NORTH;
     }
 
@@ -246,6 +253,8 @@ public class SpecBlock extends Block implements Ours {
             properties.add(PART);
         if (making.formed())
             properties.add(FORMED);
+        if (making.nature().works())
+            properties.add(WORKING);
         return new ExtendedBlockState(this, properties.toArray(new IProperty<?>[0]), new IUnlistedProperty<?>[]{DRESS});
     }
 
@@ -367,13 +376,14 @@ public class SpecBlock extends Block implements Ours {
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return isBud() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : 0;
+        return isBud() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() | (spec.nature().works() && state.getValue(WORKING) ? WORKS : 0) : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : spec.nature().works() && state.getValue(WORKING) ? WORKS : 0;
     }
 
     @Override
     public IBlockState getStateFromMeta(int number) {
-        return isBud() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? getDefaultState().withProperty(FACING, Positions.toMc(front(number)))
-                : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number)) : getDefaultState();
+        return isBud() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? (spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState()).withProperty(FACING, Positions.toMc(front(number)))
+                : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number))
+                : spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState();
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.lumina.bridge.content;
 
+import java.util.Map;
+import com.lumina.bridge.port.Energy;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
@@ -46,6 +49,30 @@ public interface Machine {
     /** What hoppers and pipes see at a side; the same one each time. Null for nothing. */
     default @Nullable ItemSlots slots(@Nullable Face side) {
         return null;
+    }
+
+    /** What cables of energy see there. */
+    default @Nullable Energy energy(@Nullable Face side) {
+        return null;
+    }
+
+    /** A pattern provider beside it hands it whole patterns, and does not put things into its slots. */
+    default boolean takesPatterns() {
+        return false;
+    }
+
+    /** As {@link com.lumina.bridge.network.PatternHolder#push}, from such a provider. */
+    default boolean push(NetworkPattern pattern, Map<Key, Long> oneRun, long runs) {
+        return false;
+    }
+
+    /** What AE2's memory card copies from it; null for nothing. */
+    default @Nullable Data settings() {
+        return null;
+    }
+
+    /** From such a card, for a player who holds it. Everything in it comes from an item: check it. */
+    default void settings(Data copied, Player player) {
     }
 
     /** The same for fluids. */

@@ -48,7 +48,7 @@ public final class Materials {
         for (String id : List.of("anti_singularity", "chaos_matter", "paradox_alloy_plate", "paradox_quantum_entangled_singularity"))
             item(registrar, id);
         for (String id : List.of("blank_unit", "black_hole_core", "white_hole_core"))
-            registrar.block(metal(id, GravityTech.ID));
+            registrar.block(metal(id, GravityTech.ID).seeThrough());    // the black one is not to be seen in a large factory
 
         for (String crystal : CRYSTALS)
             if (crystal.equals("antigravity")) {        // with its stairs and slabs, which are of one surface with it

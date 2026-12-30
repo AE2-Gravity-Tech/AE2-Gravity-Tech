@@ -117,9 +117,13 @@ final class MaterialCheck {
         Map<String, Integer> seen = new HashMap<>();
         int asked = 0;
         for (String last = ""; !last.equals("ae2:fluix_block") && asked < 400_000; asked++) {
+            if (blocks.at(world, AT).id().equals("ae2:fluix_block"))
+                put(AT, ID + "almost_flawless_budding_paradox", null, Half.WHOLE);      // by chance it was over before anything was grown up
             stage.randomTick(AT);
             last = blocks.at(world, AT).id();
             seen.merge(last, 1, Integer::sum);
+            if (!seen.containsKey(ID + "paradox_cluster"))
+                last = "";
             for (Face side : Face.values()) {
                 Pos at = AT.relative(side, 1);
                 Block there = blocks.at(world, at);

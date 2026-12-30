@@ -415,6 +415,12 @@ public final class MachinePart extends PartBasicState implements Standing, IGrid
         return new Ae2Node((WorldServer) level(), pos(), spec, getProxy().getNode());
     }
 
+    /** None on a cable has patterns yet. */
+    @Override
+    public com.lumina.bridge.network.ProviderNode provider(NetworkNode.Spec spec, com.lumina.bridge.network.PatternHolder holder) {
+        throw new UnsupportedOperationException();
+    }
+
     @Override
     public HostNode host(NetworkNode.Spec spec, NetworkHost host) {
         throw new UnsupportedOperationException("the engine comes with a block");

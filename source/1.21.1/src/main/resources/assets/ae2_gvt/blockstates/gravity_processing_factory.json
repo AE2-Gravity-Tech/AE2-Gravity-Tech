@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "working=false": {
+      "model": "ae2_gvt:block/gravity_processing_factory"
+    },
+    "working=true": {
+      "model": "ae2_gvt:block/gravity_processing_factory_on"
+    }
+  }
+}

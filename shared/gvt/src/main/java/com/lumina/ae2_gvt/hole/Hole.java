@@ -32,7 +32,8 @@ public final class Hole implements Machine {
     /** In sixteenths: how far from its place's edge it begins. It is 0.35 blocks from its middle to there. */
     private static final int MARGIN = 2;
     /** What touches it; a little more than itself, for what lies on it. */
-    static final double RADIUS = 0.35, TOUCH = RADIUS + 0.05;
+    public static final double RADIUS = 0.35;
+    static final double TOUCH = RADIUS + 0.05;
     /** One in so many random ticks. */
     private static final int GROWS = 5;
 

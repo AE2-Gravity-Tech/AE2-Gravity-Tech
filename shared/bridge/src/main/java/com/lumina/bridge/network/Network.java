@@ -41,6 +41,18 @@ public interface Network {
         return null;
     }
 
+    /**
+     * How much of it all jobs of the network wait for, the engine's and those of AE2's own CPUs; where AE2 only says that some do, the largest long.
+     */
+    default long requested(Key key) {
+        return 0;
+    }
+
+    /** Places in the network that work on jobs: AE2's own CPUs and the hub. */
+    default int crafters() {
+        return 0;
+    }
+
     /** It only stands for something else ({@link com.lumina.bridge.content.ItemSpec#drawnAs}): never a real product or material. */
     default boolean isMark(Key key) {
         return false;
