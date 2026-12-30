@@ -34,7 +34,8 @@ final class TerminalContainer extends ContainerPatternTerm implements Talks {
         super(inventory, part);
         setCraftingMode(false);
         updateOrderOfOutputSlots();
-        desk = new TerminalDesk(part, (EntityPlayerMP) inventory.player, this, patternSlotOUT::getStack, patternSlotOUT::putStack);
+        desk = new TerminalDesk(part, (EntityPlayerMP) inventory.player, this, patternSlotOUT::getStack, patternSlotOUT::putStack,
+                products(part.getInventoryByName("output")));
     }
 
     static List<NetworkPattern.@Nullable Stack> stacks(ItemStack @Nullable [] slots) {
@@ -45,6 +46,25 @@ final class TerminalContainer extends ContainerPatternTerm implements Talks {
         return out;
     }
 
+    private static TerminalDesk.Products products(net.minecraftforge.items.IItemHandler slots) {
+        return new TerminalDesk.Products() {
+            @Override
+            public List<NetworkPattern.@Nullable Stack> get() {
+                List<NetworkPattern.@Nullable Stack> out = new ArrayList<>();
+                for (int i = 0; i < slots.getSlots(); i++) {
+                    ItemStack stack = slots.getStackInSlot(i);
+                    out.add(Stacks.isEmpty(stack) ? null : new NetworkPattern.Stack(Stacks.key(stack), Stacks.count(stack)));
+                }
+                return out;
+            }
+
+            @Override
+            public void set(int place, NetworkPattern.@Nullable Stack to) {
+                ((net.minecraftforge.items.IItemHandlerModifiable) slots).setStackInSlot(place, to == null ? ItemStack.EMPTY : Stacks.of(to.key(), (int) to.amount()));
+            }
+        };
+    }
+
     /** For an item that is carried. */
     static final class Carried extends ContainerWirelessPatternTerminal implements Talks {
         private final TerminalDesk desk;
@@ -53,7 +73,8 @@ final class TerminalContainer extends ContainerPatternTerm implements Talks {
             super(inventory, host);
             super.setCraftingMode(false);
             updateOrderOfOutputSlots();
-            desk = new TerminalDesk(host, (EntityPlayerMP) inventory.player, this, patternSlotOUT::getStack, patternSlotOUT::putStack);
+            desk = new TerminalDesk(host, (EntityPlayerMP) inventory.player, this, patternSlotOUT::getStack, patternSlotOUT::putStack,
+                products(output));
         }
 
         @Override
@@ -91,7 +112,19 @@ final class TerminalContainer extends ContainerPatternTerm implements Talks {
         this.host = host;
         IInventory patterns = getPatternTerminal().getInventoryByName("pattern");
         desk = inventory.player instanceof EntityPlayerMP player ? new TerminalDesk((TerminalHost) host, player, this, () -> patterns.getStackInSlot(1),
-                stack -> patterns.setInventorySlotContents(1, stack)) : null;
+                stack -> patterns.setInventorySlotContents(1, stack), new TerminalDesk.Products() {
+                    @Override
+                    public List<NetworkPattern.@Nullable Stack> get() {
+                        return stacks(getPatternTerminal().getAEInventoryByName(StorageName.CRAFTING_OUTPUT));
+                    }
+
+                    @Override
+                    public void set(int place, NetworkPattern.@Nullable Stack to) {
+                        IAEStack<?> item = to == null ? null : Ae2Stacks.item(to.key(), to.amount());
+                        getPatternTerminal().getAEInventoryByName(StorageName.CRAFTING_OUTPUT).putAEStackInSlot(place,
+                                to == null ? null : item != null ? item : Ae2Stacks.fluid(to.key(), to.amount()));
+                    }
+                }) : null;
     }
 
     private static List<NetworkPattern.@Nullable Stack> stacks(IAEStackInventory slots) {

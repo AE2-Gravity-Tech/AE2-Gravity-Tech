@@ -41,6 +41,15 @@ final class PageHand {
         page.released(x, y);
     }
 
+    /** So far from the right edge. */
+    void clickRight(double x, double y) {
+        click((Integer) field(page, "width") - x, y);
+    }
+
+    void escape() {
+        page.escaped();
+    }
+
     void type(String text) {
         page.typed(text);
     }

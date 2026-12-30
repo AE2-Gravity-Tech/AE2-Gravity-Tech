@@ -32,6 +32,10 @@ final class EngineJob implements NetworkJob {
         this.total = total;
     }
 
+    Job job() {
+        return job;
+    }
+
     /** Uses only immutable plan data and the thread-safe key index, before claiming any stock. */
     static Amount totalOf(KeyIndex index, Plan plan, Snapshot snapshot) {
         AmountMap all = new AmountMap();

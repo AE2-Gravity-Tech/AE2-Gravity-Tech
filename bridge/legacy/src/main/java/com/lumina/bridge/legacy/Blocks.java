@@ -56,9 +56,11 @@ public final class Blocks implements Registrar {
 
     @Override
     public void item(ItemSpec spec) {
-        Item item = spec.tool() == null ? new Item() : new ToolItem(spec.tool());
+        Item item = spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : new ToolItem(spec.tool());
         item.setMaxStackSize(spec.stack());
         add(spec.id(), spec.tab(), item);
+        if (spec.drawnAs() != null)
+            item.setCreativeTab(null);
     }
 
     private void add(String id, String tab, Item item) {

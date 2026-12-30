@@ -2,3 +2,4 @@ machine_link_tool
 twin_star_pattern_terminal
 wireless_twin_star_pattern_terminal
 machine_access_interface
+dispatch_marker = minecraft:chest

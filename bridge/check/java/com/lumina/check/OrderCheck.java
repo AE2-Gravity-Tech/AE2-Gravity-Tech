@@ -96,6 +96,9 @@ public final class OrderCheck {
          */
         Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out);
 
+        /** Whether {@link #write} presses the button that turns the products into marks, too. */
+        void marks(boolean on);
+
         /** Puts a written pattern into its slot and takes it out again. */
         void look(Pos cable, Key pattern);
 

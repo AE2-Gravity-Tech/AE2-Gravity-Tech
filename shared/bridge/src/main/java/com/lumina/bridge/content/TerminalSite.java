@@ -35,6 +35,12 @@ public interface TerminalSite {
      */
     @Nullable Key recipe(Key workstation, List<NetworkPattern.@Nullable Stack> in, List<NetworkPattern.Stack> out);
 
+    /** The products that are laid out, place by place; null for an empty one. */
+    List<NetworkPattern.@Nullable Stack> products();
+
+    /** Lays out others: as many places as {@link #products} has. */
+    void products(List<NetworkPattern.@Nullable Stack> products);
+
     /** Shows a page in its place. */
     void open(Player player, PageSpec page, Desk desk);
 

@@ -413,7 +413,54 @@ public final class Look {
             case 2760:
                 picture(mc, "point.png");
                 break;
-            case 2770:
+            // what is to be in stock, and a pattern whose product is a mark
+            case 2762:
+                stand(mc, 402, 11.4, 403.5, 180, 12);
+                break;
+            case 2800:
+                click(mc, 400, 10, 400, 3);
+                break;
+            case 2815:
+                com.lumina.bridge.legacy.MachineGui.ask(mc.currentScreen, "requests");
+                break;
+            case 2840:
+                hand = new PageHand(mc.currentScreen);
+                break;
+            case 2841:
+                hand.click(60, 66);
+                break;
+            case 2850:
+                picture(mc, "requests.png");
+                break;
+            case 2851:
+                hand.clickRight(20, 12);
+                break;
+            case 2860:
+                picture(mc, "requests-add.png");
+                break;
+            case 2861:
+                hand.escape();
+                break;
+            case 2862:
+                hand.click(20, 12);
+                break;
+            case 2885:
+                System.out.println("look: back " + mc.currentScreen);
+                close(mc);
+                break;
+            case 2886:
+                stand(mc, 401.5, 10.4, 403.2, 180, 10);
+                break;
+            case 2920:
+                part(mc, 3, 400.95);
+                break;
+            case 2940:
+                mark(mc);
+                break;
+            case 2960:
+                picture(mc, "terminal-mark.png");
+                break;
+            case 2970:
                 mc.shutdown();
                 break;
             default:
@@ -495,6 +542,15 @@ public final class Look {
         *///?}
     }
 
+    private static void mark(Minecraft mc) {
+        Runnable press = () -> ((com.lumina.bridge.legacy.Talks) onServer(mc).openContainer).act(onServer(mc), "mark", 0);
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(press);
+        //?} else {
+        /*press.run();
+        *///?}
+    }
+
     private static void linker(Minecraft mc) {
         //? if >=1.8 {
         mc.getIntegratedServer().addScheduledTask(() -> linker(onServer(mc)));
@@ -506,6 +562,7 @@ public final class Look {
     private static void linker(EntityPlayerMP player) {
         com.lumina.bridge.port.World world = com.lumina.bridge.legacy.Worlds.of((net.minecraft.world.WorldServer) player.getEntityWorld());
         Key picked = world.actions().click(Pos.of(401, 12, 400), com.lumina.bridge.Face.UP, Hub.items.named("ae2_gvt:machine_link_tool"), false, true, (k, n) -> { });
+        Shown.prepare(world, Hub.items.named("minecraft:planks"), Hub.items.named("minecraft:iron_ingot"), Hub.items.named("minecraft:glass"));
         player.inventory.setInventorySlotContents(0, picked.handle(Keys.ItemHandle.class).toStack(1));
         player.inventory.setInventorySlotContents(1, Hub.items.named("ae2_gvt:machine_access_interface").handle(Keys.ItemHandle.class).toStack(1));
         player.inventory.setInventorySlotContents(2, Hub.items.named("ae2_gvt:twin_star_pattern_terminal").handle(Keys.ItemHandle.class).toStack(1));

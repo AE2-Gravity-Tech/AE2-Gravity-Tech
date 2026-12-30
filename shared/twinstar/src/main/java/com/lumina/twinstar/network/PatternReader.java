@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Turns a network's patterns into the engine's, slot by slot, so that a run is handed over the same way:
@@ -32,9 +33,12 @@ import java.util.function.Function;
  */
 final class PatternReader {
     private final KeyIndex index;
+    /** What is no real thing: it counts as made as soon as a run's materials are in the machine, and is in no storage. */
+    private final Predicate<Key> marks;
 
-    PatternReader(KeyIndex index) {
+    PatternReader(KeyIndex index, Predicate<Key> marks) {
         this.index = index;
+        this.marks = marks;
     }
 
     /**
@@ -48,6 +52,8 @@ final class PatternReader {
             return p.outputs().isEmpty() || p.slots().isEmpty() ? null : forMachine(offer, settings, variants, id);
         if (p.outputs().isEmpty() || p.inputs().isEmpty() || offer.inHub() && p.kind() != NetworkPattern.Kind.RECIPE)
             return null;
+        if (p.inputs().stream().anyMatch(in -> in.options().stream().anyMatch(s -> marks.test(s.key()))))
+            return null;        // nobody could hand it over
         Pattern.Builder b = new Pattern.Builder().source(p.source()).priority(offer.priority())
                 .where(offer.inHub() ? PatternLocation.HUB_INTERNAL
                         : p.kind() == NetworkPattern.Kind.PROCESSING ? PatternLocation.EXTERNAL_PROCESS : PatternLocation.EXTERNAL_CRAFT);
@@ -64,8 +70,11 @@ final class PatternReader {
             others |= alternatives.length > 0;
             energy = energy.add(Rational.of(BigInteger.valueOf(first.amount()), BigInteger.valueOf(Math.max(1, in.perOperation()))));
         }
-        for (NetworkPattern.Stack out : p.outputs())
+        for (NetworkPattern.Stack out : p.outputs()) {
             b.output(index.idOf(out.key()), Amount.of(out.amount()));
+            if (marks.test(out.key()))
+                b.virtualOf(index.idOf(out.key()));
+        }
         for (NetworkPattern.Stack rest : left)
             b.byproduct(index.idOf(rest.key()), rest.amount());
         return b.allowSubst(others).energyPerRun(energy).build(id);
@@ -98,7 +107,9 @@ final class PatternReader {
         for (NetworkPattern.Stack out : p.outputs()) {
             int item = index.idOf(out.key());
             b.output(item, Amount.of(out.amount()));
-            if (settings.noWait())
+            if (marks.test(out.key()))
+                b.virtualOf(item);
+            else if (settings.noWait())
                 b.dispatchDoneOf(item);
         }
         if (settings.anyProduct())

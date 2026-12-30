@@ -4,6 +4,7 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.DataList;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkJob;
@@ -81,6 +82,8 @@ public final class NetworkEngine implements NetworkService {
     });
     /** Patterns and stock are looked at about once a second; before an order always. */
     private static final int SYNC_TICKS = 20;
+    /** Between two looks at what is to be in stock. */
+    private static final int REQUEST_TICKS = 10;
     /** What the hub may take of a tick. */
     private static final long TICK_BUDGET_NANOS = 5_000_000L;
     /** An order is planned once more when the stock changed since; this bounds the wait. */
@@ -93,7 +96,7 @@ public final class NetworkEngine implements NetworkService {
     private final NetworkStock store;
     private final Set<NetworkHost> hosts = new LinkedHashSet<>();
     private final KeyIndex index = new KeyIndex();
-    private final PatternReader reader = new PatternReader(index);
+    private final PatternReader reader = new PatternReader(index, this::isMark);
     private final TheoryLayer theory = new TheoryLayer();       // engine thread only
     private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
     private @Nullable StockSnapshot previous;  // worker only
@@ -108,6 +111,7 @@ public final class NetworkEngine implements NetworkService {
     private @Nullable Data pending;
     private boolean heldLastTick;
     private final PatternBook book = new PatternBook(this::saveBook);
+    private final StockRequests requests = new StockRequests(this::isMark, this::saveRequests);
     /** The machine access interfaces on the network. */
     private final Set<IMachineAccess> interfaces = Collections.newSetFromMap(new LinkedHashMap<>());
     private final List<Consumer<Job>> told = new ArrayList<>();
@@ -160,6 +164,11 @@ public final class NetworkEngine implements NetworkService {
             hub.setDebugLog(java.util.logging.Logger.getLogger("TwinStar.Dispatch")::info);
     }
 
+    /** It only stands for something, and is never in stock. */
+    boolean isMark(Key key) {
+        return network.isMark(key);
+    }
+
     // ── the hubs ──
 
     private @Nullable NetworkHost first() {
@@ -175,8 +184,10 @@ public final class NetworkEngine implements NetworkService {
     @Override
     public void added(NetworkHost host) {
         hosts.add(host);
-        if (host == first())
+        if (host == first()) {
             book.load(host.patternBook(), network::readKey);
+            requests.load(host.requests(), network::readKey);
+        }
         Data parked = host.takeParked();
         if (parked == null)
             return;
@@ -196,6 +207,7 @@ public final class NetworkEngine implements NetworkService {
             hosts.remove(host);
             NetworkHost next = first();
             book.load(next == null ? null : next.patternBook(), network::readKey);
+            requests.load(next == null ? null : next.requests(), network::readKey);
         }
         hosts.remove(host);
     }
@@ -203,6 +215,49 @@ public final class NetworkEngine implements NetworkService {
     /** What the player attached to the network's patterns. It is kept with the first hub, and goes with it. */
     public PatternBook patternBook() {
         return book;
+    }
+
+    // ── what is to be in stock ──
+
+    /** Kept with the first hub, and goes with it. */
+    public StockRequests requests() {
+        return requests;
+    }
+
+    private void saveRequests() {
+        NetworkHost host = first();
+        if (host != null)
+            host.requests(requests.save(network::writeKey));
+    }
+
+    /** How much of it the network stores. */
+    public long amountOf(Key what) {
+        return network.storage().extract(what, Long.MAX_VALUE, true);
+    }
+
+    /** Has it made for nobody in particular: by the hub, or by AE2's own CPUs while there is none. Null when nothing can be ordered now. */
+    @Nullable Craft craft(Key what, long amount) {
+        if (hosts.isEmpty() || !hasHub())
+            return hosts.isEmpty() || pending == null ? network.craft(what, amount) : null;
+        if (pending != null)
+            return null;
+        for (NetworkJob job : jobs())       // one from before the world was loaded
+            if (isForNobody(job) && !job.isFinished() && !wasCancelled(job) && what.equals(job.target()))
+                return new HubCraft(this, job);
+        return new HubCraft(this, what, amount);
+    }
+
+    /** False for one that went with a hub. */
+    boolean has(NetworkJob job) {
+        return job instanceof EngineJob made ? hub.jobs().contains(made.job()) : job instanceof Replan retry && (retry.running() == null ? replans.contains(retry) : has(retry.running()));
+    }
+
+    static boolean wasCancelled(NetworkJob job) {
+        return job instanceof EngineJob made ? made.job().isCancelled() : job instanceof Replan retry && (retry.running() == null ? retry.isFinished() : wasCancelled(retry.running()));
+    }
+
+    private static boolean isForNobody(NetworkJob job) {
+        return job instanceof EngineJob made ? made.job().player == null : job instanceof Replan retry && retry.player == null;
     }
 
     /** A thing as a node's setting names it. */
@@ -345,6 +400,8 @@ public final class NetworkEngine implements NetworkService {
                 enqueue(() -> refresh(stock));
             }
             resumeReplan();
+            if (ticks % REQUEST_TICKS == 0)
+                requests.tick(this, ticks);
             hub.hubTick(env());
         }
         // what the hub holds changes all the time: a save must never find the block unchanged. Once more when it empties

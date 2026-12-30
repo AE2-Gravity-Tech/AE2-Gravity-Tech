@@ -21,10 +21,15 @@ import appeng.client.gui.widgets.GuiTabButton;
 import appeng.container.implementations.ContainerWirelessPatternTerminal;
 //?}
 
-/** AE2's pattern terminal without its choice of kinds, and with our view's buttons under the arrow. */
+/** AE2's pattern terminal without its choice of kinds, and with our view's buttons: two under the arrow, one left of the screen, one over the arrow. */
 public final class TerminalGui extends GuiPatternTerm {
     /** The upper left corners, from the screen's lower left one. */
     private static final int SLOT = 74, BUTTON = 92, UP = -119;
+    //? if >=1.8 {
+    private static final SideButtons.Spot OVER = new SideButtons.Spot(83, -161);
+    //?} else {
+    /*private static final SideButtons.Spot OVER = new SideButtons.Spot(91, -157);
+    *///?}
     private final SideButtons view;
     Data shown = new Data();
 
@@ -60,7 +65,8 @@ public final class TerminalGui extends GuiPatternTerm {
     *///?}
 
     private SideButtons view(TerminalHost host) {
-        return new SideButtons(host.spec().view().get(), Arrays.asList(new SideButtons.Spot(SLOT, UP), new SideButtons.Spot(BUTTON, UP)),
+        return new SideButtons(host.spec().view().get(), Arrays.asList(new SideButtons.Spot(SLOT, UP), new SideButtons.Spot(BUTTON, UP),
+                new SideButtons.Spot(-18, UP), OVER),
                 (what, value) -> LegacyScreens.act(inventorySlots.windowId, what, value), GuiScreen::isShiftKeyDown, LegacyItems.INSTANCE::read);
     }
 
@@ -87,7 +93,7 @@ public final class TerminalGui extends GuiPatternTerm {
         List<Text> hint = view.hint(mouseX - guiLeft, mouseY - bottom());
         if (hint.isEmpty())
             return;
-        drawHoveringText(hint.stream().flatMap(line -> ((List<?>) Drawing.font().listFormattedStringToWidth(Drawing.words(line), Math.max(120, width / 2))).stream())
+        drawHoveringText(hint.stream().flatMap(line -> ((List<?>) Drawing.font().listFormattedStringToWidth(Drawing.words(line), Math.max(120, width / 3))).stream())
                 .map(String::valueOf).collect(Collectors.toList()), mouseX, mouseY, Drawing.font());
         GL11.glDisable(GL11.GL_LIGHTING);
     }

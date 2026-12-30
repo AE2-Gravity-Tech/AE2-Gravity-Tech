@@ -34,6 +34,9 @@ final class AccessPanel implements Panel {
     static final String PAGE = "page", SELECT = "select", MARK = "mark", REMOVE = "remove", ALSO = "also", BLOCK = "block", INSERT = "insert", ROLE = "role",
             SLOT = "slot", GROUP = "group", RANGE = "range", PULSE = "pulse", SAME = "same", MODE = "mode", STOCK = "stock", RECOVER = "recover",
             FACE = "face", POINT = "point";
+    /** The slot for the crafting card, there only for an ME interface. */
+    static final String CARD = "card", CRAFTING = "crafting";
+    static final int CARD_X = 152, CARD_Y = 8;
     /** Of {@link #STOCK}, to four times the slot: with what the mouse holds, or more, less, twice, half of what is there. */
     static final int LEFT = 0, RIGHT = 1, SHIFT_LEFT = 2, SHIFT_RIGHT = 3, WAYS = 4;
     private static final int POINT_TICKS = 160, BUCKET = 1000;
@@ -41,7 +44,7 @@ final class AccessPanel implements Panel {
     static final int MARKED_ONES = 0, SAME_ONES = 1, ALL_ONES = 2;
     private static final int ARMED_TICKS = 100;
 
-    static final ScreenSpec SCREEN = new ScreenSpec("machine_access", "ae2_gvt:textures/gui/machine_access_interface.png", 176, 222, List.of(), 8, 138,
+    static final ScreenSpec SCREEN = new ScreenSpec("machine_access", "ae2_gvt:textures/gui/machine_access_interface.png", 176, 222, List.of(new ScreenSpec.Slots(CARD, CARD_X, CARD_Y, 1, 1)), 8, 138,
             machine -> new AccessPanel((MachineAccess) machine), AccessView::new);
 
     private final MachineAccess access;
@@ -57,7 +60,7 @@ final class AccessPanel implements Panel {
 
     @Override
     public ItemSlots slots(String name) {
-        throw new IllegalArgumentException(name);
+        return access.card();
     }
 
     private @Nullable MachineAccess.Linked selected() {
@@ -95,7 +98,8 @@ final class AccessPanel implements Panel {
                 Key key = now.stock.key(i);
                 put(each, "is", key);
                 if (key != null)
-                    each.putLong("amount", now.stock.amount(i)).putLong("network", network == null ? 0 : network.extract(key, Long.MAX_VALUE, true));
+                    each.putLong("amount", now.stock.amount(i)).putLong("network", network == null ? 0 : network.extract(key, Long.MAX_VALUE, true))
+                            .putInt(CRAFTING, access.crafting(key).ordinal());
                 kept.add(each);
             }
             out.put(KEPT, kept).putBoolean(RECOVER, now.recovers()).putInt(FROM, now.from());
@@ -104,6 +108,11 @@ final class AccessPanel implements Panel {
         MachineView view = access.look(now);
         out.putString(STATE, view.state().name().toLowerCase(java.util.Locale.ROOT)).putLong(FED, view.fed()).putLong(TOTAL, view.total()).putLong(RUNS, view.runs());
         put(out, OUTPUT, view.output());
+    }
+
+    @Override
+    public int quickMove(Key key, int count) {
+        return access.stocks() ? access.card().insert(0, key, count, false) : 0;
     }
 
     private static void put(Data out, String name, @Nullable Key key) {

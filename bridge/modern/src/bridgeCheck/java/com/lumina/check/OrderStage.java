@@ -47,7 +47,7 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     private static final Map<String, String> AE2 = Map.of("energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
-            "assembler", "ae2:molecular_assembler",
+            "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage",
             //? if >=26.1 {
             /*"terminal", "ae2:me_chest");
             *///?} else {
@@ -183,6 +183,13 @@ final class OrderStage implements OrderCheck.Stage {
         return stack == null ? null : new GenericStack(Keys.toAe(stack.key()), stack.amount());
     }
 
+    private boolean marks;
+
+    @Override
+    public void marks(boolean on) {
+        marks = on;
+    }
+
     @Override
     public Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out) {
         var menu = open(cable);
@@ -197,6 +204,8 @@ final class OrderStage implements OrderCheck.Stage {
         logic.getEncodedOutputInv().setStack(0, generic(out));
         logic.getBlankPatternInv().setItemDirect(0, stack(GameCheck.item("ae2:blank_pattern"), 1));
         menu.broadcastChanges();
+        if (marks)
+            menu.act(player(), "mark", 0);
         menu.encode();
         menu.broadcastChanges();
         ItemStack written = logic.getEncodedPatternInv().getStackInSlot(0).copy();

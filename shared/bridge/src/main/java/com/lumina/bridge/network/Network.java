@@ -36,6 +36,16 @@ public interface Network {
     /** The hub's part of the network has power (and a channel, where it needs one). */
     boolean isActive(NetworkHost host);
 
+    /** Has AE2's own CPUs make it, while the network has no hub; null when they cannot be asked now. */
+    default @Nullable Craft craft(Key what, long amount) {
+        return null;
+    }
+
+    /** It only stands for something else ({@link com.lumina.bridge.content.ItemSpec#drawnAs}): never a real product or material. */
+    default boolean isMark(Key key) {
+        return false;
+    }
+
     /** Tell the player who placed an order, if still online. */
     void tell(UUID player, Text message);
 

@@ -52,6 +52,31 @@ final class LegacyItems implements Items {
         return Stacks.key(stack(data.getData("item")));
     }
 
+    @Override
+    public Key mark(String id, Key origin) {
+        return Keys.of(((MarkItem) named(id).handle(Keys.ItemHandle.class).item()).of(origin));
+    }
+
+    @Override
+    public boolean isMark(Key key) {
+        Keys.ItemHandle item = key.handle(Keys.ItemHandle.class);
+        return item != null && item.item() instanceof MarkItem;
+    }
+
+    @Override
+    public @Nullable Key origin(Key mark) {
+        return isMark(mark) ? MarkItem.origin(Stacks.of(mark, 1)) : null;
+    }
+
+    @Override
+    public Key craftingCard() {
+        //? if >=1.8 {
+        return Keys.of(appeng.api.AEApi.instance().definitions().materials().cardCrafting().maybeStack(1).get());
+        //?} else {
+        /*return Keys.of((ItemStack) appeng.api.AEApi.instance().definitions().materials().cardCrafting().maybeStack(1).get());
+        *///?}
+    }
+
     /** One without data is a blank that lost what it was. */
     @Override
     public boolean isPattern(Key key) {

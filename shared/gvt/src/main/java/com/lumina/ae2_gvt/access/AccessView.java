@@ -9,6 +9,7 @@ import com.lumina.bridge.screen.View;
 import com.lumina.twinstar.api.IMachine.BlockMode;
 import com.lumina.twinstar.api.IMachine.InsertMode;
 import com.lumina.twinstar.api.IMachine.PortRole;
+import com.lumina.twinstar.network.Restock;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -205,6 +206,7 @@ final class AccessView implements View {
     @Override
     public void update(Data shown) {
         this.shown = shown;
+        controls.slots(AccessPanel.CARD, stocks() ? 1 : 0);
     }
 
     // ── drawing ──
@@ -212,6 +214,8 @@ final class AccessView implements View {
     @Override
     public void draw(Canvas canvas) {
         canvas.text(Text.of("block.ae2_gvt.machine_access_block"), LEFT, 6, LABEL);
+        if (stocks())
+            place(canvas, AccessPanel.CARD_X, AccessPanel.CARD_Y);
         canvas.text(gui("machines"), LEFT, 20, BIN_X - LEFT - 3, LABEL);
         if (!has()) {
             canvas.text(gui("none_linked"), LEFT, 60, 160, DIM);
@@ -246,13 +250,12 @@ final class AccessView implements View {
         int i = 0;
         for (Data each : shown.getList(AccessPanel.KEPT)) {
             int x = LEFT + i++ * CELL;
-            canvas.fill(x - 1, STOCK_Y - 1, 18, 18, LIGHT);
-            canvas.fill(x, STOCK_Y, 16, 16, 0xFFADB0C4);
-            canvas.fill(x, STOCK_Y, 16, 1, FRAME);
+            place(canvas, x, STOCK_Y);
             Key is = controls.read(each.getData("is"));
             if (is == null)
                 continue;
             canvas.key(is, x, STOCK_Y, 16);
+            crafting(canvas, x, each.getInt(AccessPanel.CRAFTING));
             Text amount = Text.plain(brief(each.getLong("amount"), is.kind() == Key.Kind.FLUID));
             canvas.text(amount, x + 8 - canvas.width(amount) / 2, STOCK_Y + 18, each.getLong("network") > 0 ? LABEL : OFF);
         }
@@ -266,6 +269,24 @@ final class AccessView implements View {
             canvas.fill(x + 1, FACES_Y + 1, BIN - 2, BIN - 2, on ? CHOSEN : 0xFFCBCCD4);
             face(canvas, f, x, on ? 0xFFFFFFFF : 0xFF7A7E92);
         }
+    }
+
+    /** Room for one thing. */
+    private static void place(Canvas canvas, int x, int y) {
+        canvas.fill(x - 1, y - 1, 18, 18, LIGHT);
+        canvas.fill(x, y, 16, 16, 0xFFADB0C4);
+        canvas.fill(x, y, 16, 1, FRAME);
+    }
+
+    /** In the corner of what is made with the card: a plus while it is, a bar while it cannot be. */
+    private static void crafting(Canvas canvas, int x, int state) {
+        if (state == Restock.State.IDLE.ordinal())
+            return;
+        boolean works = state == Restock.State.WORKING.ordinal();
+        canvas.fill(x + 9, STOCK_Y, 7, 7, 0xFF282C3C);
+        canvas.fill(x + 10, STOCK_Y + 3, 5, 1, works ? 0xFFFFFFFF : 0xFFFFB347);
+        if (works)
+            canvas.fill(x + 12, STOCK_Y + 1, 1, 5, 0xFFFFFFFF);
     }
 
     /** Down and up as arrows; the others as on a map, with north on top. */
@@ -477,12 +498,24 @@ final class AccessView implements View {
         if (kept >= 0) {
             Data each = shown.getList(AccessPanel.KEPT).size() > kept ? shown.getList(AccessPanel.KEPT).getData(kept) : new Data();
             Key is = controls.read(each.getData("is"));
-            return is == null ? List.of(gui("stock"), gui("stock_empty"), gui("stock_fluid"))
-                    : List.of(Text.plain(is.displayName()), gui("keep", each.getLong("amount")), gui("in_network", each.getLong("network")), gui("stock_change"), gui("stock_double"));
+            if (is == null)
+                return List.of(gui("stock"), gui("stock_empty"), gui("stock_fluid"));
+            List<Text> out = new ArrayList<>(List.of(Text.plain(is.displayName()), gui("keep", each.getLong("amount")), gui("in_network", each.getLong("network"))));
+            int state = each.getInt(AccessPanel.CRAFTING);
+            if (state != Restock.State.IDLE.ordinal()) {
+                String craft = "craft." + (state == Restock.State.WORKING.ordinal() ? "running" : "retry");
+                out.add(gui(craft));
+                out.add(gui(craft + "_desc"));
+            }
+            out.add(gui("stock_change"));
+            out.add(gui("stock_double"));
+            return out;
         }
         if (face >= 0)
             return List.of(gui("recover_face", gui("face." + com.lumina.bridge.Face.values()[face].getName())),
                     gui((shown.getInt(AccessPanel.FROM) & 1 << face) != 0 ? "recover_face_on" : "recover_face_off"));
+        if (stocks() && in(x, y, AccessPanel.CARD_X, AccessPanel.CARD_Y, 16, 16))
+            return List.of(gui("card"), gui("card_hint"));
         if (bin >= 0)
             return List.of(gui("remove." + BINS[bin]), gui("remove." + BINS[bin] + ".desc"), gui(shown.getInt(AccessPanel.ARMED) == bin ? "remove_armed" : "remove_twice"));
         if (isMachine() && in(x, y, ALSO_X, ALSO_Y, 16, 16))

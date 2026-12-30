@@ -18,10 +18,13 @@ import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 import com.lumina.twinstar.api.IMachineAccess;
 import com.lumina.twinstar.network.NetworkEngine;
+import com.lumina.twinstar.network.Restock;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The machine access interface, as a block or on a cable: the hub works the machines that are linked to it from afar ({@link LinkTool}), each with
@@ -38,7 +41,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     static final int MOST_STOCKED = 9;
     /** Around the machine clicked with Ctrl. */
     private static final int SAME_RADIUS = 16, MOST_AT_ONCE = 64;
-    private static final int PULSE_TICKS = 2, MOST_PULSES = 4, STOCK_TICKS = 10, IDLE_TICKS = 40, EVERY_FACE = 0x3F, GLOW = 0x9ED1FF, SOUGHT = 0xFF9E1F, MOST_MARKED = 256;
+    private static final int PULSE_TICKS = 2, MOST_PULSES = 4, STOCK_TICKS = 10, IDLE_TICKS = 40, EVERY_FACE = 0x3F, MOST_PLANNING = 2, GLOW = 0x9ED1FF, SOUGHT = 0xFF9E1F, MOST_MARKED = 256;
     private static final String SAID = "message.ae2_gvt.link_tool.";
 
     private final Site site;
@@ -49,6 +52,9 @@ public final class MachineAccess implements Machine, IMachineAccess {
     /** ticks since a job last took what was put into it */
     private int idle;
     private boolean stocks;
+    /** With it, what the machines and the network have too little of is made. */
+    final CardSlot card;
+    private final Map<Key, Restock> restocks = new LinkedHashMap<>();
     private @Nullable NetworkNode node;
     /** a setting changed for one machine goes to all of the same kind */
     private boolean together;
@@ -58,6 +64,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     MachineAccess(Site site) {
         this.site = site;
         received = new Received(site::changed);
+        card = new CardSlot(site::changed);
         own = site.side() == null ? null : new Linked(site.pos().offset(site.side().dx, site.side().dy, site.side().dz), Face.values()[site.side().ordinal() ^ 1]);
     }
 
@@ -543,6 +550,44 @@ public final class MachineAccess implements Machine, IMachineAccess {
         if (stocks && now() % STOCK_TICKS == 0)
             for (Linked l : machines())
                 l.work(network);
+        if (now() % STOCK_TICKS == 0)
+            restock(network);
+    }
+
+    /** Orders what is missing: what all machines are to have, less what they have, less what the network has. */
+    private void restock(Contents network) {
+        Map<Key, Long> missing = new LinkedHashMap<>();
+        if (stocks && card.isThere())
+            for (Linked l : machines()) {
+                World world = l.getMachineWorld();
+                if (world != null && l.role != PortRole.OUTPUT)
+                    l.stock.wanted().forEach((key, amount) -> missing.merge(key, Math.max(0, amount - world.storage().count(l.pos, key::equals)), Long::sum));
+            }
+        restocks.entrySet().removeIf(e -> {
+            if (missing.containsKey(e.getKey()))
+                return false;
+            e.getValue().drop();
+            return true;
+        });
+        int planning = (int) restocks.values().stream().filter(Restock::isPlanning).count();
+        for (Map.Entry<Key, Long> each : missing.entrySet()) {
+            Restock restock = restocks.computeIfAbsent(each.getKey(), key -> new Restock());
+            long need = each.getValue() == 0 ? 0 : Math.max(0, each.getValue() - network.extract(each.getKey(), Long.MAX_VALUE, true));
+            boolean was = restock.isPlanning();
+            restock.tick(joined, each.getKey(), need, now(), planning < MOST_PLANNING);
+            if (restock.isPlanning() != was)
+                planning += was ? -1 : 1;
+        }
+    }
+
+    /** What the card does about it. */
+    public Restock.State crafting(Key what) {
+        Restock restock = restocks.get(what);
+        return restock == null ? Restock.State.IDLE : restock.state();
+    }
+
+    public ItemSlots card() {
+        return card;
     }
 
     @Override
@@ -557,6 +602,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
 
     @Override
     public void broken(java.util.function.BiConsumer<Key, Long> drops) {
+        if (card.isThere())
+            drops.accept(card.key(0), 1L);
         received.take((key, n) -> {
             if (key.kind() == Key.Kind.ITEM)
                 drops.accept(key, n);
@@ -571,6 +618,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
         if (engine != null)
             engine.join(this);
         joined = engine;
+        restocks.values().forEach(Restock::drop);
+        restocks.clear();
     }
 
     @Override
@@ -578,6 +627,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         linked.clear();
         together = saved.getBoolean("editSame");
         stocks = saved.getBoolean("stocks");
+        card.load(saved.getBoolean("craftingCard"));
         received.load(saved.getList("received"));
         if (own != null)
             read(own, saved.getData("own"));
@@ -590,7 +640,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         DataList all = new DataList();
         for (Linked l : linked)
             all.add(l.save());
-        out.put("machines", all).putBoolean("editSame", together).putBoolean("stocks", stocks).put("received", received.save());
+        out.put("machines", all).putBoolean("editSame", together).putBoolean("stocks", stocks).put("received", received.save()).putBoolean("craftingCard", card.isThere());
         if (own != null)
             out.put("own", own.save());
     }

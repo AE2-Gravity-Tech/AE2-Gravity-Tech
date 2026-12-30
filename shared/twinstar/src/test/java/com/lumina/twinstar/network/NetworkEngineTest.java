@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A network of maps: a machine takes 2 ore for 3 ingots and gives nothing back by itself. */
 class NetworkEngineTest {
-    private static final Key ORE = NamedKeys.item("ore"), INGOT = NamedKeys.item("ingot"), PLATE = NamedKeys.item("plate");
+    private static final Key ORE = NamedKeys.item("ore"), INGOT = NamedKeys.item("ingot"), PLATE = NamedKeys.item("plate"), MARK = NamedKeys.item("mark");
 
     private final Map<Key, Long> stored = new HashMap<>(Map.of(ORE, 10L));
     private long room = Long.MAX_VALUE;
@@ -110,6 +110,7 @@ class NetworkEngineTest {
         public Contents storage() { return storage; }
         public Power power() { return (amount, simulate) -> amount; }
         public boolean isActive(NetworkHost host) { return true; }
+        public boolean isMark(Key key) { return key.equals(MARK); }
         public Data writeKey(Key key) { return new Data().putString("id", key.id()); }
         public Key readKey(Data data) { return NamedKeys.item(data.getString("id")); }
         public Data writePattern(Object source) { return new Data().putString("name", (String) source); }
@@ -117,7 +118,9 @@ class NetworkEngineTest {
     }
 
     private static final class Hub implements NetworkHost {
-        Data parked, book;
+        Data parked, book, requests;
+        public Data requests() { return requests; }
+        public void requests(Data now) { requests = now; }
         BigInteger capacity;
 
         public BigInteger parallelism() { return null; }
@@ -606,5 +609,79 @@ class NetworkEngineTest {
         assertTrue(network.jobs().isEmpty());
         assertEquals(1, stored.get(ORE));
         assertEquals(0, network.requested(INGOT));
+    }
+
+    /** Ticks until it is so. */
+    private void until(java.util.function.BooleanSupplier so) throws InterruptedException {
+        for (int i = 0; i < 2000 && !so.getAsBoolean(); i++) {
+            engine.tick();
+            Thread.sleep(1);
+        }
+        assertTrue(so.getAsBoolean());
+    }
+
+    @Test
+    void whatIsToBeInStockIsOrderedBatchByBatch() throws Exception {
+        Hub hub = new Hub();
+        engine.added(hub);
+        StockRequests requests = engine.requests();
+        requests.set(INGOT, 9, 3, true);
+        StockRequests.Request ingots = requests.all().get(0);
+        until(() -> engine.jobs().size() == 1);
+        assertEquals(3, engine.jobs().get(0).amount(), "a batch at once");
+        assertEquals(Restock.State.WORKING, ingots.state());
+        for (int i = 0; i < 50; i++)
+            engine.tick();
+        assertEquals(1, engine.jobs().size(), "never twice at a time");
+        assertEquals(3, engine.insert(INGOT, 3, false));
+        stored.merge(INGOT, 0L, Long::sum);
+        until(() -> stored.getOrDefault(INGOT, 0L) == 3 && engine.jobs().size() == 1);     // the next batch
+        engine.insert(INGOT, 3, false);
+        until(() -> stored.get(INGOT) == 6 && engine.jobs().size() == 1);
+        engine.insert(INGOT, 3, false);
+        until(() -> stored.get(INGOT) == 9 && engine.jobs().isEmpty());
+        for (int i = 0; i < 50; i++)
+            engine.tick();
+        assertTrue(engine.jobs().isEmpty(), "there is enough");
+        assertEquals(Restock.State.IDLE, ingots.state());
+        assertEquals(1, hub.requests.getList("requests").size(), "kept with the hub");
+    }
+
+    @Test
+    void whatCannotBeMadeIsTriedAgainLater() throws Exception {
+        engine.added(new Hub());
+        engine.requests().set(PLATE, 5, 0, true);
+        until(() -> engine.requests().all().get(0).state() == Restock.State.WAITING);
+        engine.requests().set(PLATE, 5, 0, false);
+        until(() -> engine.requests().all().get(0).state() == Restock.State.IDLE);
+    }
+
+    @Test
+    void aRequestKnowsItsJobAfterTheWorldWasLoaded() throws Exception {
+        Hub hub = new Hub();
+        engine.added(hub);
+        engine.requests().set(INGOT, 3, 0, true);
+        until(() -> engine.jobs().size() == 1);
+        engine.removed(hub);
+        engine.added(hub);
+        assertEquals(1, engine.requests().all().size());
+        until(() -> !engine.jobs().isEmpty() && engine.requests().all().get(0).state() == Restock.State.WORKING);
+        for (int i = 0; i < 50; i++)
+            engine.tick();
+        assertEquals(1, engine.jobs().size(), "it is not ordered again");
+    }
+
+    @Test
+    void aMarkIsMadeWhenTheMaterialsAreInTheMachine() throws Exception {
+        engine.added(new Hub());
+        net.offers = List.of(new Network.Offer(pattern(NetworkPattern.Kind.PROCESSING, ORE, 2, MARK, 1), 0, false));
+        assertNotNull(order(MARK, 3).job());
+        until(() -> engine.jobs().isEmpty());
+        assertEquals(4, stored.get(ORE), "the ore went into the machine");
+        assertEquals(0, stored.getOrDefault(MARK, 0L), "and no mark into the network");
+        net.offers = List.of(new Network.Offer(pattern(NetworkPattern.Kind.PROCESSING, MARK, 1, PLATE, 1), 0, false));
+        engine.requests().set(MARK, 5, 0, true);
+        assertTrue(engine.requests().all().isEmpty(), "nor to be kept in stock");
+        assertFalse(engine.plan(PLATE, Amount.of(1), false).get().isComplete(), "a mark is no material");
     }
 }

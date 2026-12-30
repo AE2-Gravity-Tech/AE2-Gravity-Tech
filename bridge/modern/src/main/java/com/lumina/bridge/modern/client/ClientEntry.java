@@ -84,6 +84,8 @@ public final class ClientEntry {
         bus.addListener((RegisterMenuScreensEvent event) -> appeng.init.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(ClientEntry::partColour, Terminals.parts()));
         appeng.api.parts.PartModels.registerModels(Terminals.models());
+        bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
+                com.lumina.bridge.modern.MarkItem.ALL.forEach(mark -> event.registerItem(MarkPicture.of(mark), mark)));
         //?}
         //?} else {
         /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {

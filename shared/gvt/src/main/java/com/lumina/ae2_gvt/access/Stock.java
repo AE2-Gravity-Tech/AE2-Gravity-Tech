@@ -45,13 +45,18 @@ final class Stock {
         return out;
     }
 
-    /** Fills the machine up from the network, through that side; with no side where the machine shows nothing there. */
-    void topUp(MachineStorage storage, Pos machine, Face face, Contents network) {
+    /** How much there is to be of each. */
+    Map<Key, Long> wanted() {
         Map<Key, Long> want = new LinkedHashMap<>();
         for (int i = 0; i < SLOTS; i++)
             if (keys[i] != null)
                 want.merge(keys[i], amounts[i], Long::sum);
-        want.forEach((key, amount) -> {
+        return want;
+    }
+
+    /** Fills the machine up from the network, through that side; with no side where the machine shows nothing there. */
+    void topUp(MachineStorage storage, Pos machine, Face face, Contents network) {
+        wanted().forEach((key, amount) -> {
             long missing = amount - storage.count(machine, key::equals);
             if (missing <= 0)
                 return;

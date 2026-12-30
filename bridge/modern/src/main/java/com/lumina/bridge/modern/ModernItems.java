@@ -60,6 +60,32 @@ final class ModernItems implements Items {
     }
 
     @Override
+    public Key mark(String id, Key origin) {
+        return Keys.of(AEItemKey.of(((MarkItem) named(id).handle(AEItemKey.class).getItem()).of(Keys.toAe(origin))));
+    }
+
+    static boolean isMarkItem(Key key) {
+        AEItemKey item = key.handle(AEItemKey.class);
+        return item != null && item.getItem() instanceof MarkItem;
+    }
+
+    @Override
+    public boolean isMark(Key key) {
+        return isMarkItem(key);
+    }
+
+    @Override
+    public @Nullable Key origin(Key mark) {
+        AEKey origin = isMark(mark) ? MarkItem.origin(mark.handle(AEItemKey.class).toStack(1)) : null;
+        return origin == null ? null : Keys.of(origin);
+    }
+
+    @Override
+    public Key craftingCard() {
+        return Keys.of(AEItemKey.of(appeng.core.definitions.AEItems.CRAFTING_CARD.asItem()));
+    }
+
+    @Override
     public boolean isPattern(Key key) {
         AEItemKey item = key.handle(AEItemKey.class);
         return item != null && PatternDetailsHelper.isEncodedPattern(item.toStack(1));

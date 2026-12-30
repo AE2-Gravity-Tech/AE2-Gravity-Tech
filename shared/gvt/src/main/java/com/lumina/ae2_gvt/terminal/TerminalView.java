@@ -13,6 +13,9 @@ import java.util.List;
 /** Beside the pattern: the machine it is for, and the way to the pattern graph. */
 final class TerminalView implements View {
     private static final String GUI = "gui.ae2_gvt.pattern_terminal.";
+    /** Something that comes out of a box; a box that only takes in. */
+    private static final List<String> PRODUCT = List.of("####....", "#..#.#..", "#..#.##.", "#..#####", "#..#.##.", "#..#.#..", "####....", "........"),
+            MARKED = List.of("....####", ".#..#..#", ".##.#.##", "#####.##", ".##.####", ".#..##.#", "....####", "........");
     private @Nullable Key machine;
     private Data last = new Data();
     private Controls controls;
@@ -61,6 +64,38 @@ final class TerminalView implements View {
             @Override
             public void pressed() {
                 controls.act(PatternTerminal.GRAPH, 0);
+            }
+        });
+        controls.button(new Button() {
+            @Override
+            public List<String> icon() {
+                return HubView.REQUESTS;
+            }
+
+            @Override
+            public List<Text> hint() {
+                return List.of(Text.of("gui.twinstar.requests.open"), Text.of("gui.twinstar.requests.open.tooltip"));
+            }
+
+            @Override
+            public void pressed() {
+                controls.act(PatternTerminal.REQUESTS, 0);
+            }
+        });
+        controls.button(new Button() {
+            @Override
+            public List<String> icon() {
+                return last.getBoolean(PatternTerminal.MARK) ? MARKED : PRODUCT;
+            }
+
+            @Override
+            public List<Text> hint() {
+                return last.getBoolean(PatternTerminal.MARK) ? List.of(Text.of(GUI + "mark.is"), Text.of(GUI + "mark.back")) : List.of(Text.of(GUI + "mark"), Text.of(GUI + "mark.hint"));
+            }
+
+            @Override
+            public void pressed() {
+                controls.act(PatternTerminal.MARK, 0);
             }
         });
     }

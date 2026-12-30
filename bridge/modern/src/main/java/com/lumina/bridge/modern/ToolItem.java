@@ -36,22 +36,31 @@ final class ToolItem extends Item {
     private record Stack(ItemStack stack) implements Tool.Held {
         @Override
         public Data data() {
-            //? if >=1.21 {
-            CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-            return data == null ? new Data() : Nbt.fromNbt(data.copyTag());
-            //?} else {
-            /*return stack.getTag() == null ? new Data() : Nbt.fromNbt(stack.getTag());
-            *///?}
+            return read(stack);
         }
 
         @Override
         public void remember(Data data) {
-            //? if >=1.21 {
-            CustomData.set(DataComponents.CUSTOM_DATA, stack, Nbt.toNbt(data));
-            //?} else {
-            /*stack.setTag(data.size() == 0 ? null : Nbt.toNbt(data));
-            *///?}
+            write(stack, data);
         }
+    }
+
+    /** What ours keep on a stack. */
+    static Data read(ItemStack stack) {
+        //? if >=1.21 {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? new Data() : Nbt.fromNbt(data.copyTag());
+        //?} else {
+        /*return stack.getTag() == null ? new Data() : Nbt.fromNbt(stack.getTag());
+        *///?}
+    }
+
+    static void write(ItemStack stack, Data data) {
+        //? if >=1.21 {
+        CustomData.set(DataComponents.CUSTOM_DATA, stack, Nbt.toNbt(data));
+        //?} else {
+        /*stack.setTag(data.size() == 0 ? null : Nbt.toNbt(data));
+        *///?}
     }
 
     /** Who said that Ctrl is down, and when: the click comes right after. */

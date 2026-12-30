@@ -11,7 +11,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.ObjIntConsumer;
 
-/** The buttons of a {@link View} on a screen that is not ours: the version says where each goes. */
+/** The buttons of a {@link View} on a screen that is not ours: the version says where each goes; there is room for four. */
 public final class SideButtons implements View.Controls {
     private static final int SIZE = 16;
 

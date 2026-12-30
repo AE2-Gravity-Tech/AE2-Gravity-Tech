@@ -19,5 +19,18 @@
   "gui.ae2_gvt.machine_access.stock_change": "左鍵加一，右鍵減一；拿著別的東西點可以更換",
   "gui.ae2_gvt.machine_access.stock_double": "Shift + 左鍵加倍，Shift + 右鍵減半",
   "message.ae2_gvt.link_tool.added_some": "已連接 %s 台 %s，還有 %s 台相同的機器沒連上（一次最多 64 台，ME 接口模式最多 9 台），這個接口共連 %s 台",
-  "tooltip.ae2_gvt.link_tool.ctrl": "Ctrl + 右鍵機器：一次連接周圍 16 格內所有相同的機器（最多 64 台）。只會增加；要解除請單獨右鍵那一台"
+  "tooltip.ae2_gvt.link_tool.ctrl": "Ctrl + 右鍵機器：一次連接周圍 16 格內所有相同的機器（最多 64 台）。只會增加；要解除請單獨右鍵那一台",
+  "message.ae2_gvt.pattern_terminal.no_products": "先放上產物，再換成記號",
+  "gui.ae2_gvt.pattern_terminal.mark": "把產物換成記號",
+  "gui.ae2_gvt.pattern_terminal.mark.is": "產物是記號：材料全部送進機器就算完成",
+  "gui.ae2_gvt.pattern_terminal.mark.hint": "給產物不會回到網路的機器用，例如有自己輸出倉的多方塊。記號不是真的物品，也不會進入網路",
+  "gui.ae2_gvt.pattern_terminal.mark.back": "再點一次換回原本的產物",
+  "gui.ae2_gvt.machine_access.card": "合成卡",
+  "gui.ae2_gvt.machine_access.card_hint": "放進合成卡後，機器和網路裡都不夠時，會自動下單合成",
+  "item.ae2_gvt.dispatch_marker": "發配記號",
+  "item.ae2_gvt.dispatch_marker.tooltip": "不是真的物品。樣板把它當成產物時，材料全部送進機器就算合成完畢。它不會進入網路",
+  "gui.ae2_gvt.machine_access.craft.running": "合成中",
+  "gui.ae2_gvt.machine_access.craft.running_desc": "已經下單合成缺少的數量，完成前不會再要求",
+  "gui.ae2_gvt.machine_access.craft.retry": "暫時無法合成",
+  "gui.ae2_gvt.machine_access.craft.retry_desc": "沒有樣板或缺材料，稍後再試"
 }

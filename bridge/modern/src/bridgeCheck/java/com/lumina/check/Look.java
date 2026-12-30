@@ -136,6 +136,15 @@ final class Look {
 
     private PageHand hand;
 
+    private int held;
+
+    /** The hub has started on its network. */
+    private static boolean running(Minecraft mc) {
+        var world = com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld());
+        return world.machine(com.lumina.bridge.Pos.of(400, 10, 400)) instanceof com.lumina.ae2_gvt.hub.TwinStarHub hub && hub.node() != null
+                && hub.node().service() instanceof com.lumina.twinstar.network.NetworkEngine engine && engine.hasHub();
+    }
+
     private void screens(Minecraft mc) {
         boolean page = screen(mc) instanceof com.lumina.bridge.modern.client.PageScreen;
         if ((ticks == 1290 && !(mc.player.containerMenu instanceof com.lumina.bridge.modern.MachineMenu) || ticks == 1300 && !page
@@ -143,6 +152,10 @@ final class Look {
             return;
         switch (++ticks) {
             case 1202 -> stand(mc, 402, 11.4, 403.5, 180, 12);
+            case 1279 -> {
+                if (!running(mc) && ++held < 1200)
+                    ticks--;
+            }
             case 1280 -> click(mc, CONTROLLER, Direction.SOUTH);
             case 1292 -> picture(mc, "hub.png");
             case 1294 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "graph", 0);
@@ -201,7 +214,29 @@ final class Look {
             case 1734, 1736 -> press(mc, 16, 38 - 222);
             case 1739 -> mc.player.closeContainer();
             case 1760 -> picture(mc, "point.png");
-            case 1770 -> mc.stop();
+            // what is to be in stock, and a pattern whose product is a mark
+            case 1762 -> stand(mc, 402, 11.4, 403.5, 180, 12);
+            case 1800 -> click(mc, CONTROLLER, Direction.SOUTH);
+            case 1815 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "requests", 0);
+            case 1840 -> hand = new PageHand(screen(mc));
+            case 1841 -> hand.click(60, 66);
+            case 1850 -> picture(mc, "requests.png");
+            case 1851 -> hand.clickRight(20, 12);
+            case 1860 -> picture(mc, "requests-add.png");
+            case 1861 -> hand.escape();
+            case 1862 -> hand.click(20, 12);
+            case 1885 -> {
+                System.out.println("look: back " + screen(mc).getClass().getSimpleName());
+                mc.player.closeContainer();
+            }
+            case 1886 -> stand(mc, 401.5, 10.4, 403.2, 180, 10);
+            case 1920 -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(401.5, 11.5, 400.95), Direction.SOUTH, new BlockPos(401, 11, 400), false));
+            case 1940 -> mc.getSingleplayerServer().execute(() -> {
+                ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                ((com.lumina.bridge.modern.Talks) player.containerMenu).act(player, "mark", 0);
+            });
+            case 1960 -> picture(mc, "terminal-mark.png");
+            case 1970 -> mc.stop();
             default -> {
             }
         }
@@ -233,6 +268,7 @@ final class Look {
         mc.getSingleplayerServer().execute(() -> {
             var world = com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld());
             Key picked = world.actions().click(com.lumina.bridge.Pos.of(401, 12, 400), com.lumina.bridge.Face.UP, Hub.items.named("ae2_gvt:machine_link_tool"), false, true, (k, n) -> { });
+            Shown.prepare(world, Hub.items.named("minecraft:oak_planks"), Hub.items.named("minecraft:iron_ingot"), Hub.items.named("minecraft:glass"));
             ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
             player.getInventory().setItem(0, picked.handle(AEItemKey.class).toStack(1));
             player.getInventory().setItem(1, Hub.items.named("ae2_gvt:machine_access_interface").handle(AEItemKey.class).toStack(1));

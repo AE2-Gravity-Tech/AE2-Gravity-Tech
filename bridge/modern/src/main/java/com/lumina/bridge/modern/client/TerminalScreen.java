@@ -33,7 +33,8 @@ public final class TerminalScreen extends PatternEncodingTermScreen<TerminalMenu
 
     public TerminalScreen(TerminalMenu menu, Inventory inventory, Component title, ScreenStyle style) {
         super(menu, inventory, title, style);
-        view = new SideButtons(Terminals.spec(menu).view().get(), List.of(new SideButtons.Spot(12, -158), new SideButtons.Spot(12, -122)),
+        view = new SideButtons(Terminals.spec(menu).view().get(), List.of(new SideButtons.Spot(12, -158), new SideButtons.Spot(12, -122),
+                new SideButtons.Spot(12, -140), new SideButtons.Spot(91, -122)),
                 (what, value) -> Terminals.act(menu, what, value), MachineScreen::shift, ScreenSide.items()::read);
         widgets.add("ae2_gvt_panel", new Panel());
     }

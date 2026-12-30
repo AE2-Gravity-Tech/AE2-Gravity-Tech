@@ -19,5 +19,18 @@
   "gui.ae2_gvt.machine_access.stock_change": "Left-click adds one, right-click takes one away; click with something else to change it",
   "gui.ae2_gvt.machine_access.stock_double": "Shift + left-click doubles, Shift + right-click halves",
   "message.ae2_gvt.link_tool.added_some": "Linked %s × %s; %s more of the same are left (64 at a time at most, 9 in ME interface mode); this interface has %s now",
-  "tooltip.ae2_gvt.link_tool.ctrl": "Ctrl + right-click a machine: links all of the same kind within 16 blocks at once (64 at most). It only adds; right-click one by itself to let go of it"
+  "tooltip.ae2_gvt.link_tool.ctrl": "Ctrl + right-click a machine: links all of the same kind within 16 blocks at once (64 at most). It only adds; right-click one by itself to let go of it",
+  "message.ae2_gvt.pattern_terminal.no_products": "Lay out the products first, then turn them into marks",
+  "gui.ae2_gvt.pattern_terminal.mark": "Turn the products into marks",
+  "gui.ae2_gvt.pattern_terminal.mark.is": "The products are marks: done as soon as all materials are in the machine",
+  "gui.ae2_gvt.pattern_terminal.mark.hint": "For machines whose products do not come back into the network, such as a multiblock with output hatches of its own. A mark is no real item and never enters the network",
+  "gui.ae2_gvt.pattern_terminal.mark.back": "Click again for the products themselves",
+  "gui.ae2_gvt.machine_access.card": "Crafting Card",
+  "gui.ae2_gvt.machine_access.card_hint": "With a crafting card in here, what neither the machines nor the network have enough of is crafted",
+  "item.ae2_gvt.dispatch_marker": "Dispatch Marker",
+  "item.ae2_gvt.dispatch_marker.tooltip": "Not a real item. A pattern that makes it is done as soon as all materials are in the machine. It never enters the network",
+  "gui.ae2_gvt.machine_access.craft.running": "Crafting",
+  "gui.ae2_gvt.machine_access.craft.running_desc": "What is missing has been ordered; nothing more is until that is done",
+  "gui.ae2_gvt.machine_access.craft.retry": "Cannot be crafted now",
+  "gui.ae2_gvt.machine_access.craft.retry_desc": "No pattern or missing materials; it tries again later"
 }

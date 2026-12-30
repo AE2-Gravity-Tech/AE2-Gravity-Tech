@@ -12,12 +12,14 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.NetworkJob;
 import com.lumina.bridge.network.NetworkPattern.Stack;
 import com.lumina.bridge.port.World;
 import com.lumina.lmb.world.Multiblocks;
 import com.lumina.twinstar.graph.GraphNode;
 import com.lumina.twinstar.graph.NodeKind;
 import com.lumina.twinstar.network.NetworkEngine;
+import com.lumina.twinstar.network.Restock;
 
 /**
  * The same for every version: the whole hub, built by its command, on a real ME network by a cable at its port, and orders from AE2's own terminal. It
@@ -27,7 +29,7 @@ public final class HubCheck {
     /** Away from the other checks: it is 235 blocks wide. */
     private static final Pos HUB = Pos.of(400, 10, 400), PORT = HUB.offset(0, 1, 0), ENERGY = HUB.offset(1, 0, 0), CABLE = HUB.offset(1, 1, 0),
             TERMINAL = HUB.offset(1, 0, 1), DRIVE = HUB.offset(2, 0, 0), PROVIDER = HUB.offset(3, 0, 0), ASSEMBLER = HUB.offset(4, 0, 0),
-            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0), ACCESS = HUB.offset(1, 2, 0), FURNACE = HUB.offset(4, 2, 0), KEPT = HUB.offset(1, 1, -1);
+            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0), ACCESS = HUB.offset(1, 2, 0), FURNACE = HUB.offset(4, 2, 0), KEPT = HUB.offset(1, 1, -1), CPU = HUB.offset(3, 1, 0);
 
     private final World world;
     private final OrderCheck.Stage stage;
@@ -128,7 +130,14 @@ public final class HubCheck {
     }
 
     private static final String CRYSTAL = "ae2_gvt:paradox_block", SLAB = "ae2:smooth_quartz_slab";
-    private long built, sandBefore, glassBefore;
+    private long built, sandBefore, glassBefore, sticksBefore, planksWanted, most;
+    private Key mark;
+
+    /** In the network and in the furnace that is to have some. */
+    private long allPlanks() {
+        return stage.stored(DRIVE, planks) + world.storage().count(KEPT, planks::equals);
+    }
+
     private boolean loaded;
 
     /** Null while it goes on; what it found when it is done. */
@@ -367,6 +376,76 @@ public final class HubCheck {
                 onCable().toggle(world, FURNACE, Face.UP);
                 same(onCable().machines().get(0).getMachinePos(), KEPT, "let go of, its own again");
                 next();
+                step = 90;
+                break;
+            // a stock that is kept: sticks, some at a time
+            case 90:
+                stage.store(DRIVE, log, 4);
+                sticksBefore = stage.stored(DRIVE, stick);
+                engine().requests().set(stick, sticksBefore + 8, 4, true);
+                most = 0;
+                next();
+                break;
+            case 91:
+                for (NetworkJob job : engine().jobs())
+                    most = Math.max(most, job.amount());
+                if (stage.stored(DRIVE, stick) < sticksBefore + 8 || !engine().jobs().isEmpty() || engine().requests().all().get(0).state() != Restock.State.IDLE)
+                    break;
+                same(stage.stored(DRIVE, stick), sticksBefore + 8, "as many sticks as asked for, and no more");
+                same(most, 4L, "four at a time");
+                // the interface keeps coal; now planks too, which are not there
+                same(Hub.items.named("ae2_gvt:hub_port").equals(Hub.items.craftingCard()), false, "a card is a card");
+                same(onCable().card().insert(0, coal, 1, false), 0, "only a crafting card goes in");
+                planksWanted = stage.stored(DRIVE, planks) + 4;
+                onCable().machines().get(0).stock(1, planks, planksWanted);
+                next();
+                break;
+            case 92:
+                if (waited() < 30)
+                    break;
+                same(engine().jobs().isEmpty(), true, "without the card nothing is ordered");
+                same(onCable().card().insert(0, Hub.items.craftingCard(), 1, false), 1, "the card");
+                next();
+                break;
+            case 93:
+                if (allPlanks() < planksWanted || !engine().jobs().isEmpty() || waited() < 60)
+                    break;
+                same(allPlanks(), planksWanted, "what was missing is made, once");
+                same(onCable().crafting(planks), Restock.State.IDLE, "and that is all");
+                onCable().machines().get(0).stock(1, null, 0);
+                // glass that would not come back: a mark for it
+                stage.marks(true);
+                same(stage.write(CABLE, stage.item("furnace"), new Stack[]{new Stack(sand, 1)}, new Stack(glass, 3)) == null, true, "a pattern with a mark goes into the hub");
+                stage.marks(false);
+                same(hub().patterns().size(), 4, "behind the others");
+                mark = engine().pattern(hub().patterns().get(3)).pattern().outputs().get(0).key();
+                same(Hub.items.isMark(mark), true, "its product is a mark");
+                same(Hub.items.origin(mark), glass, "which stands for glass");
+                same(mark.displayName(), glass.displayName(), "and is called so");
+                stage.store(DRIVE, sand, 2);
+                sandBefore = stage.stored(DRIVE, sand);
+                next();
+                break;
+            case 94:
+                if (waited() < 30)
+                    break;
+                stage.orderAtTerminal(TERMINAL, mark, 6);
+                next();
+                break;
+            case 95:
+                if (stage.planAtTerminal() == null)
+                    break;
+                same(stage.planAtTerminal(), "complete", "marks can be ordered");
+                stage.startAtTerminal();
+                next();
+                break;
+            case 96:
+                if (!engine().jobs().isEmpty())
+                    break;
+                same(waited() < 150, true, "done long before the furnace is: " + waited());
+                same(stage.stored(DRIVE, sand), sandBefore - 2, "the sand is in the furnace");
+                same(stage.stored(DRIVE, mark), 0L, "there is no such thing in the network");
+                next();
                 step = 6;
                 break;
             case 6:
@@ -397,9 +476,13 @@ public final class HubCheck {
                 same(hub().isFormed(), true, "still formed");
                 same(engine().jobs().size(), 1, "the job is back after the restart");
                 same(hub().patterns().subList(0, 2), java.util.Arrays.asList(sticks(), glassPattern()), "and the patterns");
-                same(hub().patterns().size(), 3, "with the one from the terminal");
+                same(hub().patterns().size(), 4, "with those from the terminal");
+                same(Hub.items.isMark(engine().pattern(hub().patterns().get(3)).pattern().outputs().get(0).key()), true, "one makes a mark");
+                same(engine().requests().all().size(), 1, "the stock asked for");
+                same(engine().requests().all().get(0).what, stick, "sticks");
+                same(onCable().card().count(0), 1, "the interface has its card");
                 same(engine().patternBook().of(hub().patterns().get(2)).size(), 1, "which is for its machine still");
-                same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("crafting_table"), "the terminal remembers its own");
+                same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("furnace"), "the terminal remembers its own");
                 same(onCable().stocks(), true, "the interface on the cable is an ME interface still");
                 same(world.storage().count(CABLE, stage.water()::equals) + engine().stored().extract(stage.water(), 1_000_000, true), 1000L, "with the water in it");
                 same(engine().patternBook().of(glassPattern()).size(), 1, "with what is attached to one");
@@ -429,13 +512,13 @@ public final class HubCheck {
             case 23:
                 if (waited() < 20)
                     break;
-                Key third = hub().patterns().get(2);
+                Key third = hub().patterns().get(2), fourth = hub().patterns().get(3);
                 stage.breakBlock(HUB);
                 same(world.machine(HUB) == null, true, "the controller is gone");
                 same(stage.stored(DRIVE, ore), 8L, "and the ore is back in the network");
                 Map<Key, Long> fell = new HashMap<>(), wanted = new HashMap<>();
                 world.actions().pickUp(HUB, k -> true, (k, n) -> fell.merge(k, n, Long::sum));
-                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks(), glassPattern(), third})
+                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks(), glassPattern(), third, fourth})
                     wanted.put(key, 1L);
                 same(fell, wanted, "what was in it fell");
                 stage.orderAtTerminal(TERMINAL, planks, 4);
@@ -445,9 +528,28 @@ public final class HubCheck {
                 if (stage.planAtTerminal() == null)
                     break;
                 same(stage.planAtTerminal(), "complete", "AE2 plans by itself again");
+                // the interface goes on with a CPU of AE2's
+                same(HubShape.cell(CPU.x() - HUB.x(), CPU.y() - HUB.y(), CPU.z() - HUB.z()), 0, "not a place of the hub");
+                stage.breakBlock(ACCESS);       // a network without a controller has no more than 8 channels
+                same(world.actions().place(CPU, stage.item("cpu")), 1L, "a crafting storage");
+                planksWanted = allPlanks() + 4;
+                same(stage.stored(DRIVE, log) > 0, true, "there are logs");
+                onCable().machines().get(0).stock(1, planks, planksWanted);
+                next();
+                step = 26;
+                break;
+            case 26:
+                if (allPlanks() < planksWanted)
+                    break;
+                if (++up < 60)
+                    break;
+                same(allPlanks(), planksWanted, "AE2 made what was missing, once");
+                same(onCable().crafting(planks), Restock.State.IDLE, "and it is done");
+                onCable().machines().get(0).stock(1, null, 0);
                 // a controller put back finds the structure, and the command takes all of it down
                 Multiblocks.game().place(world, HUB, new Structures.Block("ae2_gvt:twin_star_hub", Face.SOUTH, Structures.Half.WHOLE));
                 next();
+                step = 25;
                 break;
             case 25:
                 if (waited() < 10)

@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 10)
+    inputs.property("rules", 11)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -184,7 +184,7 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
                     mapOf("type" to "ae2:model", "model" to "ae2:part/display_base"),
                     status("$ns:part/${id}_on", "$ns:part/${id}_on", "$ns:part/${id}_off"),
-                    status("ae2:part/display_status_has_channel", "ae2:part/display_status_on", "ae2:part/display_status_off"))))))
+                    status("ae2:part/display_status_hlikechannel", "ae2:part/display_status_on", "ae2:part/display_status_off"))))))
             }
         }
 
@@ -207,12 +207,22 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/items/$id.json", source("assets/$ns/items/$id.json").readText())
                 write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
                     mapOf("type" to "ae2:model", "model" to "$ns:part/${id}_base"),
-                    mapOf("type" to "ae2:status_indicator", "active" to "ae2:part/interface_has_channel", "powered" to "ae2:part/interface_on", "unpowered" to "ae2:part/interface_off"))))))
+                    mapOf("type" to "ae2:status_indicator", "active" to "ae2:part/interface_hlikechannel", "powered" to "ae2:part/interface_on", "unpowered" to "ae2:part/interface_off"))))))
             }
         }
 
-        val items = content.resolve("items.txt").readLines().filter { it.isNotBlank() }
-        for (item in items) {
+        val listed = content.resolve("items.txt").readLines().filter { it.isNotBlank() }.associate { it.substringBefore(" = ") to it.substringAfter(" = ", "") }
+        val items = listed.keys
+        for ((item, drawnAs) in listed) {
+            if (drawnAs.isNotEmpty()) {     // as a block that the game draws by code
+                val like = drawnAs.substringAfter(":")
+                if (number >= 260100)
+                    write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:special", "base" to "minecraft:item/$like",
+                        "model" to mapOf("type" to "minecraft:$like", "texture" to "minecraft:normal")))))
+                else if (number != 710)
+                    write("assets/$ns/models/item/$item.json", JsonOutput.toJson(mapOf("parent" to "minecraft:item/$like")))
+                continue
+            }
             if (newest.resolve("assets/$ns/models/part/${item}_base.json").exists()) {
                 interfaceLike(item)
                 continue

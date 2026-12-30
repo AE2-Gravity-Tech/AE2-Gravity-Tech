@@ -37,6 +37,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
     private @Nullable Data parked;
     /** What the player attached to the network's patterns. */
     private @Nullable Data book;
+    /** What the network is to have in stock. */
+    private @Nullable Data requests;
 
     TwinStarHub(Site site) {
         this.site = site;
@@ -134,6 +136,17 @@ public final class TwinStarHub implements Machine, NetworkHost {
     }
 
     @Override
+    public @Nullable Data requests() {
+        return requests;
+    }
+
+    @Override
+    public void requests(@Nullable Data requests) {
+        this.requests = requests;
+        site.changed();
+    }
+
+    @Override
     public void changed() {
         site.changed();
     }
@@ -181,6 +194,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
         units.load(saved.getData("units"));
         patterns.load(saved.getList("patterns"));
         book = saved.contains("book") ? saved.getData("book") : null;
+        requests = saved.contains("requests") ? saved.getData("requests") : null;
         parked = saved.contains("jobs") ? saved.getData("jobs") : null;
     }
 
@@ -191,6 +205,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
         out.put("units", in).put("patterns", patterns.save());
         if (book != null)
             out.put("book", book);
+        if (requests != null)
+            out.put("requests", requests);
         Data jobs = node == null ? null : node.jobs();
         if (jobs == null)
             jobs = parked;

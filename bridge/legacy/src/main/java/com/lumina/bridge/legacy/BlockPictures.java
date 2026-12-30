@@ -47,8 +47,18 @@ public final class BlockPictures {
     public void models(ModelRegistryEvent event) {
         for (SpecBlock block : blocks.blocks)
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
-        for (Item item : blocks.items())
+        for (Item item : blocks.items()) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
+            if (item instanceof MarkItem mark) {        // as the game draws that block
+                net.minecraft.item.ItemStack as = new net.minecraft.item.ItemStack(Item.REGISTRY.getObject(new ResourceLocation(mark.drawnAs)));
+                item.setTileEntityItemStackRenderer(new net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer() {
+                    @Override
+                    public void renderByItem(net.minecraft.item.ItemStack stack, float partial) {
+                        instance.renderByItem(as, partial);
+                    }
+                });
+            }
+        }
     }
 
     @SubscribeEvent
@@ -77,6 +87,9 @@ public final class BlockPictures {
         ModelRegistry.registerModid(ModId.ID);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
         blocks.parts.forEach(appeng.api.AEApi.instance().partHelper()::setItemBusRenderer);
+        for (Item item : blocks.items())
+            if (item instanceof MarkItem mark)
+                net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(item, new MarkPicture((Block) Block.blockRegistry.getObject(mark.drawnAs)));
         for (SpecBlock block : blocks.blocks) {
             if (block.spec.turn() == BlockSpec.Turn.FRONT)
                 property(block, new Named("facing", "north") {

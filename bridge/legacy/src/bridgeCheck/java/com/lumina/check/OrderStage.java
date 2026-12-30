@@ -65,6 +65,7 @@ final class OrderStage implements OrderCheck.Stage {
         NAMES.put("cell", "appliedenergistics2:storage_cell_64k");
         NAMES.put("terminal", "appliedenergistics2:chest");
         NAMES.put("pattern", "appliedenergistics2:encoded_pattern");
+        NAMES.put("cpu", "appliedenergistics2:crafting_storage_1k");
         //?} else {
         /*NAMES.put("oak_log", "log");
         NAMES.put("oak_planks", "planks");
@@ -75,6 +76,7 @@ final class OrderStage implements OrderCheck.Stage {
         NAMES.put("cell", "appliedenergistics2:item.ItemBasicStorageCell.64k");
         NAMES.put("terminal", "appliedenergistics2:tile.BlockChest");
         NAMES.put("pattern", "appliedenergistics2:item.ItemEncodedPattern");
+        NAMES.put("cpu", "appliedenergistics2:tile.BlockCraftingStorage");
         *///?}
     }
 
@@ -317,6 +319,13 @@ final class OrderStage implements OrderCheck.Stage {
         *///?}
     }
 
+    private boolean marks;
+
+    @Override
+    public void marks(boolean on) {
+        marks = on;
+    }
+
     @Override
     public Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out) {
         appeng.container.implementations.ContainerPatternTerm open = open(cable);
@@ -346,6 +355,8 @@ final class OrderStage implements OrderCheck.Stage {
         *///?}
         slot(cable, 0, blank());
         open.detectAndSendChanges();
+        if (marks)
+            ((com.lumina.bridge.legacy.Talks) open).act(player(), "mark", 0);
         open.encode();
         open.detectAndSendChanges();
         //? if >=1.8 {

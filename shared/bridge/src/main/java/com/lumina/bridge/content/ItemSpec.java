@@ -9,6 +9,15 @@ import org.jetbrains.annotations.Nullable;
  * @param tab   the creative tab, as {@link BlockSpec#tab}
  * @param stack how many lie in one slot
  * @param tool  what it does in the hand; null for a mere material
+ * @param drawnAs not null: it is no real thing but stands for another ({@link Items#mark}), called and described as that one and drawn as this
+ *              block of the game. No tab shows it, and it is gone as soon as a player has it
  */
-public record ItemSpec(String id, String tab, int stack, @Nullable Tool tool) {
+public record ItemSpec(String id, String tab, int stack, @Nullable Tool tool, @Nullable String drawnAs) {
+    public ItemSpec(String id, String tab, int stack, @Nullable Tool tool) {
+        this(id, tab, stack, tool, null);
+    }
+
+    public static ItemSpec mark(String id, String tab, String drawnAs) {
+        return new ItemSpec(id, tab, 64, null, drawnAs);
+    }
 }

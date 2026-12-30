@@ -33,7 +33,7 @@ public final class Probe implements ModContent {
         @Override
         public void load(Data saved) {
             loaded++;
-            before = saved.getInt("used");
+            used = before = saved.getInt("used");       // its chunk may come and go while the server runs
         }
 
         @Override

@@ -174,6 +174,23 @@ public final class TerminalMenu extends PatternEncodingTermMenu implements Talks
     }
 
     @Override
+    public List<NetworkPattern.@Nullable Stack> products() {
+        List<NetworkPattern.@Nullable Stack> out = new ArrayList<>();
+        for (FakeSlot slot : getProcessingOutputSlots())
+            out.add(stack(slot));
+        return out;
+    }
+
+    @Override
+    public void products(List<NetworkPattern.@Nullable Stack> products) {
+        FakeSlot[] slots = getProcessingOutputSlots();
+        for (int i = 0; i < slots.length; i++) {
+            NetworkPattern.Stack to = i < products.size() ? products.get(i) : null;
+            slots[i].set(to == null ? ItemStack.EMPTY : GenericStack.wrapInItemStack(new GenericStack(Keys.toAe(to.key()), to.amount())));
+        }
+    }
+
+    @Override
     public void open(Player player, PageSpec page, Desk desk) {
         ServerPlayer who = ((ModernPlayer) player).player();
         who.closeContainer();

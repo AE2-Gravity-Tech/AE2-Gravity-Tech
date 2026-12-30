@@ -42,6 +42,14 @@ public interface NetworkHost {
     default void patternBook(@Nullable Data book) {
     }
 
+    /** What the network is to have in stock, kept with the first hub; null when there is nothing. */
+    default @Nullable Data requests() {
+        return null;
+    }
+
+    default void requests(@Nullable Data requests) {
+    }
+
     /** The jobs changed: the block has to be saved, or an older state would come back. */
     void changed();
 }

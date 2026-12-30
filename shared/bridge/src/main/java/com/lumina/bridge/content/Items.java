@@ -15,6 +15,17 @@ public interface Items {
     /** Null when what it was is not in the game any more. */
     @Nullable Key read(Data data);
 
+    /** A mark ({@link ItemSpec#drawnAs}) that stands for something. */
+    Key mark(String id, Key origin);
+
+    boolean isMark(Key key);
+
+    /** What a mark stands for; null when it does not say. */
+    @Nullable Key origin(Key mark);
+
+    /** AE2's card that has things crafted. */
+    Key craftingCard();
+
     /** An encoded pattern of AE2 or of a mod that adds to it. */
     boolean isPattern(Key key);
 

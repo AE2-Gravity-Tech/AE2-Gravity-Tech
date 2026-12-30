@@ -14,6 +14,7 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkPattern;
@@ -175,6 +176,24 @@ public final class Ae2Grid implements Ae2Engine {
                 if (h.host == host)
                     return h.isActive();
             return false;
+        }
+
+        @Override
+        public @Nullable Craft craft(Key what, long amount) {
+            IGridNode node = grid.getPivot();
+            //? if >=1.8 {
+            if (node == null || what.handle(com.lumina.bridge.key.Keys.ItemHandle.class) == null)
+                return null;
+            return new OwnCraft(grid, node, Ae2Stacks.item(what, amount));
+            //?} else {
+            /*IAEStack<?> stack = Ae2Stacks.item(what, amount);
+            return node == null ? null : new OwnCraft(grid, node, stack != null ? stack : Ae2Stacks.fluid(what, amount));
+            *///?}
+        }
+
+        @Override
+        public boolean isMark(Key key) {
+            return LegacyItems.INSTANCE.isMark(key);
         }
 
         // ── saving ──

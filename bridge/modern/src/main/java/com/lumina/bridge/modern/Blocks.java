@@ -168,6 +168,12 @@ final class Blocks implements Registrar {
             Item.Properties of = new Item.Properties().stacksTo(spec.stack());
             //? if >=26.1
             /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            if (spec.drawnAs() != null) {
+                MarkItem mark = new MarkItem(spec.drawnAs(), of);
+                to.register(id(spec.id()), mark);
+                MarkItem.ALL.add(mark);
+                return;
+            }
             Item item = spec.tool() == null ? new Item(of) : new ToolItem(spec.tool(), of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);

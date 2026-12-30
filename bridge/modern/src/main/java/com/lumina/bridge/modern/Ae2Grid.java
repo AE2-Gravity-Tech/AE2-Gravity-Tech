@@ -20,6 +20,7 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkPattern;
@@ -163,6 +164,17 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
                 if (h.host == host)
                     return h.isActive();
             return false;
+        }
+
+        @Override
+        public @Nullable Craft craft(Key what, long amount) {
+            IGridNode node = grid.getPivot();
+            return node == null ? null : new OwnCraft(grid, node, Keys.toAe(what), amount);
+        }
+
+        @Override
+        public boolean isMark(Key key) {
+            return ModernItems.isMarkItem(key);
         }
 
         // ── saving ──

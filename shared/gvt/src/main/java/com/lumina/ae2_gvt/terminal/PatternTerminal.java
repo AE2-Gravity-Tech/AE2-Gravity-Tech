@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt.terminal;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubPanel;
+import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.content.Terminal;
@@ -16,6 +17,7 @@ import com.lumina.twinstar.graph.GraphNode;
 import com.lumina.twinstar.graph.NodeKind;
 import com.lumina.twinstar.graph.PatternBook;
 import com.lumina.twinstar.network.GraphDesk;
+import com.lumina.twinstar.network.RequestDesk;
 import com.lumina.twinstar.network.NetworkEngine;
 import org.jetbrains.annotations.Nullable;
 
@@ -28,7 +30,9 @@ import java.util.List;
  * place the pattern is the game's own recipe, which the hub makes itself.
  */
 public final class PatternTerminal implements Terminal {
-    static final String MACHINE = "machine", GRAPH = "graph";
+    static final String MACHINE = "machine", GRAPH = "graph", REQUESTS = "requests", MARK = "mark";
+    /** The product of a pattern that is done as soon as its materials are in the machine. */
+    public static final String MARKER = "dispatch_marker";
     /** {@link #act} on the machine: what the mouse holds, or nothing. */
     static final int HELD = 0, NONE = 1;
     private static final String SAID = "message.ae2_gvt.pattern_terminal.";
@@ -40,8 +44,41 @@ public final class PatternTerminal implements Terminal {
     }
 
     public static void register(Registrar registrar) {
+        registrar.item(ItemSpec.mark(MARKER, GravityTech.ID, "minecraft:chest"));
         for (boolean wireless : new boolean[]{false, true})
             registrar.terminal(new TerminalSpec((wireless ? "wireless_" : "") + "twin_star_pattern_terminal", GravityTech.ID, wireless, PatternTerminal::new, TerminalView::new));
+    }
+
+    /** What is laid out as a product is a mark, and so is all the rest. */
+    private boolean isMarked() {
+        boolean any = false;
+        for (NetworkPattern.Stack product : site.products()) {
+            if (product != null && !Hub.items.isMark(product.key()))
+                return false;
+            any |= product != null;
+        }
+        return any;
+    }
+
+    /** All products into marks that remember them; from marks back to those. */
+    private void mark(Player player) {
+        boolean back = isMarked();
+        List<NetworkPattern.@Nullable Stack> now = new ArrayList<>();
+        boolean any = false;
+        for (NetworkPattern.Stack product : site.products()) {
+            any |= product != null;
+            Key key = product == null ? null : back ? Hub.items.origin(product.key()) : Hub.items.isMark(product.key()) ? product.key()
+                    : Hub.items.mark(GravityTech.ID + ":" + MARKER, product.key());
+            now.add(product == null || key == null ? product : new NetworkPattern.Stack(key, product.amount()));
+        }
+        if (any)
+            site.products(now);
+        else
+            player.hint(Text.of(SAID + "no_products"));
+    }
+
+    private @Nullable NetworkEngine network() {
+        return site.service() instanceof NetworkEngine engine ? engine : null;
     }
 
     private @Nullable Key machine() {
@@ -61,6 +98,7 @@ public final class PatternTerminal implements Terminal {
     public void show(Data out) {
         if (site.data().contains(MACHINE))
             out.put(MACHINE, site.data().getData(MACHINE));
+        out.putBoolean(MARK, isMarked());
     }
 
     @Override
@@ -68,7 +106,11 @@ public final class PatternTerminal implements Terminal {
         if (what.equals(MACHINE))
             machine(value == HELD ? player.holding() : null);
         else if (what.equals(GRAPH))
-            site.open(player, HubPanel.PATTERN_GRAPH, new GraphDesk(() -> site.service() instanceof NetworkEngine engine ? engine : null, site::open));
+            site.open(player, HubPanel.PATTERN_GRAPH, new GraphDesk(this::network, site::open));
+        else if (what.equals(REQUESTS))
+            site.open(player, HubPanel.STOCK_REQUESTS, new RequestDesk(this::network, site::open));
+        else if (what.equals(MARK))
+            mark(player);
     }
 
     @Override

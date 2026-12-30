@@ -64,6 +64,7 @@ public final class Hub {
         registrar.block(crystal("paradox_block", 15).withJoinedLook("paradox_block_joined", 1));
         registrar.screen(HubPanel.SCREEN);
         registrar.page(HubPanel.PATTERN_GRAPH);
+        registrar.page(HubPanel.STOCK_REQUESTS);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }

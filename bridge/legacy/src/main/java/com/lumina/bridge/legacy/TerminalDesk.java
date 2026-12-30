@@ -42,17 +42,27 @@ final class TerminalDesk implements TerminalSite {
     private final Supplier<@Nullable ItemStack> slot;
     private final Consumer<@Nullable ItemStack> into;
     private final Terminal terminal;
+    private final Products laid;
     private @Nullable Key last;
     /** AE2 looks at everything again as soon as the pattern lies in its slot: it is not one that the player put there. */
     private boolean writing;
     private Data shown = new Data();
 
-    TerminalDesk(TerminalHost host, EntityPlayerMP player, Container container, Supplier<@Nullable ItemStack> slot, Consumer<@Nullable ItemStack> into) {
+    /** Where the products are laid out: each AE2 keeps them in another way. */
+    interface Products {
+        List<NetworkPattern.@Nullable Stack> get();
+
+        void set(int place, NetworkPattern.@Nullable Stack to);
+    }
+
+    TerminalDesk(TerminalHost host, EntityPlayerMP player, Container container, Supplier<@Nullable ItemStack> slot, Consumer<@Nullable ItemStack> into,
+                 Products laid) {
         this.host = host;
         this.player = player;
         this.container = container;
         this.slot = slot;
         this.into = into;
+        this.laid = laid;
         terminal = host.spec().terminal().apply(this);
         last = Stacks.key(slot.get());
     }
@@ -185,6 +195,17 @@ final class TerminalDesk implements TerminalSite {
         *///?}
         pattern.setTagCompound(tag);
         return Keys.of(pattern);
+    }
+
+    @Override
+    public List<NetworkPattern.@Nullable Stack> products() {
+        return laid.get();
+    }
+
+    @Override
+    public void products(List<NetworkPattern.@Nullable Stack> products) {
+        for (int i = 0; i < products.size(); i++)
+            laid.set(i, products.get(i));
     }
 
     @Override

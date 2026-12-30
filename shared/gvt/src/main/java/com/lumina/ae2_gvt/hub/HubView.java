@@ -29,6 +29,9 @@ public final class HubView implements View {
     /** Two boxes and what joins them. */
     public static final List<String> GRAPH = List.of("###.....", "#.#.....", "####....", "...#....", "...#.###", "...###.#", ".....###", "........");
 
+    /** A box filled up to a line, and an arrow to there. */
+    public static final List<String> REQUESTS = List.of("#....#..", "#....#..", "#....#.#", "######..", "######.#", "######..", "######.#", "######..");
+
     /** A star; struck through while it is off. */
     private static final List<String> STAR = List.of("...#....", "...#....", "..###...", "#######.", "..###...", "...#....", "...#....", "........"),
             NO_STAR = List.of("...#...#", "...#..#.", "..##.#..", "####.##.", "...#.#..", "..#.#...", ".#..#...", "#.......");
@@ -75,6 +78,22 @@ public final class HubView implements View {
             @Override
             public void pressed() {
                 controls.act(HubPanel.GRAPH, 0);
+            }
+        });
+        controls.button(new Button() {
+            @Override
+            public List<String> icon() {
+                return REQUESTS;
+            }
+
+            @Override
+            public List<Text> hint() {
+                return List.of(Text.of("gui.twinstar.requests.open"), Text.of("gui.twinstar.requests.open.tooltip"));
+            }
+
+            @Override
+            public void pressed() {
+                controls.act(HubPanel.REQUESTS, 0);
             }
         });
         controls.button(new Button() {
