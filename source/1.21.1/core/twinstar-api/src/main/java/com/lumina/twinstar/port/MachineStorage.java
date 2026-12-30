@@ -21,6 +21,9 @@ public interface MachineStorage {
     /** Puts in; returns how much went in. {@code faces}: the sides to try, null = no side. */
     long insert(Pos pos, List<@Nullable Face> faces, Key key, long amount);
 
+    /** How much of {@code amount} {@link #insert} would take now. */
+    long room(Pos pos, List<@Nullable Face> faces, Key key, long amount);
+
     /** Takes out up to {@code amount} of an item; what is taken is also reported to {@code taken}. */
     long retrieve(Pos pos, Key key, long amount, BiConsumer<Key, Long> taken);
 
@@ -28,6 +31,12 @@ public interface MachineStorage {
     void extractOutputs(Pos pos, Set<Key> wantOther, Set<Key> keep, Set<Key> products, BiConsumer<Key, Long> taken);
 
     boolean holdsAny(Pos pos, Set<Key> keys);
+
+    /** Takes up to {@code limit} of whatever is {@code wanted}, from any slot or tank that gives it. */
+    void take(Pos pos, java.util.function.Predicate<Key> wanted, long limit, BiConsumer<Key, Long> taken);
+
+    /** How much of what is {@code wanted} lies in its slots and tanks. */
+    long count(Pos pos, java.util.function.Predicate<Key> wanted);
 
     /** Forgets what was learnt about the machine at the position (its slot roles). */
     void forget(Pos pos);

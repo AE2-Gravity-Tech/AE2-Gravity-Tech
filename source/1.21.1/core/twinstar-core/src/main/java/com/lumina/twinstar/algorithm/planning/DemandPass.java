@@ -338,7 +338,7 @@ public final class DemandPass {
                 continue;
             }
             int s = snap.scc(x);
-            if (s != -1 && !(policyOnly && x == forcedFirstItem && !forcedUsed)) {
+            if (s != -1 && !isLoopRestricted(s) && !(policyOnly && x == forcedFirstItem && !forcedUsed)) {
                 runMacro(snap.sccAt(s));
                 continue;
             }
@@ -366,16 +366,26 @@ public final class DemandPass {
             if (d.signum() <= 0)
                 continue;
 
-            int[] routes = withoutGivers(x, routes(x));
-            if (routes.length == 0) {
-                missing.add(x, d);
-                continue;
-            }
-            List<Split> splits = split(x, d, routes);
-            chosen.computeIfAbsent(x, k -> new ArrayList<>()).addAll(splits);
             splitDemand.add(x, d);
-            for (Split sp : splits)
-                fire(sp.pattern(), sp.runs(), x, sp.used());
+            // what a pattern's run limit cuts off goes round again without that pattern
+            while (d.signum() > 0) {
+                int[] routes = withoutGivers(x, routes(x));
+                if (routes.length == 0) {
+                    missing.add(x, d);
+                    break;
+                }
+                Amount cut = Amount.ZERO;
+                for (Split sp : split(x, d, routes)) {
+                    Amount used = withinRunLimit(sp.pattern(), x, sp.used());
+                    cut = cut.add(sp.used().sub(used));
+                    if (used.signum() <= 0)
+                        continue;
+                    Split kept = used.equals(sp.used()) ? sp : whole(sp.pattern(), x, used);
+                    chosen.computeIfAbsent(x, k -> new ArrayList<>()).add(kept);
+                    fire(kept.pattern(), kept.runs(), x, kept.used());
+                }
+                d = cut;
+            }
         }
     }
 
@@ -615,12 +625,39 @@ public final class DemandPass {
         return routes(x, ctx.get(x));
     }
 
-    /** The producers of {@code x} this order may use (not {@link Overlay#disabled}). */
+    /** Runs of {@code p} the order may still plan, after this pass and the ones it is a trial of; null = no limit. */
+    private @Nullable Amount runsLeft(int p) {
+        Amount left = overlay.maxRuns.get(p);
+        if (left == null)
+            return null;
+        for (DemandPass pass = this; pass != null; pass = pass.parent)
+            left = left.sub(pass.patternTimes.get(p));
+        return left.clampNonNegative();
+    }
+
+    /** The part of {@code d} that {@code p} can make of {@code x} without going over its run limit. */
+    public Amount withinRunLimit(int p, int x, Amount d) {
+        Amount left = runsLeft(p);
+        return left == null ? d : left.mul(snap.pattern(p).mainOutputAmountOf(x)).min(d);
+    }
+
+    /** A loop is solved as one node with all of its patterns: not when the order limits one of them. */
+    private boolean isLoopRestricted(int index) {
+        if (overlay.disabled.isEmpty() && overlay.onlyPattern.isEmpty() && overlay.maxRuns.isEmpty())
+            return false;
+        Scc s = snap.sccAt(index);
+        for (int i = 0; i < s.memberCount(); i++)
+            if (!overlay.allows(s.policy(i), s.member(i)) || overlay.maxRuns.containsKey(s.policy(i)))
+                return true;
+        return false;
+    }
+
+    /** The producers of {@code x} this order may use ({@link Overlay#allows}). */
     public int[] usableProducers(int x) {
         int[] all = snap.producers(x);
-        if (overlay.disabled.isEmpty())
+        if (overlay.disabled.isEmpty() && overlay.onlyPattern.isEmpty())
             return all;
-        return java.util.Arrays.stream(all).filter(q -> !overlay.disabled.get(q)).toArray();
+        return java.util.Arrays.stream(all).filter(q -> overlay.allows(q, x)).toArray();
     }
 
     private int[] routes(int x, @Nullable BitSet forbid) {
@@ -688,6 +725,8 @@ public final class DemandPass {
 
     private int[] orderedRoutes(int x, @Nullable BitSet forbid) {
         int[] base = usableProducers(x);
+        if (!overlay.maxRuns.isEmpty())
+            base = Arrays.stream(base).filter(q -> withinRunLimit(q, x, Amount.ONE).signum() > 0).toArray();
         if (base.length == 0)
             return base;
         int[] routes = overlay.isEmpty() ? base : sortWithOverlay(x, base);
@@ -1249,9 +1288,10 @@ public final class DemandPass {
         int[] outside = routes(y, forbid);
         if (outside.length == 0)
             return Amount.ZERO;
-        Split sp = whole(outside[0], y, d);
-        fire(sp.pattern(), sp.runs(), y, d, forbid);
-        return d;
+        Amount made = withinRunLimit(outside[0], y, d);
+        Split sp = whole(outside[0], y, made);
+        fire(sp.pattern(), sp.runs(), y, made, forbid);
+        return made;
     }
 
     private BitSet outsideOf(Scc s, int y) {

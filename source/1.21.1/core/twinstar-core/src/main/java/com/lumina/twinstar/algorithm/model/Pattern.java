@@ -75,6 +75,12 @@ public final class Pattern {
     public final int priority;                  // provider priority (AE2, higher first)
     public final boolean allowSubst;
     public final Rational energyPerRun;         // AE energy per run, exact (AE2: sum of inputs / amount per operation)
+    /** HUB_MACHINE: what is done at the machine for each run, step by step; null = it is fed and emptied as usual. */
+    public final @Nullable Flow flow;
+    /** HUB_MACHINE: most runs sent to one machine at a time; 0 = no limit */
+    public final int maxBatch;
+    /** HUB_MACHINE: a machine gets no more of this pattern until all it was sent is back */
+    public final boolean oneBatchAtATime;
     /** The original AE2 {@code IPatternDetails}; null for patterns built from ids in tests. */
     private final @Nullable Object source;
 
@@ -140,6 +146,9 @@ public final class Pattern {
         this.allowSubst = b.allowSubst;
         this.energyPerRun = b.energyPerRun;
         this.source = b.source;
+        this.flow = b.flow;
+        this.maxBatch = b.maxBatch;
+        this.oneBatchAtATime = b.oneBatchAtATime;
     }
 
     /**
@@ -147,7 +156,7 @@ public final class Pattern {
      * The AE2 pattern it came from ({@link #source()}) is AE2's own data and not counted.
      */
     public long memoryBytes() {
-        long b = Mem.obj(89);
+        long b = Mem.obj(98);
         b += Mem.ints(inputItems) + Mem.refs(inputAmounts.length) + Mem.refs(inputKinds.length) + own(inputDurability)
                 + own(inputFaces) + own(inputGuiSlots) + own(inputRoles) + own(inputTargets);
         for (Amount a : inputAmounts)
@@ -409,6 +418,9 @@ public final class Pattern {
         private boolean allowSubst;
         private Rational energyPerRun = Rational.ZERO;
         private @Nullable Object source;
+        private @Nullable Flow flow;
+        private int maxBatch;
+        private boolean oneBatchAtATime;
 
         public Builder input(int item, long amount) {
             return input(item, Amount.of(amount), InputKind.CONSUME, 0, new int[0]);
@@ -532,6 +544,21 @@ public final class Pattern {
             while (inFaces.size() < inItems.size())
                 inFaces.add(0);
             inFaces.set(inItems.size() - 1, faces);
+            return this;
+        }
+
+        public Builder flow(@Nullable Flow flow) {
+            this.flow = flow;
+            return this;
+        }
+
+        public Builder maxBatch(int runs) {
+            this.maxBatch = runs;
+            return this;
+        }
+
+        public Builder oneBatchAtATime(boolean on) {
+            this.oneBatchAtATime = on;
             return this;
         }
 

@@ -15,6 +15,16 @@ public final class Overlay {
     public final BitSet reserved = new BitSet();
     /** Patterns this order cannot use at all (a machine pattern whose machine is not on the grid). */
     public final BitSet disabled = new BitSet();
+    /** Items this order makes with one pattern only: item → pattern. */
+    public final Map<Integer, Integer> onlyPattern = new HashMap<>();
+    /** Most runs of a pattern in this order; a pattern without an entry has no limit. */
+    public final Map<Integer, Amount> maxRuns = new HashMap<>();
+
+    /** May this order run {@code pattern} for {@code item} at all? */
+    public boolean allows(int pattern, int item) {
+        Integer only = onlyPattern.get(item);
+        return !disabled.get(pattern) && (only == null || only == pattern);
+    }
 
     public boolean isEmpty() {
         return logPrice.isEmpty() && reserved.isEmpty();
@@ -43,6 +53,8 @@ public final class Overlay {
         o.logPrice.putAll(logPrice);
         o.reserved.or(reserved);
         o.disabled.or(disabled);
+        o.onlyPattern.putAll(onlyPattern);
+        o.maxRuns.putAll(maxRuns);
         return o;
     }
 }

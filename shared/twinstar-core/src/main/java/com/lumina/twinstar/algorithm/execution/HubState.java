@@ -5,6 +5,7 @@ import com.lumina.bridge.port.PatternSite;
 import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.model.Amount;
 import com.lumina.twinstar.algorithm.model.AmountMap;
+import com.lumina.twinstar.algorithm.model.Flow;
 import com.lumina.twinstar.algorithm.model.InputKind;
 import com.lumina.twinstar.algorithm.model.Mem;
 import com.lumina.twinstar.algorithm.model.Pattern;
@@ -116,7 +117,8 @@ public final class HubState {
             b += w.memoryBytes() + Mem.obj(8);
         for (MachineState m : machines.values())
             b += Mem.obj(120) + Mem.hashMap(m.inFlight.size()) + m.inFlight.size() * 64L
-                    + Mem.hashMap(m.overflow.size()) + m.overflow.size() * 48L + Mem.hashMap(m.frontCells.size()) + m.frontCells.size() * 24L;
+                    + Mem.hashMap(m.overflow.size()) + m.overflow.size() * 48L + Mem.hashMap(m.frontCells.size()) + m.frontCells.size() * 24L
+                    + Mem.hashMap(m.collectors.size()) + m.collectors.size() * 200L;
         b += Mem.hashMap(machines.size()) + machines.size() * 8L;
         b += Mem.hashMap(lostAt.size()) + Mem.hashMap(orphans.size()) + orphans.size() * 40L + Mem.hashMap(restoring.size());
         for (Map<Flight, Amount> m : lostAt.values())
@@ -589,7 +591,10 @@ public final class HubState {
                 }
             }
             if (pat.where == PatternLocation.HUB_INTERNAL) {
-                if (!realRun(job, pat, n, env)) {
+                Amount real = realRun(job, pat, n, env);
+                if (real.signum() > 0) {
+                    n = real;
+                } else {
                     consume(job, pat, n);
                     produce(job, pat, n);   // later tasks may become ready within this tick
                 }
@@ -797,27 +802,33 @@ public final class HubState {
      * held (a stand-in as well as the item the pattern names), runs that use the same items are made together, and the products and
      * what the recipe leaves behind (a worn tool, a bucket) are what the recipe says, not what the pattern was written with.
      *
-     * @return false when this is not possible (no real crafting here, or not a crafting pattern); nothing was changed then
+     * @return the runs made: all, or some when each has to be made by itself; ZERO when this is not possible (no real crafting here,
+     * or not a crafting pattern), and nothing was changed then
      */
-    private boolean realRun(Job job, Pattern pat, Amount n, ExecutionEnv env) {
+    private Amount realRun(Job job, Pattern pat, Amount n, ExecutionEnv env) {
         RealCrafting crafting = env.crafting();
-        if (crafting == null || pat.source() == null || !crafting.handles(pat.source()) || n.compareTo(1_000_000L) > 0)
-            return false;
+        if (crafting == null || pat.source() == null || !crafting.handles(pat.source()))
+            return Amount.ZERO;
         int slots = pat.inputCount();
         // one run with the items the pattern names tells which slots wear (the recipe gives the same tool back, worn)
         int[] probe = new int[slots];
         for (int s = 0; s < slots; s++)
             probe[s] = pat.inputItem(s);
-        RealCrafting.Outcome first = crafting.craft(pat.source(), probe);
+        RealCrafting.Outcome first = withoutKept(pat, crafting.craft(pat.source(), probe));
         if (first == null)
-            return false;
+            return Amount.ZERO;
         boolean[] wears = new boolean[slots];
         boolean any = false;
         for (int s = 0; s < slots; s++)
             if (pat.inputKind(s) == InputKind.CONSUME && pat.inputAmount(s).compareTo(1L) == 0 && crafting.worn(probe[s], first) >= 0)
                 any = wears[s] = true;
-        if (any && n.compareTo(20_000L) <= 0)
-            return realRunWorn(job, pat, n, env, wears);
+        if (any) {
+            Amount some = n.min(WORN_RUNS);
+            realRunWorn(job, pat, some, env, wears);
+            return some;
+        }
+        if (n.compareTo(1_000_000L) > 0)
+            return Amount.ZERO;
         // per slot: pieces of (item, how many runs use it); a slot that is not used up shows the item the pattern names
         List<List<StandIns.Take>> pieces = new ArrayList<>();
         Amount[] left = new Amount[slots];
@@ -859,7 +870,7 @@ public final class HubState {
             }
             if (broke || chunk.signum() <= 0)
                 break;
-            RealCrafting.Outcome made = crafting.craft(pat.source(), items);
+            RealCrafting.Outcome made = withoutKept(pat, crafting.craft(pat.source(), items));
             if (debug != null)
                 debug.accept("[雙星] " + (made == null ? "真合成沒找到配方，改用樣板寫的結果：" : "真合成 ×" + chunk + "：") + nameOf(pat, env));
             if (made == null) {
@@ -883,7 +894,32 @@ public final class HubState {
         }
         if (remaining.signum() > 0)
             produce(job, pat, remaining);     // what could not be run for real: the pattern's own outputs
-        return true;
+        return n;
+    }
+
+    /** The most runs with a wearing tool made in one go (some 50 ms); the rest follows while the tick's time lasts, then next tick. */
+    private static final Amount WORN_RUNS = Amount.of(1_000);
+
+    /**
+     * What a run adds to the job: the recipe also gives back what the pattern does not use up (a master infusion crystal), but that
+     * copy never left the job, so adding it would make another one each run.
+     */
+    private static RealCrafting.@Nullable Outcome withoutKept(Pattern pat, RealCrafting.@Nullable Outcome made) {
+        if (made == null)
+            return null;
+        Amount[] amounts = made.amounts().clone();
+        for (int s = 0; s < pat.inputCount(); s++) {
+            if (pat.inputKind(s) == InputKind.CONSUME)
+                continue;
+            Amount kept = pat.inputAmount(s);
+            for (int i = 0; i < amounts.length && kept.signum() > 0; i++)
+                if (made.items()[i] == pat.inputItem(s)) {
+                    Amount back = amounts[i].min(kept);
+                    amounts[i] = amounts[i].sub(back);
+                    kept = kept.sub(back);
+                }
+        }
+        return new RealCrafting.Outcome(made.items(), amounts);
     }
 
     /**
@@ -891,7 +927,7 @@ public final class HubState {
      * the one tool is used again and again until the recipe leaves none, and only then is another taken, as a player at a crafting table
      * would do. What is made and left behind is as the recipe says each time.
      */
-    private boolean realRunWorn(Job job, Pattern pat, Amount n, ExecutionEnv env, boolean[] wears) {
+    private void realRunWorn(Job job, Pattern pat, Amount n, ExecutionEnv env, boolean[] wears) {
         RealCrafting crafting = env.crafting();
         int slots = pat.inputCount();
         // the other slots give up their items run by run, as in realRun
@@ -950,7 +986,7 @@ public final class HubState {
             }
             if (short_)
                 break;
-            RealCrafting.Outcome outcome = crafting.craft(pat.source(), items);
+            RealCrafting.Outcome outcome = withoutKept(pat, crafting.craft(pat.source(), items));
             boolean[] kept = new boolean[outcome == null ? 0 : outcome.items().length];
             for (int s = 0; s < slots; s++)
                 if (wears[s]) {
@@ -979,7 +1015,6 @@ public final class HubState {
             debug.accept("[雙星] 真合成（工具連續磨損）×" + done + "：" + nameOf(pat, env));
         if (done < total)
             produce(job, pat, Amount.of(total - done));     // what could not be run for real: the pattern's own outputs
-        return true;
     }
 
     private void consume(Job job, Pattern pat, Amount n) {
@@ -1486,7 +1521,7 @@ public final class HubState {
         return extractInputs(job, pat, env, into, 1);
     }
 
-    /** {@code runs} runs' inputs in one go (only for patterns {@link #canBatch}); null (nothing taken) when the job lacks them. */
+    /** {@code runs} runs' inputs in one go (only for patterns {@link #canBatch} or {@link #flowBatch} says it of); null (nothing taken) when the job lacks them. */
     private @Nullable List<@Nullable Map<Key, Long>> extractInputs(Job job, Pattern pat, ExecutionEnv env, @Nullable MachineState into, long runs) {
         List<@Nullable Map<Key, Long>> out = new ArrayList<>(pat.inputCount());
         for (int s = 0; s < pat.inputCount(); s++)
@@ -1495,7 +1530,8 @@ public final class HubState {
         for (int s = 0; s < pat.inputCount(); s++) {
             if (pat.inputAmount(s).isBig())
                 return rollback(job, taken);
-            Amount amt = runs == 1 ? pat.inputAmount(s) : pat.inputAmount(s).mul(Amount.of(runs));
+            // a catalyst or a tool does for all of them
+            Amount amt = runs == 1 || pat.inputRole(s) != InputRoles.NORMAL ? pat.inputAmount(s) : pat.inputAmount(s).mul(Amount.of(runs));
             if (amt.isBig())
                 return rollback(job, taken);
             int item = pat.inputItem(s);
@@ -2030,6 +2066,8 @@ public final class HubState {
         @Nullable Place place;
         /** cells in front of it that materials were placed or dropped in: products are picked up there */
         final Set<Pos> frontCells = new HashSet<>();
+        /** for the runs in it whose flow takes all of something: see {@link FlowRunner#takeLate} */
+        final Map<Flight, FlowRunner> collectors = new HashMap<>(2);
         /** its sub-machines for {@link #subsFor}, found at {@link #subsAt} (game time) */
         @Nullable List<Pos> subs;
         @Nullable Pattern subsFor;
@@ -2067,6 +2105,16 @@ public final class HubState {
         long toolAt = -1;
         long total;
         long fed;
+        /** how many runs are fed as one */
+        long runs = 1;
+        /** the pattern's flow: the step it is at, */
+        int step;
+        /** the game time that one began (-1: not yet), */
+        long stepSince = -1;
+        /** and how far it is, by place (or all of it under 0) */
+        final Map<Integer, Long> progress = new HashMap<>();
+        /** works through that flow; made once for the feed, as most of its ticks only ask whether a wait is over */
+        @Nullable FlowRunner runner;
 
         Feed(Job job, int pattern) {
             this.job = job;
@@ -2091,11 +2139,14 @@ public final class HubState {
         final int role;
         /** the slot of the machine's GUI it goes into, for machines that take items only there (0 = the first that takes it) */
         final int guiSlot;
+        /** the pattern's input it is for */
+        final int slot;
         /** the hatch (input bus, fluid input) it began going into when it has no slot number: it stays there, and no other material goes there */
         @Nullable Pos hatchPort;
 
-        Part(Key key, long left, List<@Nullable Face> faces, int target, int role, int guiSlot) {
+        Part(Key key, long left, List<@Nullable Face> faces, int target, int role, int guiSlot, int slot) {
             this.guiSlot = guiSlot;
+            this.slot = slot;
             this.key = key;
             this.left = left;
             this.faces = faces;
@@ -2236,6 +2287,12 @@ public final class HubState {
                 m.filledSubs.clear();
             flushOverflow(m, env);
             boolean[] took = {false};
+            if (inFlow(m) && m.feed.job.snap.pattern(m.feed.pattern).flow.collects(m.feed.step)) {
+                // its steps say what is taken and when: taken before, a step waiting for the product would never see it
+                feed(m, level, pos);
+                pruneFlights(m, env);
+                continue;
+            }
             level.storage().extractOutputs(pos, otherOutputs(m, env), materialsInside(m, env), productsInside(m, env), (key, n) -> {
                 took[0] = true;
                 takeProduct(m, key, n, env);
@@ -2253,6 +2310,7 @@ public final class HubState {
                 takeProduct(m, key, n, env);
             });
             pickUpFront(m, level, env);
+            takeLate(m, level, pos);
             takeFromGui(m, level, pos, env, took);
             retrieveCatalysts(m, level, pos, env);
             pulseAgain(m, level, env);
@@ -2623,6 +2681,83 @@ public final class HubState {
         }
     }
 
+    /** The run machine {@code m} is being fed has steps left in its pattern's flow. */
+    private static boolean inFlow(MachineState m) {
+        if (m.feed == null)
+            return false;
+        Flow flow = m.feed.job.snap.pattern(m.feed.pattern).flow;
+        return flow != null && m.feed.step < flow.steps().size();
+    }
+
+    private FlowRunner flowRunner(MachineState m, Feed f, Pattern pat, World level, Pos pos) {
+        if (f.runner != null)
+            return f.runner;
+        return f.runner = new FlowRunner(f, pat, envNow.index(), level, pos, m.access.getMachineFace(), new FlowRunner.Hands() {
+            @Override
+            public List<Pos> near(String kind) {
+                List<Pos> others = new ArrayList<>();
+                for (MachineState other : machines.values())
+                    if (other != m && level.equals(other.access.getMachineWorld()))
+                        others.add(other.access.getMachinePos());
+                return SubMachines.find(level, pos, m.access.getSubRange(), List.of(kind), others);
+            }
+
+            @Override
+            public long insert(Pos at, List<@Nullable Face> faces, Part part, long amount, int guiSlot) {
+                if (at.equals(pos) && faces == part.faces && guiSlot == 0 && amount >= part.left) {
+                    // a multiblock's hatches first, as without a flow
+                    boolean[] only = {false};
+                    long went = intoHatches(m, level, part, only);
+                    if (only[0] || went > 0)
+                        return went;
+                }
+                return insertOrClick(m, level, at, faces, part.key, amount, guiSlot);
+            }
+
+            @Override
+            public void placed(Part part, long amount) {
+                countFed(m, f, part, amount);
+            }
+
+            @Override
+            public void took(Key key, long amount) {
+                takeProduct(m, key, amount, envNow);
+            }
+        });
+    }
+
+    /** {@code in} of a material is in the machine: a catalyst is remembered, anything else counts as used up there. */
+    private void countFed(MachineState m, Feed f, Part p, long in) {
+        f.fed += in;
+        if (p.role != InputRoles.NORMAL)
+            m.held.computeIfAbsent(new Flight(f.job, f.pattern), k -> new LinkedHashMap<>()).merge(p.key, in, Long::sum);
+        else if (usage != null)
+            usage.used(m.access, p.key, in);        // a material the machine uses up (a catalyst or a tool comes back: not counted)
+    }
+
+    /** A tool is back: what waits for it waits for the pattern's tool, not for the state of wear it is in by now. */
+    private void wakeToolUsers(Feed f) {
+        Pattern pat = f.job.snap.pattern(f.pattern);
+        for (int s = 0; s < pat.inputCount(); s++)
+            if (pat.inputRole(s) == InputRoles.TOOL)
+                notifyItem(f.job, pat.inputItem(s));
+    }
+
+    /** A tool the flow clicked with goes back to the job as the clicks left it. */
+    private void giveBackTool(Feed f, Key tool) {
+        for (Iterator<Key> it = f.tools.iterator(); it.hasNext(); ) {
+            Key held = it.next();
+            if (!held.sameVariety(tool))
+                continue;
+            it.remove();
+            int id = envNow.index().idOf(held);
+            f.job.inventory.add(id, Amount.ONE);
+            reoccupy(f.job, id, Amount.ONE);
+            wakeToolUsers(f);
+            return;
+        }
+    }
+
     /** Every material of the run is in: right-click the machine with each of its tools, and keep the tools as the clicks left them. */
     private void useTools(MachineState m, Feed f, World level, Pos pos) {
         for (Key key : f.tools) {
@@ -2634,6 +2769,7 @@ public final class HubState {
                 int id = envNow.index().idOf(back);
                 f.job.inventory.add(id, Amount.ONE);
                 reoccupy(f.job, id, Amount.ONE);
+                wakeToolUsers(f);
             }
         }
     }
@@ -2645,6 +2781,16 @@ public final class HubState {
             return;
         StringBuilder stuck = debug == null ? null : new StringBuilder();
         Pattern pat = f.job.snap.pattern(f.pattern);
+        if (inFlow(m)) {
+            if (!flowRunner(m, f, pat, level, pos).run()) {
+                if (stuck != null)
+                    note(feedNotes, m, "[雙星] 機器流程 " + pos.toShortString() + "：停在第 " + (f.step + 1) + " 步 " + pat.flow.steps().get(f.step));
+                return;
+            }
+            for (Flow.Step step : pat.flow.steps())
+                if (step.op() == Flow.Op.CLICK && step.thing().key() != null)
+                    giveBackTool(f, step.thing().key());
+        }
         for (Part p : f.parts) {
             if (p.left <= 0)
                 continue;
@@ -2692,11 +2838,8 @@ public final class HubState {
                 }
             };
             p.left -= in;
-            f.fed += in;
-            if (in > 0 && p.role != InputRoles.NORMAL)
-                m.held.computeIfAbsent(new Flight(f.job, f.pattern), k -> new LinkedHashMap<>()).merge(p.key, in, Long::sum);
-            else if (in > 0 && usage != null)
-                usage.used(m.access, p.key, in);        // a material the machine uses up (a catalyst or a tool comes back: not counted)
+            if (in > 0)
+                countFed(m, f, p, in);
             if (stuck != null && p.left > 0)
                 stuck.append("\n    ").append(p.key.displayName()).append("（").append(p.key.typeName())
                         .append("）還剩 ").append(p.left).append("，這次放入 ").append(in).append("；")
@@ -2717,7 +2860,7 @@ public final class HubState {
             }
             m.feed = null;
             useTools(m, f, level, pos);
-            creditDispatched(f.job, pat, Amount.ONE);
+            creditDispatched(f.job, pat, Amount.of(f.runs));
             // runs fed together in one tick (dropped in front all at once) get one pulse, not one each
             if (m.pulsedAt != level.getGameTime()) {
                 m.access.onRunFed();
@@ -2941,6 +3084,29 @@ public final class HubState {
                     (key, n) -> takeProduct(m, key, n, env));
     }
 
+    /** What the flows of the runs in machine {@code m} take all of, wherever they take it, as it comes out. */
+    private void takeLate(MachineState m, World level, Pos pos) {
+        List<FlowRunner> with = null;       // first found, then run: taking a product may end a flight
+        for (Flight f : m.inFlight.keySet()) {
+            Pattern pat = f.job().snap.pattern(f.pattern());
+            if (pat.flow == null || !pat.flow.takesAll())
+                continue;
+            if (with == null)
+                with = new ArrayList<>(1);
+            FlowRunner runner = m.collectors.get(f);
+            if (runner == null)
+                m.collectors.put(f, runner = flowRunner(m, new Feed(f.job(), f.pattern()), pat, level, pos));
+            with.add(runner);
+        }
+        if (with == null) {
+            m.collectors.clear();
+            return;
+        }
+        if (m.collectors.size() > with.size())
+            m.collectors.keySet().retainAll(m.inFlight.keySet());
+        with.forEach(FlowRunner::takeLate);
+    }
+
     // ───────────────────────────── debug notes ─────────────────────────────
 
     private @Nullable ExecutionEnv envNow;
@@ -3120,6 +3286,8 @@ public final class HubState {
                 continue;   // blocking: the previous pattern's materials are still there
             if (waitsForResult(m))
                 continue;   // nothing has come back since the last run
+            if (pat.oneBatchAtATime && m.inFlight.containsKey(new Flight(job, t.pattern)))
+                continue;   // the last batch is not all back
             free.add(m);
         }
         if (debug != null)
@@ -3130,6 +3298,7 @@ public final class HubState {
             lastDispatchNote = all.size() + " 台機器、" + free.size() + " 台空著";
         long want = n.saturatedLong();
         long sent = 0;
+        long begun = System.nanoTime();
         int k = free.size();
         long share = want / k, extra = want % k;
         for (int i = 0; i < k && sent < want; i++) {
@@ -3137,13 +3306,18 @@ public final class HubState {
             long runs = share + (i < extra ? 1 : 0);
             if (m.access.getBlockMode() == IMachine.BlockMode.FULL || m.access.getBlockMode() == IMachine.BlockMode.RESULT)
                 runs = Math.min(runs, 1);       // one run, then wait until it is used up
+            if (pat.maxBatch > 0)
+                runs = Math.min(runs, pat.maxBatch);
             // one run after another used to cost a feed each: tens of thousands of runs in one tick took longer than the tick. A pattern that
             // is only used-up materials goes in batches of 1, 2, 4... runs (each one fed whole before the next, so what the machine
             // cannot take stays small: no more than it took before); any other pattern goes one run at a time, as before
             boolean batch = canBatch(pat);
-            long size = 1, left = runs;
+            long size = batch || pat.flow == null ? 1 : flowBatch(job, t, pat, m, runs, env), left = runs;
             while (left > 0) {
-                long take = batch ? Math.min(size, left) : 1;
+                // runs that go one by one can be as many as the parallelism allows: the rest of them on the next tick
+                if (!batch && sent > 0 && System.nanoTime() - begun > env.tickBudgetNanos())
+                    return Amount.of(sent);
+                long take = Math.min(size, left);
                 if (!startRun(job, t, pat, m, env, take)) {
                     if (take > 1) {         // the job has not that many runs of materials: fewer
                         size = Math.max(1, take / 2);
@@ -3175,11 +3349,37 @@ public final class HubState {
      * tool or container that is kept or given back), with no GUI slot to put a material into.
      */
     private static boolean canBatch(Pattern pat) {
+        if (pat.flow != null && !pat.flow.isInstant())
+            return false;       // see flowBatch
         for (int s = 0; s < pat.inputCount(); s++)
             if (pat.inputRole(s) != InputRoles.NORMAL || pat.inputKind(s) != InputKind.CONSUME || pat.inputGuiSlot(s) > 0
                     || pat.inputAmount(s).isBig())
                 return false;
         return true;
+    }
+
+    /**
+     * How many of {@code runs} go through a flow that waits for the machine as one, its amounts times as many: as much as the places
+     * it puts things have room for, as without a flow, and no more than a stack of products, which must fit the machine until the
+     * flow takes them. A flow with something done by hand goes run by run unless the player gave the pattern a batch size.
+     */
+    private long flowBatch(Job job, Task t, Pattern pat, MachineState m, long runs, ExecutionEnv env) {
+        World level = m.access.getMachineWorld();
+        if (level == null)
+            return 1;
+        for (int s = 0; s < pat.inputCount(); s++)
+            if (pat.inputRole(s) == InputRoles.NORMAL && pat.inputKind(s) != InputKind.CONSUME || pat.inputGuiSlot(s) > 0 || pat.inputAmount(s).isBig())
+                return 1;
+        if (pat.maxBatch > 0)
+            return runs;        // no more than that already
+        if (pat.flow.isByHand())
+            return 1;
+        for (int o = 0; o < pat.outputCount(); o++) {
+            Key out = env.index().key(pat.outputItem(o));
+            if (out != null && out.kind() == Key.Kind.ITEM)
+                runs = Math.min(runs, Math.max(1, out.stackLimit() / Math.max(1, pat.outputAmount(o).saturatedLong())));
+        }
+        return Math.max(1, flowRunner(m, new Feed(job, t.pattern), pat, level, m.access.getMachinePos()).room(runs, facesFor(m.access, 0)));
     }
 
     /** Why the last machine dispatch sent what it sent, for the debug log. */
@@ -3220,6 +3420,7 @@ public final class HubState {
             return false;
         m.awaiting = true;
         Feed f = new Feed(job, t.pattern);
+        f.runs = runs;
         for (int s = 0; s < inputs.size(); s++) {
             if (inputs.get(s) == null)
                 continue;
@@ -3231,7 +3432,7 @@ public final class HubState {
                     continue;
                 }
                 f.parts.add(new Part(e.getKey(), e.getValue(), faces,
-                        InputTargets.resolve(pat.inputTarget(s), pat.subMachineCount() > 0, s == 0), role, pat.inputGuiSlot(s)));
+                        InputTargets.resolve(pat.inputTarget(s), pat.subMachineCount() > 0, s == 0), role, pat.inputGuiSlot(s), s));
                 f.total += e.getValue();
                 // a kept catalyst is expected back once, when its batch is done, not with every run
                 if (role == InputRoles.CATALYST)
