@@ -26,6 +26,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * The same goes for the viewport and the scissor box: a mod that narrows them for its own pass and does not restore them (Accelerated
  * Rendering is set not to, by its config) squeezes everything drawn after into a corner of the screen - the hole and its ripples in the
  * bottom left. They are set to the whole frame for the draw and put back after it.
+ * <p>
+ * And for writing depth: a shader pack leaves it off at the end of the level, and a render type only ever switches it off, never on. A
+ * hole then left no depth, and the light behind it shone through. It is on for the draw and put back after it.
  */
 final class LevelPass {
     /** The matrices of the pass being drawn. */
@@ -85,7 +88,7 @@ final class LevelPass {
         int[] viewport = new int[4], scissor = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissor);
-        boolean scissorOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        boolean scissorOn = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST), writesDepth = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         view.pushMatrix();
         view.set(event.getModelViewMatrix());
@@ -93,9 +96,11 @@ final class LevelPass {
         RenderSystem.setProjectionMatrix(event.getProjectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
         RenderSystem.viewport(0, 0, main.width, main.height);
         GlStateManager._disableScissorTest();
+        RenderSystem.depthMask(true);
         try {
             draw.run();
         } finally {
+            RenderSystem.depthMask(writesDepth);
             RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             if (scissorOn) {
                 GlStateManager._enableScissorTest();
