@@ -71,6 +71,11 @@ public final class Ae2Network {
         }
 
         @Override
+        public boolean prefersFullBatch(Object pattern) {
+            return PushBatchers.prefersFullBatch(this, pattern);
+        }
+
+        @Override
         public long maxRuns(Object pattern, long wanted) {
             return PushBatchers.maxRuns(this, pattern, wanted);
         }
@@ -129,17 +134,30 @@ public final class Ae2Network {
 
         @Override
         public long pushFixedRuns(Object pattern, Key[] keys, long[] amounts, long runs) {
+            if (runs == 1) {
+                KeyCounter[] counters = new KeyCounter[keys.length];
+                for (int i = 0; i < keys.length; i++) {
+                    counters[i] = new KeyCounter();
+                    counters[i].add(Keys.toAe(keys[i]), amounts[i]);
+                }
+                IPatternDetails details = (IPatternDetails) pattern;
+                if (provider.pushPattern(details, counters))
+                    return 1;
+                for (int i = 0; i < keys.length; i++)
+                    amounts[i] = left(details, counters[i], Keys.toAe(keys[i]), amounts[i]);
+                return 0;
+            }
             List<Map<Key, Long>> inputs = new ArrayList<>(keys.length);
             for (int i = 0; i < keys.length; i++) {
                 Map<Key, Long> slot = new java.util.HashMap<>(2);
                 slot.put(keys[i], amounts[i]);
                 inputs.add(slot);
             }
-            long took = pushRuns(pattern, inputs, runs);
-            if (took <= 0 && runs == 1)
+            long accepted = pushRuns(pattern, inputs, runs);
+            if (accepted == 0)
                 for (int i = 0; i < keys.length; i++)
-                    amounts[i] = inputs.get(i).get(keys[i]);
-            return took;
+                    amounts[i] = inputs.get(i).getOrDefault(keys[i], 0L);
+            return accepted;
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.lumina.bridge.network;
 
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.port.Contents;
@@ -8,6 +9,7 @@ import com.lumina.bridge.port.Power;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 /** One ME network as the engine sees it. Server thread only. */
 public interface Network {
@@ -33,6 +35,9 @@ public interface Network {
 
     /** The hub's part of the network has power (and a channel, where it needs one). */
     boolean isActive(NetworkHost host);
+
+    /** Tell the player who placed an order, if still online. */
+    void tell(UUID player, Text message);
 
     // ── for saving: as the items they are ──
 

@@ -36,6 +36,11 @@ public interface PatternSite {
         return null;
     }
 
+    /** True only for buffers where starting a partial batch may waste a processing cycle. */
+    default boolean prefersFullBatch(Object pattern) {
+        return false;
+    }
+
     /** How many runs of {@code pattern} one push here may carry, of {@code wanted}. */
     default long maxRuns(Object pattern, long wanted) {
         return 1;

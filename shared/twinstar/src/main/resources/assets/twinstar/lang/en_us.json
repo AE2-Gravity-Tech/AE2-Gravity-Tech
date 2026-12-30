@@ -1,3 +1,11 @@
 {
-  "gui.twinstar.hub_name": "Twin-Star Hub"
+  "gui.twinstar.hub_name": "Twin-Star Hub",
+  "message.twinstar.replan.pending": "Rechecking the order for %s. Crafting hasn’t started yet.",
+  "message.twinstar.replan.started": "Crafting started for %s.",
+  "message.twinstar.replan.missing": "Could not start %s. Missing %s × %s.",
+  "message.twinstar.replan.incomplete": "Could not start %s. Check the patterns and machines.",
+  "message.twinstar.replan.capacity": "Could not start %s. The hub has too little free capacity.",
+  "message.twinstar.replan.changed": "Could not start %s. Materials changed again. Check stock and retry.",
+  "message.twinstar.replan.timeout": "Could not start %s. Planning timed out. Please try again.",
+  "message.twinstar.replan.failed": "Could not start %s. Planning failed. Check the server log."
 }

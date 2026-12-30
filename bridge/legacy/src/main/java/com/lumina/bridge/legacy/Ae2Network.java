@@ -87,7 +87,18 @@ public final class Ae2Network {
         /** {@code inputs} are for the pattern's slots that are not empty, in their order; each goes to its own place in the grid. */
         @Override
         public boolean pushOnce(Object pattern, List<Map<Key, Long>> inputs) {
-            ICraftingPatternDetails details = (ICraftingPatternDetails) pattern;
+            return send((ICraftingPatternDetails) pattern, inputs, null, null);
+        }
+
+        @Override
+        public long pushFixedRuns(Object pattern, Key[] keys, long[] amounts, long runs) {
+            if (runs == 1)
+                return send((ICraftingPatternDetails) pattern, null, keys, amounts) ? 1 : 0;
+            return PatternSite.super.pushFixedRuns(pattern, keys, amounts, runs);
+        }
+
+        private boolean send(ICraftingPatternDetails details, List<Map<Key, Long>> inputs, Key[] keys, long[] amounts) {
+            int count = keys == null ? inputs.size() : keys.length;
             IAEStack<?>[] slots = Ae2Stacks.inputs(details);
             int width = details.isCraftable() ? 3 : Math.max(3, (int) Math.ceil(Math.sqrt(slots.length)));
             int height = Math.max(3, (slots.length + width - 1) / width);
@@ -101,24 +112,34 @@ public final class Ae2Network {
             for (int s = 0; s < slots.length; s++) {
                 if (slots[s] == null)
                     continue;
-                Map<Key, Long> slot = next < inputs.size() ? inputs.get(next) : null;
-                next++;
-                // a place in the grid holds one kind of item
-                if (slot == null || slot.size() != 1)
+                if (next >= count)
                     return false;
-                Map.Entry<Key, Long> only = slot.entrySet().iterator().next();
-                if (only.getValue() <= 0)
+                Key key;
+                long amount;
+                if (keys != null) {
+                    key = keys[next];
+                    amount = amounts[next];
+                } else {
+                    Map<Key, Long> slot = inputs.get(next);
+                    if (slot == null || slot.size() != 1)
+                        return false;
+                    Map.Entry<Key, Long> only = slot.entrySet().iterator().next();
+                    key = only.getKey();
+                    amount = only.getValue();
+                }
+                next++;
+                if (amount <= 0)
                     return false;
                 //? if >=1.8 {
-                if (only.getKey().handle(Keys.ItemHandle.class) == null || only.getValue() > Integer.MAX_VALUE)
+                if (key.handle(Keys.ItemHandle.class) == null || amount > Integer.MAX_VALUE)
                     return false;
-                grid.setInventorySlotContents(s, Stacks.of(only.getKey(), only.getValue().intValue()));
+                grid.setInventorySlotContents(s, Stacks.of(key, (int) amount));
                 //?} else {
-                /*IAEStack<?> what = Ae2Stacks.item(only.getKey(), only.getValue());
-                grid.setInventorySlotContents(s, what != null ? what : Ae2Stacks.fluid(only.getKey(), only.getValue()));
+                /*IAEStack<?> what = Ae2Stacks.item(key, amount);
+                grid.setInventorySlotContents(s, what != null ? what : Ae2Stacks.fluid(key, amount));
                 *///?}
             }
-            return next == inputs.size() && medium.pushPattern(details, grid);
+            return next == count && medium.pushPattern(details, grid);
         }
 
         @Override

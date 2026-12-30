@@ -1,5 +1,6 @@
 package com.lumina.twinstar.network;
 
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.NamedKeys;
@@ -16,13 +17,17 @@ import com.lumina.twinstar.algorithm.model.Amount;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +37,8 @@ class NetworkEngineTest {
 
     private final Map<Key, Long> stored = new HashMap<>(Map.of(ORE, 10L));
     private long room = Long.MAX_VALUE;
+    private long extraOre;
+    private boolean refuseOnce;
     private final Net net = new Net();
     private final NetworkEngine engine = new NetworkEngine(net);
 
@@ -47,6 +54,10 @@ class NetworkEngineTest {
     }
 
     private final class Net implements Network {
+        private final ArrayDeque<Map.Entry<UUID, Text>> notices = new ArrayDeque<>();
+
+        public void tell(UUID player, Text message) { notices.add(Map.entry(player, message)); }
+
         private List<Offer> offers = List.of(new Offer(pattern(NetworkPattern.Kind.PROCESSING, ORE, 2, INGOT, 3), 0, false));
 
         public List<Offer> patterns() { return offers; }
@@ -63,7 +74,11 @@ class NetworkEngineTest {
         }
 
         private final Contents storage = new Contents() {
-            public void forEach(BiConsumer<Key, Long> each) { stored.forEach(each); }
+            public void forEach(BiConsumer<Key, Long> each) {
+                stored.forEach(each);
+                if (extraOre != 0)
+                    each.accept(ORE, extraOre);
+            }
 
             public long insert(Key key, long amount, boolean simulate) {
                 long n = Math.min(room, amount);
@@ -73,6 +88,10 @@ class NetworkEngineTest {
             }
 
             public long extract(Key key, long amount, boolean simulate) {
+                if (!simulate && refuseOnce) {
+                    refuseOnce = false;
+                    return 0;
+                }
                 long n = Math.min(amount, stored.getOrDefault(key, 0L));
                 if (!simulate)
                     stored.merge(key, -n, Long::sum);
@@ -114,6 +133,47 @@ class NetworkEngineTest {
     private void ticks(int n) {
         for (int i = 0; i < n; i++)
             engine.tick();
+    }
+
+    @Test
+    void queuedPlansSeeTheirOwnPatternsAndInventory() throws Exception {
+        engine.added(new Hub());
+        for (int i = 0; i < 100; i++)
+            stored.put(NamedKeys.item("other" + i), 1L);
+        stored.put(ORE, 1L);
+        extraOre = 1;
+        var first = engine.order(INGOT, 3, false);
+        extraOre = -1;
+        var second = engine.order(INGOT, 3, false);
+        stored.remove(ORE);
+        var empty = engine.order(INGOT, 3, false);
+        stored.put(ORE, Long.MAX_VALUE);
+        extraOre = Long.MAX_VALUE;
+        var large = engine.order(INGOT, 3, false);
+        net.offers = List.of();
+        var removed = engine.order(INGOT, 3, false);
+        assertTrue(first.get().isComplete());
+        assertEquals(Amount.ONE, second.get().plan().missing.total());
+        assertEquals(Amount.of(2), empty.get().plan().missing.total());
+        assertTrue(large.get().isComplete());
+        assertTrue(!removed.get().isComplete());
+    }
+
+    @Test
+    void cancellingOneJobKeepsTheOtherJobsReturns() throws Exception {
+        engine.added(new Hub());
+        var first = order(INGOT, 3).job();
+        var second = order(INGOT, 3).job();
+        assertNotNull(first);
+        assertNotNull(second);
+        for (int i = 0; i < 30 && engine.requested(INGOT) < 6; i++)
+            engine.tick();
+        assertEquals(6, engine.requested(INGOT));
+        engine.cancel(first);
+        assertEquals(3, engine.insert(INGOT, 6, false));
+        ticks(2);
+        assertTrue(engine.jobs().isEmpty());
+        assertEquals(3, stored.get(INGOT));
     }
 
     @Test
@@ -225,5 +285,234 @@ class NetworkEngineTest {
         assertEquals(Map.of(ORE, 34L), missing);
         assertEquals(Refusal.INCOMPLETE, engine.submit(large, null, false).refusal());
         assertNotNull(engine.submit(large, null, true).job());
+    }
+
+    private final ArrayDeque<Runnable> work = new ArrayDeque<>();
+
+    private void drain() {
+        while (!work.isEmpty())
+            work.removeFirst().run();
+    }
+
+    private Planned prepare(NetworkEngine network, Hub host) throws Exception {
+        network.added(host);
+        var order = network.order(INGOT, 6, false);
+        drain();
+        assertTrue(order.isDone());
+        return order.get();
+    }
+
+    private NetworkJob queueRetry(NetworkEngine network, Planned plan) {
+        return queueRetry(network, plan, null);
+    }
+
+    private NetworkJob queueRetry(NetworkEngine network, Planned plan, UUID buyer) {
+        refuseOnce = true;
+        var submitted = network.submit(plan, buyer, false);
+        assertNull(submitted.refusal());
+        assertNotNull(submitted.job());
+        assertFalse(refuseOnce);
+        if (buyer != null)
+            assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.pending", plan.what())), net.notices.poll());
+        return submitted.job();
+    }
+
+    @Test
+    void previewIsDetachedAndReusingItCreatesIndependentJobs() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        network.added(new Hub());
+        var preview = network.order(INGOT, 3, false);
+        drain();
+        Planned plan = preview.get();
+        assertNotNull(plan.prepared());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(10, stored.get(ORE));
+        var first = network.start(plan, null).job();
+        var second = network.start(plan, null).job();
+        assertEquals(1, first.id);
+        assertEquals(2, second.id);
+        assertEquals(6, stored.get(ORE));
+        NetworkJob a = network.jobs().get(0);
+        NetworkJob b = network.jobs().get(1);
+        a.setSuspended(true);
+        for (int i = 0; i < 10 && network.requested(INGOT) == 0; i++)
+            network.tick();
+        assertEquals(3, network.requested(INGOT));
+        assertEquals(3, network.insert(INGOT, 3, false));
+        network.tick();
+        assertTrue(b.isFinished());
+        assertFalse(a.isFinished());
+        a.setSuspended(false);
+        for (int i = 0; i < 10 && network.requested(INGOT) == 0; i++)
+            network.tick();
+        assertEquals(3, network.requested(INGOT));
+        assertEquals(3, network.insert(INGOT, 3, false));
+        network.tick();
+        assertTrue(a.isFinished());
+        assertEquals(6, stored.get(INGOT));
+    }
+
+    @Test
+    void forcedPreviewUsesOnlyStockActuallyTaken() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Planned plan = prepare(network, new Hub());
+        stored.put(ORE, 1L);
+        assertNotNull(network.startForced(plan, null).job());
+        network.tick();
+        assertEquals(0, network.requested(INGOT));
+        assertEquals(0, stored.get(ORE));
+        network.jobs().get(0).cancel();
+        assertEquals(1, stored.get(ORE));
+    }
+
+    @Test
+    void missingStockAfterConfirmationTellsOnlyTheBuyerOnce() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Planned plan = prepare(network, new Hub());
+        UUID buyer = UUID.randomUUID();
+        stored.put(ORE, 1L);
+        NetworkJob pending = network.submit(plan, buyer, false).job();
+        assertNotNull(pending);
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.pending", INGOT)), net.notices.poll());
+        drain();
+        assertTrue(net.notices.isEmpty());
+        network.tick();
+        network.tick();
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.missing", INGOT, ORE, "3")), net.notices.poll());
+        assertTrue(net.notices.isEmpty());
+        assertTrue(pending.isFinished());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(1, stored.get(ORE));
+    }
+
+    @Test
+    void aLateWorkerCannotStartAnOrderAfterItsTimeoutNotice() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        UUID buyer = UUID.randomUUID();
+        NetworkJob pending = queueRetry(network, prepare(network, new Hub()), buyer);
+        Thread.sleep(2100);
+        network.tick();
+        assertTrue(pending.isFinished());
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.timeout", INGOT)), net.notices.poll());
+        drain();
+        network.tick();
+        assertTrue(net.notices.isEmpty());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(10, stored.get(ORE));
+    }
+
+    @Test
+    void stalledWorkerDoesNotBlockTicksAndOnlyTheServerClaimsStock() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Planned plan = prepare(network, new Hub());
+        NetworkJob pending = queueRetry(network, plan);
+        assertFalse(work.isEmpty());
+        for (int i = 0; i < 4; i++)
+            network.tick();
+        assertEquals(List.of(pending), network.jobs());
+        assertEquals(0, pending.held());
+        assertEquals(6, pending.left());
+        assertEquals(0, network.requested(INGOT));
+        pending.setSuspended(true);
+        drain();
+        assertEquals(10, stored.get(ORE));
+        network.tick();
+        assertSame(pending, network.jobs().get(0));
+        assertEquals(6, pending.total());
+        assertEquals(6, stored.get(ORE));
+        assertEquals(0, network.requested(INGOT));
+        pending.setSuspended(false);
+        network.tick();
+        assertEquals(6, network.requested(INGOT));
+        assertEquals(6, network.insert(INGOT, 6, false));
+        network.tick();
+        assertTrue(pending.isFinished());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(6, stored.get(INGOT));
+        assertEquals(6, stored.get(ORE));
+    }
+
+    @Test
+    void twoRetriesDoNotClaimTheSameStockOrChangeTheirHandles() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        stored.put(ORE, 4L);
+        Planned plan = prepare(network, new Hub());
+        NetworkJob first = queueRetry(network, plan);
+        NetworkJob second = queueRetry(network, plan);
+        drain();
+        network.tick();
+        assertEquals(0, stored.get(ORE));
+        assertEquals(List.of(first, second), network.jobs());
+        network.tick();
+        assertTrue(second.isFinished());
+        assertEquals(List.of(first), network.jobs());
+        assertEquals(6, network.requested(INGOT));
+        first.cancel();
+        assertTrue(network.jobs().isEmpty());
+    }
+
+    @Test
+    void cancelledOrBrokenRetryNeverClaimsStock() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Hub host = new Hub();
+        Planned plan = prepare(network, host);
+        NetworkJob cancelled = queueRetry(network, plan, UUID.randomUUID());
+        cancelled.cancel();
+        NetworkJob broken = queueRetry(network, plan);
+        drain();
+        network.broken(host, (key, n) -> { throw new AssertionError(key); });
+        network.tick();
+        assertTrue(cancelled.isFinished());
+        assertTrue(broken.isFinished());
+        assertTrue(net.notices.isEmpty());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(10, stored.get(ORE));
+    }
+
+    @Test
+    void resumePendingOrderOnAnotherNetworkOnlyOnce() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Hub host = new Hub();
+        UUID buyer = UUID.randomUUID();
+        NetworkJob original = queueRetry(network, prepare(network, host), buyer);
+        network.removed(host);
+        assertTrue(original.isFinished());
+        NetworkEngine next = new NetworkEngine(net, work::add);
+        next.added(host);
+        next.tick();
+        assertEquals(1, next.jobs().size());
+        drain();
+        network.tick();
+        next.tick();
+        assertEquals(6, stored.get(ORE));
+        assertEquals(6, next.requested(INGOT));
+        assertEquals(0, network.requested(INGOT));
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.started", INGOT)), net.notices.poll());
+        assertTrue(net.notices.isEmpty());
+    }
+
+    @Test
+    void aRetryRechecksCapacityAndNeverRetriesTwice() throws Exception {
+        NetworkEngine network = new NetworkEngine(net, work::add);
+        Hub host = new Hub();
+        Planned plan = prepare(network, host);
+        UUID buyer = UUID.randomUUID();
+        NetworkJob tooBig = queueRetry(network, plan, buyer);
+        drain();
+        host.capacity = BigInteger.ZERO;
+        network.tick();
+        assertTrue(tooBig.isFinished());
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.capacity", INGOT)), net.notices.poll());
+        host.capacity = null;
+        NetworkJob stale = queueRetry(network, plan, buyer);
+        drain();
+        stored.put(ORE, 1L);
+        network.tick();
+        assertTrue(stale.isFinished());
+        assertEquals(Map.entry(buyer, Text.of("message.twinstar.replan.changed", INGOT)), net.notices.poll());
+        assertTrue(net.notices.isEmpty());
+        assertTrue(network.jobs().isEmpty());
+        assertEquals(1, stored.get(ORE));
+        assertEquals(0, network.requested(INGOT));
     }
 }

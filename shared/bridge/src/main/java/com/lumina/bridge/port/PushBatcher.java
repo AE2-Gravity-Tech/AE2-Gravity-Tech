@@ -15,6 +15,11 @@ public interface PushBatcher {
         return null;
     }
 
+    /** Opt in only for known providers and patterns. No transfer during this probe. */
+    default boolean prefersFullBatch(PatternSite site, Object pattern) {
+        return false;
+    }
+
     /** How many runs one push to {@code site} may carry, of {@code wanted}; 1 or less: no batching. */
     long maxRuns(PatternSite site, Object pattern, long wanted);
 
