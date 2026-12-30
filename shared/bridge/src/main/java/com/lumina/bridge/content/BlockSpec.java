@@ -19,12 +19,15 @@ import java.util.function.Function;
  * @param over      it may stand in for a block of a formed structure: it looks as that one then, with this picture of textures/block on top; null for others
  * @param effect    what is drawn round it while its structure is formed; only for one with a machine. Null for nothing
  * @param machine   what stands in each placed one; null for plain blocks
+ * @param nature    its shape, what it gives, whether it grows
  */
 public record BlockSpec(String id, String tab, Material material, float hardness, float resistance, boolean needsTool, int light, Turn turn, boolean band,
                         boolean formed, @Nullable Joined joined, @Nullable String over, @Nullable EffectSpec effect,
-                        @Nullable Function<Site, Machine> machine) {
+                        @Nullable Function<Site, Machine> machine, Nature nature) {
     public enum Material {
-        STONE, METAL, GLASS
+        STONE, METAL, GLASS,
+        /** as stone, with the sound of amethyst where the game has it */
+        CRYSTAL
     }
 
     /** Which ways it can stand: always the same, its front to the player, or along an axis as a log. */
@@ -33,43 +36,105 @@ public record BlockSpec(String id, String tab, Material material, float hardness
     }
 
     public static BlockSpec of(String id, String tab, Material material, float hardness, float resistance) {
-        return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null, null, null, null);
+        return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null, null, null, null, Nature.PLAIN);
     }
 
     public BlockSpec withTool() {
-        return new BlockSpec(id, tab, material, hardness, resistance, true, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, true, light, turn, band, formed, joined, over, effect, machine, nature);
     }
 
     public BlockSpec withLight(int light) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
     }
 
     public BlockSpec turned(Turn turn) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
     }
 
     /** Along an axis, too. */
     public BlockSpec asBand() {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, Turn.AXIS, true, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, Turn.AXIS, true, formed, joined, over, effect, machine, nature);
     }
 
     public BlockSpec withFormedLook() {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, true, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, true, joined, over, effect, machine, nature);
     }
 
     public BlockSpec withJoinedLook(String picture, int variants) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, new Joined(picture, variants), over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, new Joined(picture, variants), over, effect, machine, nature);
     }
 
     public BlockSpec standingIn(String over) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
     }
 
     public BlockSpec withEffect(EffectSpec effect) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
     }
 
     public BlockSpec withMachine(Function<Site, Machine> machine) {
-        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine);
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
+    }
+
+    /** Joined to all of the same around it in every place, not only in a formed structure; to these others too, by their full names. */
+    public BlockSpec alwaysJoined(String picture, String... others) {
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed,
+                new Joined(picture, 1, true, java.util.Arrays.asList(others)), over, effect, machine, nature);
+    }
+
+    private BlockSpec with(Nature nature) {
+        return new BlockSpec(id, tab, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
+    }
+
+    /** What stands behind it is seen, and two of the same have no faces between them. */
+    public BlockSpec seeThrough() {
+        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth));
+    }
+
+    public BlockSpec shaped(Shape shape) {
+        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth));
+    }
+
+    /** A crystal on a side of another block: so many sixteenths high, and so far in from that block's edges. */
+    public BlockSpec asBud(int height, int margin) {
+        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth));
+    }
+
+    public BlockSpec giving(Loot loot) {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth));
+    }
+
+    public BlockSpec growing(Growth growth) {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth));
+    }
+
+    public enum Shape {
+        CUBE, STAIRS, SLAB, BUD
+    }
+
+    /**
+     * @param height of a {@link Shape#BUD}, as {@code margin}
+     * @param clear  see {@link #seeThrough}
+     * @param loot   null: it gives itself
+     * @param growth null: nothing happens to it by itself
+     */
+    public record Nature(Shape shape, int height, int margin, boolean clear, @Nullable Loot loot, @Nullable Growth growth) {
+        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null);
+    }
+
+    /**
+     * What it gives when it is broken.
+     *
+     * @param item    another item, by its full name
+     * @param silk    itself for a tool with silk touch
+     * @param fortune up to one more for each level of that
+     */
+    public record Loot(String item, boolean silk, boolean fortune) {
+    }
+
+    /** What happens now and then, as a crop grows. */
+    public interface Growth {
+        /** @param below a number from 0 up to that, without it */
+        void grow(com.lumina.bridge.port.World world, com.lumina.bridge.Pos pos, java.util.function.IntUnaryOperator below);
     }
 }

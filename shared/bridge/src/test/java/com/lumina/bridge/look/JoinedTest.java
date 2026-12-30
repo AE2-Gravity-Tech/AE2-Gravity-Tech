@@ -17,7 +17,7 @@ class JoinedTest {
     /** The tile of each quarter, upper left, upper right, lower left, lower right; one number for a whole face. */
     private static int[] tiles(Face face, Pos... blocks) {
         Set<Pos> there = Set.of(blocks);
-        List<Piece> pieces = LOOK.pieces(face, 0, 0, 0, (x, y, z) -> there.contains(Pos.of(x, y, z)));
+        List<Piece> pieces = LOOK.pieces(face, 0, 0, 0, (x, y, z) -> there.contains(Pos.of(x, y, z)), Eighths.ALL, false);
         return pieces.stream().mapToInt(p -> (int) Math.floor((p.uv()[1] + p.uv()[3]) / 2 * Joined.TILES)).toArray();
     }
 
@@ -55,7 +55,7 @@ class JoinedTest {
     @Test
     void everyPieceLooksOutward() {
         for (Face face : Face.values())
-            for (Piece piece : LOOK.pieces(face, 0, 0, 0, (x, y, z) -> x == 0 && y == 0 && z == 0)) {
+            for (Piece piece : LOOK.pieces(face, 0, 0, 0, (x, y, z) -> x == 0 && y == 0 && z == 0, Eighths.ALL, false)) {
                 float[] p = piece.xyz();
                 float ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[3], by = p[7] - p[4], bz = p[8] - p[5];
                 float out = (ay * bz - az * by) * face.dx + (az * bx - ax * bz) * face.dy + (ax * by - ay * bx) * face.dz;
@@ -63,5 +63,25 @@ class JoinedTest {
                 for (int i = 0; i < 4; i++)
                     assertEquals(face.dx + face.dy + face.dz > 0 ? 1f : 0f, p[i * 3 + (face.dx != 0 ? 0 : face.dy != 0 ? 1 : 2)], 1e-6);
             }
+    }
+
+    /** A lower slab has all of its floor, half of each wall, and its top half a block in. */
+    @Test
+    void aSlabHasOnlyWhatItFills() {
+        Joined.Same none = (x, y, z) -> false;
+        org.junit.jupiter.api.Assertions.assertEquals(4, LOOK.pieces(Face.DOWN, 0, 0, 0, none, Eighths.LOWER, false).size());
+        org.junit.jupiter.api.Assertions.assertEquals(0, LOOK.pieces(Face.UP, 0, 0, 0, none, Eighths.LOWER, false).size());
+        org.junit.jupiter.api.Assertions.assertEquals(2, LOOK.pieces(Face.NORTH, 0, 0, 0, none, Eighths.LOWER, false).size());
+        List<Piece> top = LOOK.pieces(Face.UP, 0, 0, 0, none, Eighths.LOWER, true);
+        org.junit.jupiter.api.Assertions.assertEquals(4, top.size());
+        for (Piece piece : top)
+            org.junit.jupiter.api.Assertions.assertEquals(.5f, piece.xyz()[1]);
+    }
+
+    @Test
+    void stairsTurn() {
+        org.junit.jupiter.api.Assertions.assertEquals(6, Integer.bitCount(Eighths.stairs(Face.NORTH, false, "straight")));
+        org.junit.jupiter.api.Assertions.assertEquals(5, Integer.bitCount(Eighths.stairs(Face.EAST, true, "outer_left")));
+        org.junit.jupiter.api.Assertions.assertEquals(7, Integer.bitCount(Eighths.stairs(Face.WEST, false, "inner_right")));
     }
 }

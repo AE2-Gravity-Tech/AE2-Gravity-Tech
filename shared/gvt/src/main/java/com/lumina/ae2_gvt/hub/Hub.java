@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.hub;
 
 import com.lumina.ae2_gvt.GravityTech;
+import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.BlockSpec.Material;
 import com.lumina.bridge.content.BlockSpec.Turn;
@@ -53,15 +54,12 @@ public final class Hub {
             registrar.block(metal(tier + COMPUTING));
         }
         // what it is built of; the blocks round the sphere light its inside, which is too far from the crystals
-        registrar.block(metal("structure_frame").withFormedLook().withJoinedLook("structure_frame_formed", 4));
-        registrar.block(metal("machine_frame").withJoinedLook("machine_frame_joined", 1));
+        registrar.block(frame("structure_frame").withFormedLook().withJoinedLook("structure_frame_formed", 4));
+        registrar.block(frame("machine_frame").withJoinedLook("machine_frame_joined", 1));
         registrar.block(stone("hub_helix_black").withLight(12).withFormedLook());
         registrar.block(stone("hub_helix_white").withLight(12).withFormedLook());
         registrar.block(stone("hub_ring").withLight(15).asBand().withFormedLook());
         registrar.block(stone("hub_pillar").withLight(10).turned(Turn.AXIS).withFormedLook());
-        registrar.block(crystal("gravity_block", 8).withJoinedLook("gravity_block_joined", 1));
-        registrar.block(crystal("antigravity_block", 12).withJoinedLook("antigravity_block_joined", 1));
-        registrar.block(crystal("paradox_block", 15).withJoinedLook("paradox_block_joined", 1));
         registrar.screen(HubPanel.SCREEN);
         registrar.page(HubPanel.PATTERN_GRAPH);
         registrar.page(HubPanel.STOCK_REQUESTS);
@@ -73,12 +71,12 @@ public final class Hub {
         return BlockSpec.of(id, TAB, Material.METAL, 2.2f, 11f);
     }
 
-    private static BlockSpec stone(String id) {
-        return BlockSpec.of(id, TAB, Material.STONE, 2.2f, 11f);
+    private static BlockSpec frame(String id) {
+        return BlockSpec.of(id, Materials.BUILDING, Material.METAL, 2.2f, 11f);
     }
 
-    private static BlockSpec crystal(String id, int light) {
-        return BlockSpec.of(id, TAB, Material.STONE, 3f, 5f).withTool().withLight(light);
+    private static BlockSpec stone(String id) {
+        return BlockSpec.of(id, Materials.BUILDING, Material.STONE, 2.2f, 11f);
     }
 
     /** Tier of a black-hole crafting unit (0 = singular … 3 = planck), −1 for anything else. */

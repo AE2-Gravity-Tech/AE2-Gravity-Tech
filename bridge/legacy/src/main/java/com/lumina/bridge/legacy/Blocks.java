@@ -15,6 +15,7 @@ import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
+import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
@@ -30,8 +31,8 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 
 /** The mod's blocks, made of their {@link BlockSpec}s. */
 public final class Blocks implements Registrar {
-    private static final Map<BlockSpec, SpecBlock> BY_SPEC = new HashMap<>();
-    final List<SpecBlock> blocks = new ArrayList<>();
+    private static final Map<BlockSpec, Block> BY_SPEC = new HashMap<>();
+    final List<Block> blocks = new ArrayList<>();
     private final Map<String, Item> items = new LinkedHashMap<>();
     /** Parts of AE2's cables, and wireless terminals of AE2. */
     final List<PartItem> parts = new ArrayList<>();
@@ -39,19 +40,23 @@ public final class Blocks implements Registrar {
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
 
-    static SpecBlock named(BlockSpec spec) {
+    static Block named(BlockSpec spec) {
         return BY_SPEC.get(spec);
     }
 
     @Override
     public void block(BlockSpec spec) {
-        SpecBlock block = SpecBlock.of(spec);
+        Block block = Ours.make(spec);
         BY_SPEC.put(spec, block);
         block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
         blocks.add(block);
         LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
         //? if <1.8
-        /*GameRegistry.registerBlock(block, spec.id());*/
+        /*if (block instanceof Ours.Slab slab) {
+            GameRegistry.registerBlock(slab, SlabItem.class, spec.id());
+            GameRegistry.registerBlock(slab.other, SlabItem.class, spec.id() + "_double");
+        } else
+            GameRegistry.registerBlock(block, spec.id());*/
     }
 
     @Override
@@ -131,24 +136,45 @@ public final class Blocks implements Registrar {
 
     //? if >=1.8 {
     @SubscribeEvent
-    public void blocks(RegistryEvent.Register<net.minecraft.block.Block> event) {
-        for (SpecBlock block : blocks)
-            event.getRegistry().register(block.setRegistryName(ModId.ID, block.spec.id()));
+    public void blocks(RegistryEvent.Register<Block> event) {
+        for (Block block : blocks) {
+            event.getRegistry().register(block.setRegistryName(ModId.ID, Ours.of(block).id()));
+            if (block instanceof Ours.Slab slab)
+                event.getRegistry().register(slab.other.setRegistryName(ModId.ID, slab.spec().id() + "_double"));
+        }
     }
 
     @SubscribeEvent
     public void items(RegistryEvent.Register<Item> event) {
-        for (SpecBlock block : blocks)
-            event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
+        for (Block block : blocks)
+            event.getRegistry().register((block instanceof Ours.Slab slab ? new net.minecraft.item.ItemSlab(slab, slab, slab.other) : new ItemBlock(block))
+                    .setRegistryName(block.getRegistryName()));
         items.forEach((id, item) -> event.getRegistry().register(item.setRegistryName(ModId.ID, id)));
+    }
+    //?}
+
+    //? if <1.8 {
+    /*// made by the game, from the block alone
+    public static final class SlabItem extends net.minecraft.item.ItemSlab {
+        public SlabItem(Block block) {
+            super(block, ((Ours.Slab) block).whole ? ((Ours.Slab) block).other : (Ours.Slab) block, ((Ours.Slab) block).whole ? (Ours.Slab) block : ((Ours.Slab) block).other,
+                    ((Ours.Slab) block).whole);
+        }
+    }
+    *///?}
+
+    //? if >=1.8 {
+    @SubscribeEvent
+    public void recipes(RegistryEvent.Register<net.minecraft.item.crafting.IRecipe> event) {
+        Recipes.crafting((name, recipe) -> event.getRegistry().register(recipe.setRegistryName(new ResourceLocation(ModId.ID, name))));
     }
     //?}
 
     /** A tab's picture is its first block. */
     private static final class Tab extends CreativeTabs {
-        private final SpecBlock first;
+        private final Block first;
 
-        Tab(String name, SpecBlock first) {
+        Tab(String name, Block first) {
             super(name);
             this.first = first;
         }

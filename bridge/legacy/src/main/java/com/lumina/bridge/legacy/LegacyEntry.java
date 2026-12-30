@@ -53,6 +53,10 @@ public final class LegacyEntry implements Platform {
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         ModContent.startAll(this);
+        //? if <1.8
+        /*Recipes.crafting((name, recipe) -> cpw.mods.fml.common.registry.GameRegistry.addRecipe(recipe));*/
+        Recipes.inscriber();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Dismantle());
         LegacyStructures.INSTANCE.start();
     }
 

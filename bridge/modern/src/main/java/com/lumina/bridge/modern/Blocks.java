@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 *///?} else {
 import net.minecraft.world.level.block.SoundType;
 //?}
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -53,7 +54,7 @@ import java.util.Map;
 /** The mod's blocks, made of their {@link BlockSpec}s when the game asks for them. */
 final class Blocks implements Registrar {
     private static Blocks here;
-    private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
+    private final Map<BlockSpec, Block> blocks = new LinkedHashMap<>();
     private final List<ItemSpec> items = new ArrayList<>();
     private final List<PartSpec> parts = new ArrayList<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
@@ -75,18 +76,20 @@ final class Blocks implements Registrar {
             //?}
         });
         bus.addListener(ModernScreens::packets);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
         /*ModernScreens.packets();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
     }
 
-    static java.util.Collection<SpecBlock> all() {
+    static java.util.Collection<Block> all() {
         return here.blocks.values();
     }
 
-    static SpecBlock named(BlockSpec spec) {
+    static Block named(BlockSpec spec) {
         return here.blocks.get(spec);
     }
 
@@ -152,7 +155,7 @@ final class Blocks implements Registrar {
 
     private void register(RegisterEvent event) {
         event.register(Registries.BLOCK, to -> blocks.replaceAll((spec, none) -> {
-            SpecBlock block = SpecBlock.of(spec, properties(spec));
+            Block block = Ours.make(spec, properties(spec));
             to.register(id(spec.id()), block);
             return block;
         }));
@@ -218,6 +221,18 @@ final class Blocks implements Registrar {
         BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(spec.hardness(), spec.resistance()).lightLevel(state -> spec.light());
         if (spec.needsTool())
             of.requiresCorrectToolForDrops();
+        if (spec.nature().growth() != null)
+            of.randomTicks();
+        boolean bud = spec.nature().shape() == BlockSpec.Shape.BUD;
+        if (spec.nature().clear())
+            of.noOcclusion();
+        if (spec.nature().clear() && !bud)
+            of.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
+                    //? if >=26.4 {
+                    /*.isViewBlocking((state, level, pos, box) -> false);
+                    *///?} else {
+                    .isViewBlocking((state, level, pos) -> false);
+                    //?}
         //? if >=26.1
         /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
         //? if >=26.4 {
@@ -225,24 +240,27 @@ final class Blocks implements Registrar {
             case METAL -> BlockSoundSets.METAL;
             case STONE -> BlockSoundSets.STONE;
             case GLASS -> BlockSoundSets.GLASS;
+            case CRYSTAL -> bud ? BlockSoundSets.AMETHYST_CLUSTER : BlockSoundSets.AMETHYST_BLOCK;
         });
         *///?} else {
         of.sound(switch (spec.material()) {
             case METAL -> SoundType.METAL;
             case STONE -> SoundType.STONE;
             case GLASS -> SoundType.GLASS;
+            case CRYSTAL -> bud ? SoundType.AMETHYST_CLUSTER : SoundType.AMETHYST;
         });
         //?}
         return switch (spec.material()) {
             case METAL -> of.mapColor(MapColor.METAL);
             case STONE -> of.mapColor(MapColor.STONE);
             case GLASS -> of.noOcclusion();
+            case CRYSTAL -> of.mapColor(MapColor.COLOR_PURPLE);
         };
     }
 
     //? if >=1.21 {
     private void capabilities(RegisterCapabilitiesEvent event) {
-        for (SpecBlock block : blocks.values())
+        for (Block block : blocks.values())
             if (block instanceof MachineBlock machine) {
                 event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);
                 //? if >=26.1 {

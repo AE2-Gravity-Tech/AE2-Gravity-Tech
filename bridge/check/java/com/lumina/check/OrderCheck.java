@@ -80,6 +80,22 @@ public final class OrderCheck {
         /** A cable at {@code pos}, put onto the block below it. */
         void cable(Pos below, Pos pos);
 
+        // materials
+
+        /** A recipe of ours is in the game, by its name in the newest version's data. */
+        boolean hasRecipe(String name);
+
+        /** What a crafting table makes of it, three in a row; null for nothing. */
+        com.lumina.bridge.network.NetworkPattern.Stack crafted(Key... grid);
+
+        /** What the block gives when it is mined with a good pickaxe; it stays. */
+        java.util.Map<Key, Long> drops(Pos pos, boolean silk);
+
+        void randomTick(Pos pos);
+
+        /** A sneaking player clicks it with AE2's wrench. */
+        void wrench(Pos pos);
+
         // our pattern terminal
 
         /** Puts a part of ours on one side of a cable. */

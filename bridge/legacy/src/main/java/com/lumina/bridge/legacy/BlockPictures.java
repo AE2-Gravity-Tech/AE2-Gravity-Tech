@@ -45,8 +45,21 @@ public final class BlockPictures {
 
     @SubscribeEvent
     public void models(ModelRegistryEvent event) {
-        for (SpecBlock block : blocks.blocks)
+        for (net.minecraft.block.Block block : blocks.blocks) {
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+            if (block instanceof SpecBlock)
+                continue;
+            // stairs and slabs have one look for all their ways to stand: what they are drawn as is worked out
+            net.minecraft.client.renderer.block.statemap.StateMapperBase one = new net.minecraft.client.renderer.block.statemap.StateMapperBase() {
+                @Override
+                protected ModelResourceLocation getModelResourceLocation(net.minecraft.block.state.IBlockState state) {
+                    return new ModelResourceLocation(block.getRegistryName(), "normal");
+                }
+            };
+            ModelLoader.setCustomStateMapper(block, one);
+            if (block instanceof Ours.Slab slab)
+                ModelLoader.setCustomStateMapper(slab.other, one);
+        }
         for (Item item : blocks.items()) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
             if (item instanceof MarkItem mark) {        // as the game draws that block
@@ -90,7 +103,16 @@ public final class BlockPictures {
         for (Item item : blocks.items())
             if (item instanceof MarkItem mark)
                 net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(item, new MarkPicture((Block) Block.blockRegistry.getObject(mark.drawnAs)));
-        for (SpecBlock block : blocks.blocks) {
+        for (Block each : blocks.blocks) {
+            if (!(each instanceof SpecBlock block))
+                continue;
+            if (block.isBud())
+                property(block, new Named("facing", "up") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return Face.values()[world.getBlockMetadata(x, y, z) % 6].getName();
+                    }
+                });
             if (block.spec.turn() == BlockSpec.Turn.FRONT)
                 property(block, new Named("facing", "north") {
                     @Override

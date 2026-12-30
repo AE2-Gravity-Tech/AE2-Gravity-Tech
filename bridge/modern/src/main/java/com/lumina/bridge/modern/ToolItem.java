@@ -33,7 +33,7 @@ final class ToolItem extends Item {
         this.tool = tool;
     }
 
-    private record Stack(ItemStack stack) implements Tool.Held {
+    private record Stack(ItemStack stack, Player by) implements Tool.Held {
         @Override
         public Data data() {
             return read(stack);
@@ -42,6 +42,12 @@ final class ToolItem extends Item {
         @Override
         public void remember(Data data) {
             write(stack, data);
+        }
+
+        @Override
+        public void useUp() {
+            if (!by.getAbilities().instabuild)
+                stack.shrink(1);
         }
     }
 
@@ -88,12 +94,12 @@ final class ToolItem extends Item {
         appeng.api.parts.SelectedPart hit = cable ? ((appeng.api.parts.IPartHost) level.getBlockEntity(on.getClickedPos())).selectPartWorld(on.getClickLocation()) : null;
         Tool.Click click = new Tool.Click(Positions.of(on.getClickedPos()), Positions.of(on.getClickedFace()), cable,
                 hit == null || hit.part == null || hit.side == null ? null : Positions.of(hit.side), wasCtrl(player));
-        return tool.usedOn(new ModernPlayer(player), new Stack(stack), Worlds.of(level), click) ? InteractionResult.CONSUME : InteractionResult.PASS;
+        return tool.usedOn(new ModernPlayer(player), new Stack(stack, player), Worlds.of(level), click) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
     private void held(ItemStack stack, net.minecraft.world.entity.Entity by) {
         if (by instanceof ServerPlayer player && player.tickCount % HELD_TICKS == 0 && (player.getMainHandItem() == stack || player.getOffhandItem() == stack))
-            tool.held(new ModernPlayer(player), new Stack(stack), Worlds.of((ServerLevel) player.level()));
+            tool.held(new ModernPlayer(player), new Stack(stack, player), Worlds.of((ServerLevel) player.level()));
     }
 
     //? if >=26.1 {
@@ -112,21 +118,21 @@ final class ToolItem extends Item {
     /*@Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer who)
-            tool.usedInAir(new ModernPlayer(who), new Stack(player.getItemInHand(hand)));
+            tool.usedInAir(new ModernPlayer(who), new Stack(player.getItemInHand(hand), player));
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
                                 java.util.function.Consumer<Component> lines, TooltipFlag flag) {
-        tool.hint(new Stack(stack).data()).forEach(line -> lines.accept(ModernPlayer.component(line)));
+        tool.hint(read(stack)).forEach(line -> lines.accept(ModernPlayer.component(line)));
     }
     *///?} else {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer who)
-            tool.usedInAir(new ModernPlayer(who), new Stack(stack));
+            tool.usedInAir(new ModernPlayer(who), new Stack(stack, player));
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }
 
@@ -137,7 +143,7 @@ final class ToolItem extends Item {
     /*@Override
     public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable Level level, List<Component> lines, TooltipFlag flag) {
     *///?}
-        tool.hint(new Stack(stack).data()).forEach(line -> lines.add(ModernPlayer.component(line)));
+        tool.hint(read(stack)).forEach(line -> lines.add(ModernPlayer.component(line)));
     }
     //?}
 }

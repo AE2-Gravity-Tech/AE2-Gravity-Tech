@@ -1,0 +1,19 @@
+{
+  "type": "ae2:inscriber",
+  "ingredients": {
+    "top": {
+      "tag": "ae2_gvt:antigravity_crystals"
+    },
+    "middle": {
+      "item": "ae2_gvt:anti_singularity"
+    },
+    "bottom": {
+      "item": "ae2:printed_engineering_processor"
+    }
+  },
+  "mode": "press",
+  "result": {
+    "id": "ae2_gvt:antigravity_circuit",
+    "count": 1
+  }
+}

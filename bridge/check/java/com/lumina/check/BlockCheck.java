@@ -59,11 +59,14 @@ public final class BlockCheck {
     public String tick() {
         if (again) {
             // its chunk may have come only now, and 1.7.10 starts a block in its first tick
-            if (since < 0)
+            if (since < 0) {
                 since = world.getGameTime();
+                stage.load(MaterialCheck.KEPT, 16);
+            }
             if (world.getGameTime() - since < 20)
                 return null;
             after();
+            passed += MaterialCheck.after(world, stage);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -74,6 +77,7 @@ public final class BlockCheck {
         if (world.getGameTime() - since < 60)
             return null;
         later();
+        passed += MaterialCheck.run(world, stage);
         return "blocks passed: " + passed + " answers";
     }
 

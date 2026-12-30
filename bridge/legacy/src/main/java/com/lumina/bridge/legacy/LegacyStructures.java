@@ -63,8 +63,10 @@ public final class LegacyStructures implements Structures {
         //? if >=1.8 {
         for (String slab : new String[]{"sky_stone_brick_slab", "quartz_slab", "smooth_sky_stone_slab", "fluix_slab"})
             HERE.put("ae2:" + slab, "appliedenergistics2:" + slab);
+        HERE.put("ae2:fluix_block", "appliedenergistics2:fluix_block");
         //?} else {
-        /*HERE.put("ae2:sky_stone_brick_slab", "appliedenergistics2:tile.SkyStoneBrickSlabBlock");
+        /*HERE.put("ae2:fluix_block", "appliedenergistics2:tile.BlockFluix");
+        HERE.put("ae2:sky_stone_brick_slab", "appliedenergistics2:tile.SkyStoneBrickSlabBlock");
         HERE.put(PLAIN, "appliedenergistics2:tile.QuartzSlabBlock");
         HERE.put("ae2:smooth_sky_stone_slab", "appliedenergistics2:tile.SkyStoneBlockSlabBlock");
         HERE.put("ae2:fluix_slab", "appliedenergistics2:tile.FluixSlabBlock");
@@ -248,8 +250,22 @@ public final class LegacyStructures implements Structures {
         return at(world(world), pos);
     }
 
+    @Override
+    public boolean isOpen(World in, Pos pos) {
+        WorldServer world = world(in);
+        //? if >=1.8 {
+        IBlockState state = world.getBlockState(Positions.toMc(pos));
+        return state.getBlock().isAir(state, world, Positions.toMc(pos)) || state.getBlock() == net.minecraft.init.Blocks.WATER && state.getBlock().getMetaFromState(state) == 0;
+        //?} else {
+        /*net.minecraft.block.Block block = world.getBlock(pos.x(), pos.y(), pos.z());
+        return block.isAir(world, pos.x(), pos.y(), pos.z()) || block == net.minecraft.init.Blocks.water && world.getBlockMetadata(pos.x(), pos.y(), pos.z()) == 0;
+        *///?}
+    }
+
     private static @Nullable Face front(net.minecraft.block.Block block, int number) {
-        return block instanceof SpecBlock ours && ours.turns() ? SpecBlock.front(number) : null;
+        if (block instanceof Ours.Stairs)
+            return Ours.leads(number);
+        return !(block instanceof SpecBlock ours) ? null : ours.isBud() ? Face.values()[number % 6] : ours.turns() ? SpecBlock.front(number) : null;
     }
 
     private @Nullable Block at(WorldServer world, Pos pos) {
@@ -259,7 +275,8 @@ public final class LegacyStructures implements Structures {
         Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.x() >> 4, pos.z() >> 4);
         return chunk == null ? null : known.computeIfAbsent(chunk.getBlockState(Positions.toMc(pos)), state -> {
             net.minecraft.block.Block block = state.getBlock();
-            return new Block(id(block), front(block, block.getMetaFromState(state)), !(block instanceof BlockSlab slab) || slab.isDouble() ? Half.WHOLE
+            return new Block(id(block), front(block, block.getMetaFromState(state)), block instanceof Ours.Stairs ? (block.getMetaFromState(state) & 4) != 0 ? Half.UPPER : Half.LOWER
+                    : !(block instanceof BlockSlab slab) || slab.isDouble() ? Half.WHOLE
                     : state.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP ? Half.UPPER : Half.LOWER);
         });
         //?} else {
@@ -269,7 +286,7 @@ public final class LegacyStructures implements Structures {
         int number = world.getBlockMetadata(pos.x(), pos.y(), pos.z());
         Block[] numbers = known.computeIfAbsent(block, b -> new Block[16]);
         if (numbers[number & 15] == null)
-            numbers[number & 15] = new Block(id(block), front(block, number), !(block instanceof BlockSlab) || block.isOpaqueCube() ? Half.WHOLE
+            numbers[number & 15] = new Block(id(block), front(block, number), block instanceof Ours.Stairs ? (number & 4) != 0 ? Half.UPPER : Half.LOWER : !(block instanceof BlockSlab) || block.isOpaqueCube() ? Half.WHOLE
                     : (number & 8) != 0 ? Half.UPPER : Half.LOWER);
         return numbers[number & 15];
         *///?}
@@ -303,6 +320,10 @@ public final class LegacyStructures implements Structures {
         IBlockState state = block.getDefaultState();
         if (wanted.front() != null && block instanceof SpecBlock ours && ours.turns())
             state = state.withProperty(SpecBlock.FACING, Positions.toMc(wanted.front()));
+        if (wanted.front() != null && block instanceof SpecBlock ours && ours.isBud())
+            state = state.withProperty(SpecBlock.POINTS, Positions.toMc(wanted.front()));
+        if (block instanceof Ours.Stairs)
+            state = block.getStateFromMeta(Ours.number(wanted.front(), wanted.half() == Half.UPPER));
         if (wanted.half() != Half.WHOLE && block instanceof BlockSlab)
             state = state.withProperty(BlockSlab.HALF, wanted.half() == Half.UPPER ? BlockSlab.EnumBlockHalf.TOP : BlockSlab.EnumBlockHalf.BOTTOM);
         world.setBlockState(Positions.toMc(pos), state, block.hasTileEntity(state) ? 3 : 2);
@@ -310,8 +331,8 @@ public final class LegacyStructures implements Structures {
         /*if (!net.minecraft.block.Block.blockRegistry.containsKey(here))
             return false;
         net.minecraft.block.Block block = (net.minecraft.block.Block) net.minecraft.block.Block.blockRegistry.getObject(here);
-        int number = wanted.front() != null && block instanceof SpecBlock ours && ours.turns() ? wanted.front().ordinal()
-                : wanted.half() == Half.UPPER && block instanceof BlockSlab ? 8 : 0;
+        int number = wanted.front() != null && block instanceof SpecBlock ours && (ours.turns() || ours.isBud()) ? wanted.front().ordinal()
+                : block instanceof Ours.Stairs ? Ours.number(wanted.front(), wanted.half() == Half.UPPER) : wanted.half() == Half.UPPER && block instanceof BlockSlab ? 8 : 0;
         world.setBlock(pos.x(), pos.y(), pos.z(), block, number, block.hasTileEntity(number) ? 3 : 2);
         *///?}
         // the game itself says nothing of a chunk that no player has been near yet

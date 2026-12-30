@@ -20,8 +20,8 @@ public interface Structures {
      * A block as far as a structure cares.
      *
      * @param id    its name; for our own and AE2's that of the newest version, whatever this one calls it
-     * @param front where the front of one of ours looks; null for the others
-     * @param half  which half a slab fills; a double one is WHOLE, and so is any other block
+     * @param front where the front of one of ours looks, a crystal points or stairs lead up; null for the others
+     * @param half  which half a slab or the foot of stairs fills; a double one is WHOLE, and so is any other block
      */
     record Block(String id, @Nullable Face front, Half half) {
         public static final Block AIR = new Block("minecraft:air", null, Half.WHOLE);
@@ -34,6 +34,9 @@ public interface Structures {
 
     /** Puts it there, and loads the chunk for it; false when this version has no such block or there is no such height. */
     boolean place(World world, Pos pos, Block block);
+
+    /** Air, or still water that something may stand in. */
+    boolean isOpen(World world, Pos pos);
 
     /** What this version builds with where the newest has {@code id}: the same, or the nearest there is. Always a name {@link #at} gives. */
     String named(String id);

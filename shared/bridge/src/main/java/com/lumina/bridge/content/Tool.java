@@ -16,6 +16,9 @@ public interface Tool {
         Data data();
 
         void remember(Data data);
+
+        /** One of the stack is used up; a creative player keeps it. */
+        void useUp();
     }
 
     /**

@@ -50,9 +50,9 @@ import net.minecraft.util.MathHelper;
 
 /** A block made of its {@link BlockSpec}. The number the world keeps for one that turns is its {@link Face}'s. */
 //? if >=1.8 {
-public class SpecBlock extends Block {
+public class SpecBlock extends Block implements Ours {
 //?} else {
-/*public class SpecBlock extends Block implements com.gtnewhorizon.gtnhlib.api.IBlockModelProvider {
+/*public class SpecBlock extends Block implements Ours, com.gtnewhorizon.gtnhlib.api.IBlockModelProvider {
 *///?}
     //? if >=1.8 {
     static final PropertyDirection FACING = PropertyDirection.create("facing", EnumFacing.Plane.HORIZONTAL);
@@ -102,14 +102,16 @@ public class SpecBlock extends Block {
         }
     };
 
-    // the game asks for the properties while the block is made, before its own fields are set
-    private static BlockSpec making;
+    /** Where a crystal points. */
+    static final PropertyDirection POINTS = PropertyDirection.create("facing");
     //?}
+
+    // the game asks for the properties and more while the block is made, before its own fields are set
+    private static BlockSpec making;
 
     final BlockSpec spec;
 
     static SpecBlock of(BlockSpec spec) {
-        //? if >=1.8
         making = spec;
         return spec.machine() == null ? new SpecBlock(spec) : new MachineBlock(spec);
     }
@@ -117,37 +119,83 @@ public class SpecBlock extends Block {
     SpecBlock(BlockSpec spec) {
         super(material(spec));
         this.spec = spec;
-        setHardness(spec.hardness());
-        setResistance(spec.resistance() * 5 / 3);       // the same against explosions as with newer versions' numbers
-        setLightLevel(spec.light() / 15f);
-        if (spec.material() != BlockSpec.Material.GLASS)
-            setHarvestLevel("pickaxe", 0);
+        Ours.set(this, spec);
+        setLightOpacity(clear() ? 0 : 255);
+        setTickRandomly(spec.nature().growth() != null);
         //? if >=1.8 {
-        setTranslationKey(ModId.ID + "." + spec.id());
-        setSoundType(spec.material() == BlockSpec.Material.METAL ? SoundType.METAL : spec.material() == BlockSpec.Material.GLASS ? SoundType.GLASS : SoundType.STONE);
+        setSoundType(sound(spec));
         IBlockState state = blockState.getBaseState();
         if (turns())
             state = state.withProperty(FACING, EnumFacing.NORTH);
         if (hasAxis())
             state = state.withProperty(AXIS, EnumFacing.Axis.Y);
+        if (isBud())
+            state = state.withProperty(POINTS, EnumFacing.UP);
         if (spec.band())
             state = state.withProperty(PART, "single");
         if (spec.formed())
             state = state.withProperty(FORMED, false);
         setDefaultState(state);
         //?} else {
-        /*setBlockName(ModId.ID + "." + spec.id());
-        setStepSound(spec.material() == BlockSpec.Material.METAL ? soundTypeMetal : spec.material() == BlockSpec.Material.GLASS ? soundTypeGlass : soundTypeStone);
+        /*setStepSound(sound(spec));
         *///?}
     }
 
     /** None of the game's own unless it needs the tool: those of metal and stone give nothing to a bare hand, and with the newer versions these do. */
-    private static Material material(BlockSpec spec) {
+    static Material material(BlockSpec spec) {
         //? if >=1.8 {
-        return spec.material() == BlockSpec.Material.GLASS ? Material.GLASS : spec.needsTool() ? Material.ROCK : new Material(MapColor.IRON);
+        return spec.material() == BlockSpec.Material.GLASS ? Material.GLASS : spec.needsTool() || spec.material() == BlockSpec.Material.CRYSTAL ? Material.ROCK : new Material(MapColor.IRON);
         //?} else {
-        /*return spec.material() == BlockSpec.Material.GLASS ? Material.glass : spec.needsTool() ? Material.rock : new Material(MapColor.ironColor);
+        /*return spec.material() == BlockSpec.Material.GLASS ? Material.glass : spec.needsTool() || spec.material() == BlockSpec.Material.CRYSTAL ? Material.rock : new Material(MapColor.ironColor);
         *///?}
+    }
+
+    //? if >=1.8 {
+    static SoundType sound(BlockSpec spec) {
+        return switch (spec.material()) {
+            case METAL -> SoundType.METAL;
+            case STONE -> SoundType.STONE;
+            case GLASS, CRYSTAL -> SoundType.GLASS;
+        };
+    }
+    //?} else {
+    /*static SoundType sound(BlockSpec spec) {
+        return switch (spec.material()) {
+            case METAL -> soundTypeMetal;
+            case STONE -> soundTypeStone;
+            case GLASS, CRYSTAL -> soundTypeGlass;
+        };
+    }
+    *///?}
+
+    @Override
+    public BlockSpec spec() {
+        return spec;
+    }
+
+    final boolean clear() {
+        return (spec == null ? making : spec).nature().clear();
+    }
+
+    final boolean isBud() {
+        return spec.nature().shape() == BlockSpec.Shape.BUD;
+    }
+
+    /** Whether tools with silk touch bring it whole; those that give themselves do with any. */
+    private boolean isSilky() {
+        return spec.nature().loot() == null || spec.nature().loot().silk();
+    }
+
+    /** How far a crystal reaches: x, y, z, then the far corner. */
+    private double[] reach(Face points) {
+        double h = spec.nature().height() / 16.0, m = spec.nature().margin() / 16.0;
+        double[] out = new double[6];
+        int[] d = {points.dx, points.dy, points.dz};
+        for (int i = 0; i < 3; i++) {
+            out[i] = d[i] == 0 ? m : d[i] > 0 ? 0 : 1 - h;
+            out[i + 3] = d[i] == 0 ? 1 - m : d[i] > 0 ? h : 1;
+        }
+        return out;
     }
 
     final boolean turns() {
@@ -184,6 +232,8 @@ public class SpecBlock extends Block {
             properties.add(FACING);
         if (making.turn() == BlockSpec.Turn.AXIS)
             properties.add(AXIS);
+        if (making.nature().shape() == BlockSpec.Shape.BUD)
+            properties.add(POINTS);
         if (making.band())
             properties.add(PART);
         if (making.formed())
@@ -193,18 +243,85 @@ public class SpecBlock extends Block {
 
     @Override
     public IBlockState getExtendedState(IBlockState state, IBlockAccess world, BlockPos pos) {
-        Dress dress = LegacyLooks.dress(world, pos.getX(), pos.getY(), pos.getZ(), this);
+        return dressed(state, world, pos, this);
+    }
+
+    static IBlockState dressed(IBlockState state, IBlockAccess world, BlockPos pos, Block block) {
+        Dress dress = LegacyLooks.dress(world, pos.getX(), pos.getY(), pos.getZ(), block);
         return dress == null ? state : ((IExtendedBlockState) state).withProperty(DRESS, dress);
     }
 
     @Override
+    public boolean isOpaqueCube(IBlockState state) {
+        return !clear();
+    }
+
+    @Override
+    public boolean isFullCube(IBlockState state) {
+        return !clear();
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return !(clear() && world.getBlockState(pos.offset(side)).getBlock() == this) && super.shouldSideBeRendered(state, world, pos, side);
+    }
+
+    @Override
+    public void updateTick(World world, BlockPos pos, IBlockState state, java.util.Random random) {
+        if (spec.nature().growth() != null && world instanceof net.minecraft.world.WorldServer server)
+            spec.nature().growth().grow(Worlds.of(server), Positions.of(pos), random::nextInt);
+    }
+
+    @Override
+    public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        net.minecraft.item.ItemStack loot = Ours.loot(spec, fortune, world instanceof World in ? in.rand : RANDOM);
+        drops.add(loot != null ? loot : new net.minecraft.item.ItemStack(this));
+    }
+
+    @Override
+    public boolean canSilkHarvest(World world, BlockPos pos, IBlockState state, net.minecraft.entity.player.EntityPlayer player) {
+        return isSilky();
+    }
+
+    // ── a crystal on the side of another block ──
+
+    @Override
+    public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (!isBud())
+            return FULL_BLOCK_AABB;
+        double[] r = reach(Positions.of(state.getValue(POINTS)));
+        return new net.minecraft.util.math.AxisAlignedBB(r[0], r[1], r[2], r[3], r[4], r[5]);
+    }
+
+    private static boolean holds(World world, BlockPos pos, EnumFacing points) {
+        return world.isSideSolid(pos.offset(points.getOpposite()), points);
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(World world, BlockPos pos, EnumFacing side) {
+        return super.canPlaceBlockOnSide(world, pos, side) && (!isBud() || holds(world, pos, side));
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block from, BlockPos there) {
+        if (isBud() && !holds(world, pos, state.getValue(POINTS)))
+            world.destroyBlock(pos, true);
+    }
+
+    @Override
+    public net.minecraft.block.state.BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing side) {
+        return isBud() ? net.minecraft.block.state.BlockFaceShape.UNDEFINED : super.getBlockFaceShape(world, state, pos, side);
+    }
+
+    @Override
     public int getMetaFromState(IBlockState state) {
-        return turns() ? state.getValue(FACING).ordinal() : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : 0;
+        return isBud() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : 0;
     }
 
     @Override
     public IBlockState getStateFromMeta(int number) {
-        return turns() ? getDefaultState().withProperty(FACING, Positions.toMc(front(number)))
+        return isBud() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? getDefaultState().withProperty(FACING, Positions.toMc(front(number)))
                 : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number)) : getDefaultState();
     }
 
@@ -222,6 +339,8 @@ public class SpecBlock extends Block {
 
     @Override
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side, float x, float y, float z, int number, EntityLivingBase placer, EnumHand hand) {
+        if (isBud())
+            return getDefaultState().withProperty(POINTS, side);
         return turns() ? getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite())
                 : getStateFromMeta(hasAxis() ? axisNumber(side.ordinal()) : 0);
     }
@@ -242,12 +361,90 @@ public class SpecBlock extends Block {
     @Override
     @SideOnly(Side.CLIENT)
     public BlockRenderLayer getRenderLayer() {
-        return BlockRenderLayer.CUTOUT;
+        return spec.material() == BlockSpec.Material.GLASS ? BlockRenderLayer.TRANSLUCENT : BlockRenderLayer.CUTOUT;
     }
     //?} else {
     /*@Override
     public int onBlockPlaced(World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ, int number) {
-        return hasAxis() ? axisNumber(side) : number;
+        return isBud() ? side : hasAxis() ? axisNumber(side) : number;
+    }
+
+    @Override
+    public boolean isOpaqueCube() {
+        return !clear();
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return !clear();
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public int getRenderBlockPass() {
+        return spec.material() == BlockSpec.Material.GLASS ? 1 : 0;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public boolean shouldSideBeRendered(net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        return !(clear() && world.getBlock(x, y, z) == this) && super.shouldSideBeRendered(world, x, y, z, side);
+    }
+
+    @Override
+    public void updateTick(World world, int x, int y, int z, java.util.Random random) {
+        if (spec.nature().growth() != null && world instanceof net.minecraft.world.WorldServer server)
+            spec.nature().growth().grow(Worlds.of(server), com.lumina.bridge.Pos.of(x, y, z), random::nextInt);
+    }
+
+    @Override
+    public java.util.ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int number, int fortune) {
+        ItemStack loot = Ours.loot(spec, fortune, world.rand);
+        java.util.ArrayList<ItemStack> out = new java.util.ArrayList<>();
+        out.add(loot != null ? loot : new ItemStack(this));
+        return out;
+    }
+
+    @Override
+    public boolean canSilkHarvest(World world, net.minecraft.entity.player.EntityPlayer player, int x, int y, int z, int number) {
+        return isSilky();
+    }
+
+    @Override
+    public int damageDropped(int number) {
+        return 0;
+    }
+
+    // ── a crystal on the side of another block ──
+
+    @Override
+    public void setBlockBoundsBasedOnState(net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (!isBud())
+            return;
+        double[] r = reach(Face.values()[world.getBlockMetadata(x, y, z) % 6]);
+        setBlockBounds((float) r[0], (float) r[1], (float) r[2], (float) r[3], (float) r[4], (float) r[5]);
+    }
+
+    @Override
+    public net.minecraft.util.AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
+        setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+    }
+
+    private static boolean holds(World world, int x, int y, int z, int points) {
+        Face to = Face.values()[points % 6];
+        return world.isSideSolid(x - to.dx, y - to.dy, z - to.dz, net.minecraftforge.common.util.ForgeDirection.getOrientation(points % 6));
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(World world, int x, int y, int z, int side) {
+        return super.canPlaceBlockOnSide(world, x, y, z, side) && (!isBud() || holds(world, x, y, z, side));
+    }
+
+    @Override
+    public void onNeighborBlockChange(World world, int x, int y, int z, Block from) {
+        if (isBud() && !holds(world, x, y, z, world.getBlockMetadata(x, y, z)))
+            world.func_147480_a(x, y, z, true);
     }
 
     private static final Face[] AGAINST_YAW = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
@@ -269,7 +466,7 @@ public class SpecBlock extends Block {
     @SideOnly(Side.CLIENT)
     public void registerBlockIcons(IIconRegister register) {
         blockIcon = register.registerIcon(spec.material() == BlockSpec.Material.METAL ? "iron_block" : spec.material() == BlockSpec.Material.GLASS ? "glass" : "stone");
-        DressedModel.pictures(this, register);
+        DressedModel.pictures(spec, register);
     }
     *///?}
 }

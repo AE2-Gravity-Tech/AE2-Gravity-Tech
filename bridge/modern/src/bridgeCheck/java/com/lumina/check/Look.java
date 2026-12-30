@@ -55,6 +55,13 @@ final class Look {
         // LOOK=screens: the pattern graph and the machine access interface
         if ("screens".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 1200;
+        // LOOK=materials: the crystals, casings, frames and glass, and what there is of items
+        if ("materials".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 3000;
+        if (ticks >= 3000) {
+            materials(mc);
+            return;
+        }
         if (ticks > 1200) {
             screens(mc);
             return;
@@ -132,6 +139,34 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void materials(Minecraft mc) {
+        switch (++ticks) {
+            case 3001 -> stand(mc, 60.5, 104.5, 51.5, 0, 24);
+            case 3040 -> mc.getSingleplayerServer().execute(() -> ShownMaterials.build(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 3140 -> picture(mc, "materials.png");
+            case 3141 -> stand(mc, 56.5, 102.6, 54, 0, 20);
+            case 3180 -> picture(mc, "materials-near.png");
+            case 3181 -> mc.getSingleplayerServer().execute(() -> {
+                ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                List<Key> items = ShownMaterials.items();
+                player.setGameMode(GameType.SURVIVAL);
+                for (int i = 0; i < 36; i++)
+                    player.getInventory().setItem(i, i < items.size() ? items.get(i).handle(AEItemKey.class).toStack(1) : net.minecraft.world.item.ItemStack.EMPTY);
+                player.inventoryMenu.broadcastChanges();
+            });
+            case 3195 ->
+                //? if >=26.4 {
+                /*mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                *///?} else {
+                mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                //?}
+            case 3210 -> picture(mc, "materials-items.png");
+            case 3220 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private PageHand hand;

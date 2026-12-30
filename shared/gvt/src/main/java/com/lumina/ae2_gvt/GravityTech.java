@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt;
 import com.lumina.ae2_gvt.access.Access;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubStructure;
+import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.ae2_gvt.terminal.PatternTerminal;
 import com.lumina.bridge.ModContent;
 import com.lumina.bridge.Platform;
@@ -18,6 +19,7 @@ public final class GravityTech implements ModContent {
     @Override
     public void register(Registrar registrar) {
         Hub.register(registrar);
+        Materials.register(registrar);
         Access.register(registrar);
         PatternTerminal.register(registrar);
     }

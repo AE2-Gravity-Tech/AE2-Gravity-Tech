@@ -1,0 +1,13 @@
+{
+  "type": "ae2:inscriber",
+  "ingredients": {
+    "middle": {
+      "tag": "ae2_gvt:paradox_crystals"
+    }
+  },
+  "mode": "inscribe",
+  "result": {
+    "id": "ae2_gvt:paradox_dust",
+    "count": 1
+  }
+}

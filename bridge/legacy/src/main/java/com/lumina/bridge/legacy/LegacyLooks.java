@@ -33,7 +33,8 @@ public final class LegacyLooks {
     }
 
     private static @Nullable String id(Block block) {
-        return block instanceof SpecBlock ours ? ModId.ID + ":" + ours.spec.id() : null;
+        com.lumina.bridge.content.BlockSpec spec = Ours.of(block);
+        return spec == null ? null : ModId.ID + ":" + spec.id();
     }
 
     private static Block block(IBlockAccess world, int x, int y, int z) {
@@ -45,8 +46,18 @@ public final class LegacyLooks {
     }
 
     /** Null when the block there looks as it is. Any thread. */
-    static @Nullable Dress dress(IBlockAccess world, int x, int y, int z, SpecBlock block) {
-        return ROOM.of(id(block), x, y, z, (nx, ny, nz) -> id(block(world, nx, ny, nz)));
+    static @Nullable Dress dress(IBlockAccess world, int x, int y, int z, Block block) {
+        return ROOM.of(id(block), x, y, z, new Dress.Blocks() {
+            @Override
+            public @Nullable String at(int x, int y, int z) {
+                return id(block(world, x, y, z));
+            }
+
+            @Override
+            public int eighths(int x, int y, int z) {
+                return Ours.eighths(world, x, y, z);
+            }
+        });
     }
 
     /** Part of a picture's width that its tiles take: these versions want a square, so it holds them more than once. */

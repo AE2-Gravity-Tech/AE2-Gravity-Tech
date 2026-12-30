@@ -66,6 +66,7 @@ final class OrderStage implements OrderCheck.Stage {
         NAMES.put("terminal", "appliedenergistics2:chest");
         NAMES.put("pattern", "appliedenergistics2:encoded_pattern");
         NAMES.put("cpu", "appliedenergistics2:crafting_storage_1k");
+        NAMES.put("wrench", "appliedenergistics2:certus_quartz_wrench");
         //?} else {
         /*NAMES.put("oak_log", "log");
         NAMES.put("oak_planks", "planks");
@@ -77,6 +78,7 @@ final class OrderStage implements OrderCheck.Stage {
         NAMES.put("terminal", "appliedenergistics2:tile.BlockChest");
         NAMES.put("pattern", "appliedenergistics2:item.ItemEncodedPattern");
         NAMES.put("cpu", "appliedenergistics2:tile.BlockCraftingStorage");
+        NAMES.put("wrench", "appliedenergistics2:item.ToolCertusQuartzWrench");
         *///?}
     }
 
@@ -317,6 +319,102 @@ final class OrderStage implements OrderCheck.Stage {
         //?} else {
         /*part(cable).getInventoryByName("pattern").setInventorySlotContents(number, stack);
         *///?}
+    }
+
+    /** Where a recipe has no name its product has to do; so it is for AE2's inscriber. */
+    @Override
+    public boolean hasRecipe(String name) {
+        String made = "ae2_gvt:" + name.substring(name.lastIndexOf('/') + 1).replace("_from_block", "").replace("_from_interface", "");
+        Key product = com.lumina.ae2_gvt.hub.Hub.items.named(made);
+        for (appeng.api.features.IInscriberRecipe recipe : appeng.api.AEApi.instance().registries().inscriber().getRecipes())
+            if (Keys.of(recipe.getOutput()).equals(product))
+                return true;
+        if (name.endsWith("_dust") && !name.contains("alloy"))
+            return grinds(com.lumina.ae2_gvt.hub.Hub.items.named(made.replace("_dust", "_crystal")), product);
+        //? if >=1.8 {
+        return net.minecraftforge.fml.common.registry.ForgeRegistries.RECIPES.containsKey(new net.minecraft.util.ResourceLocation("ae2_gvt", name));
+        //?} else {
+        /*for (Object each : net.minecraft.item.crafting.CraftingManager.getInstance().getRecipeList())
+            if (((net.minecraft.item.crafting.IRecipe) each).getRecipeOutput() != null && Keys.of(((net.minecraft.item.crafting.IRecipe) each).getRecipeOutput()).equals(product))
+                return true;
+        return false;
+        *///?}
+    }
+
+    private static boolean grinds(Key in, Key product) {
+        ItemStack stack = in.handle(Keys.ItemHandle.class).toStack(1);
+        appeng.api.features.IGrinderRegistry grinder = appeng.api.AEApi.instance().registries().grinder();
+        return grinder.getRecipeForInput(stack) != null && Keys.of(grinder.getRecipeForInput(stack).getOutput()).equals(product);
+    }
+
+    @Override
+    public com.lumina.bridge.network.NetworkPattern.Stack crafted(Key... grid) {
+        net.minecraft.inventory.InventoryCrafting laid = new net.minecraft.inventory.InventoryCrafting(new appeng.container.ContainerNull(), 3, 3);
+        for (int i = 0; i < grid.length; i++)
+            if (grid[i] != null)
+                laid.setInventorySlotContents(i, grid[i].handle(Keys.ItemHandle.class).toStack(1));
+        //? if >=1.8 {
+        ItemStack made = net.minecraft.item.crafting.CraftingManager.findMatchingResult(laid, world);
+        return made.isEmpty() ? null : new com.lumina.bridge.network.NetworkPattern.Stack(Keys.of(made), made.getCount());
+        //?} else {
+        /*ItemStack made = net.minecraft.item.crafting.CraftingManager.getInstance().findMatchingRecipe(laid, world);
+        return made == null ? null : new com.lumina.bridge.network.NetworkPattern.Stack(Keys.of(made), made.stackSize);
+        *///?}
+    }
+
+    @Override
+    public java.util.Map<Key, Long> drops(Pos pos, boolean silk) {
+        java.util.Map<Key, Long> out = new java.util.HashMap<>();
+        //? if >=1.8 {
+        BlockPos at = new BlockPos(pos.x(), pos.y(), pos.z());
+        net.minecraft.block.state.IBlockState state = world.getBlockState(at);
+        if (silk && state.getBlock().canSilkHarvest(world, at, state, player())) {
+            out.put(Keys.of(new ItemStack(state.getBlock())), 1L);
+            return out;
+        }
+        net.minecraft.util.NonNullList<ItemStack> all = net.minecraft.util.NonNullList.create();
+        state.getBlock().getDrops(all, world, at, state, 0);
+        for (ItemStack each : all)
+            out.merge(Keys.of(each), (long) each.getCount(), Long::sum);
+        //?} else {
+        /*net.minecraft.block.Block block = world.getBlock(pos.x(), pos.y(), pos.z());
+        int number = world.getBlockMetadata(pos.x(), pos.y(), pos.z());
+        if (silk && block.canSilkHarvest(world, player(), pos.x(), pos.y(), pos.z(), number)) {
+            out.put(Keys.of(new ItemStack(block)), 1L);
+            return out;
+        }
+        for (ItemStack each : block.getDrops(world, pos.x(), pos.y(), pos.z(), number, 0))
+            out.merge(Keys.of(each), (long) each.stackSize, Long::sum);
+        *///?}
+        return out;
+    }
+
+    @Override
+    public void randomTick(Pos pos) {
+        //? if >=1.8 {
+        BlockPos at = new BlockPos(pos.x(), pos.y(), pos.z());
+        world.getBlockState(at).getBlock().randomTick(world, at, world.getBlockState(at), world.rand);
+        //?} else {
+        /*world.getBlock(pos.x(), pos.y(), pos.z()).updateTick(world, pos.x(), pos.y(), pos.z(), world.rand);
+        *///?}
+    }
+
+    @Override
+    public void wrench(Pos pos) {
+        EntityPlayerMP player = player();
+        player.setSneaking(true);
+        //? if >=1.8 {
+        player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, stack("wrench", 1));
+        net.minecraftforge.common.ForgeHooks.onRightClickBlock(player, net.minecraft.util.EnumHand.MAIN_HAND, new BlockPos(pos.x(), pos.y(), pos.z()), net.minecraft.util.EnumFacing.UP,
+                new net.minecraft.util.math.Vec3d(0.5, 0.5, 0.5));
+        player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        //?} else {
+        /*player.inventory.setInventorySlotContents(player.inventory.currentItem, stack("wrench", 1));
+        net.minecraftforge.event.ForgeEventFactory.onPlayerInteract(player, net.minecraftforge.event.entity.player.PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
+                pos.x(), pos.y(), pos.z(), 1, world);
+        player.inventory.setInventorySlotContents(player.inventory.currentItem, null);
+        *///?}
+        player.setSneaking(false);
     }
 
     private boolean marks;

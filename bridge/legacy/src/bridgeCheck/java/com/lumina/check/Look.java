@@ -79,6 +79,13 @@ public final class Look {
         // LOOK=screens: the pattern graph and the machine access interface
         if ("screens".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 2200;
+        // LOOK=materials: the crystals, casings, frames and glass, and what there is of items
+        if ("materials".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 3000;
+        if (ticks >= 3000) {
+            materials(mc);
+            return;
+        }
         if (ticks > 2200) {
             screens(mc);
             return;
@@ -205,6 +212,58 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private void materials(Minecraft mc) {
+        switch (++ticks) {
+            case 3001:
+                stand(mc, 60.5, 104.5, 51.5, 0, 24);
+                break;
+            case 3060:
+                onServer(mc, () -> ShownMaterials.build(world(mc)));
+                break;
+            case 3200:
+                picture(mc, "materials.png");
+                break;
+            case 3201:
+                stand(mc, 56.5, 102.6, 54, 0, 20);
+                break;
+            case 3260:
+                picture(mc, "materials-near.png");
+                break;
+            case 3261:
+                onServer(mc, () -> {
+                    java.util.List<Key> items = ShownMaterials.items();
+                    EntityPlayerMP player = onServer(mc);
+                    player.setGameType(GameType.SURVIVAL);
+                    for (int i = 0; i < 36 && i < items.size(); i++)
+                        player.inventory.setInventorySlotContents(i, items.get(i).handle(Keys.ItemHandle.class).toStack(1));
+                    player.inventoryContainer.detectAndSendChanges();
+                });
+                break;
+            case 3280:
+                //? if >=1.8 {
+                mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.player));
+                //?} else {
+                /*mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.thePlayer));
+                *///?}
+                break;
+            case 3300:
+                picture(mc, "materials-items.png");
+                break;
+            case 3310:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private static void onServer(Minecraft mc, Runnable does) {
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(does);
+        //?} else {
+        /*does.run();
+        *///?}
+    }
 
     private static World world(Minecraft mc) {
         //? if >=1.8 {

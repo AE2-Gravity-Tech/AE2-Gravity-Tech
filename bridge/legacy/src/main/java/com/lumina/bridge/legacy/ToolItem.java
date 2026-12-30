@@ -42,7 +42,7 @@ final class ToolItem extends Item {
         this.tool = tool;
     }
 
-    private record Stack(ItemStack stack) implements Tool.Held {
+    private record Stack(ItemStack stack, EntityPlayer by) implements Tool.Held {
         @Override
         public Data data() {
             return stack.getTagCompound() == null ? new Data() : Nbt.fromNbt(stack.getTagCompound());
@@ -51,6 +51,18 @@ final class ToolItem extends Item {
         @Override
         public void remember(Data data) {
             stack.setTagCompound(data.size() == 0 ? null : Nbt.toNbt(data));
+        }
+
+        @Override
+        public void useUp() {
+            if (by.capabilities.isCreativeMode)
+                return;
+            //? if >=1.8 {
+            stack.shrink(1);
+            //?} else {
+            /*if (--stack.stackSize <= 0)
+                by.inventory.setInventorySlotContents(by.inventory.currentItem, null);
+            *///?}
         }
     }
 
@@ -70,7 +82,7 @@ final class ToolItem extends Item {
     @Override
     public void onUpdate(ItemStack stack, World world, net.minecraft.entity.Entity by, int slot, boolean inHand) {
         if (inHand && by instanceof EntityPlayerMP player && world instanceof WorldServer server && player.ticksExisted % HELD_TICKS == 0)
-            tool.held(new LegacyPlayer(player), new Stack(stack), Worlds.of(server));
+            tool.held(new LegacyPlayer(player), new Stack(stack, player), Worlds.of(server));
     }
 
     private boolean used(ItemStack stack, EntityPlayer player, World world, Pos pos, int side, float x, float y, float z) {
@@ -84,7 +96,7 @@ final class ToolItem extends Item {
         appeng.api.parts.SelectedPart hit = cable == null ? null : cable.selectPart(net.minecraft.util.Vec3.createVectorHelper(x, y, z));
         *///?}
         Face part = hit == null || hit.part == null || hit.side == null || hit.side.ordinal() >= Face.values().length ? null : Face.values()[hit.side.ordinal()];
-        if (!tool.usedOn(new LegacyPlayer(who), new Stack(stack), Worlds.of(server), new Tool.Click(pos, Face.values()[side], cable != null, part, wasCtrl(player))))
+        if (!tool.usedOn(new LegacyPlayer(who), new Stack(stack, who), Worlds.of(server), new Tool.Click(pos, Face.values()[side], cable != null, part, wasCtrl(player))))
             return false;
         usedOn.put(player, world.getTotalWorldTime());
         return true;
@@ -99,7 +111,7 @@ final class ToolItem extends Item {
     private void inAir(ItemStack stack, EntityPlayer player) {
         Long on = usedOn.remove(player);
         if (player instanceof EntityPlayerMP who && (on == null || player.getEntityWorld().getTotalWorldTime() - on > SAME_CLICK_TICKS))
-            tool.usedInAir(new LegacyPlayer(who), new Stack(stack));
+            tool.usedInAir(new LegacyPlayer(who), new Stack(stack, who));
     }
 
     //? if >=1.8 {
@@ -121,7 +133,7 @@ final class ToolItem extends Item {
     @Override
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack stack, World world, List<String> lines, ITooltipFlag flag) {
-        for (Text line : tool.hint(new Stack(stack).data()))
+        for (Text line : tool.hint(new Stack(stack, null).data()))
             lines.add(LegacyPlayer.component(line).getFormattedText());
     }
     //?} else {
@@ -143,7 +155,7 @@ final class ToolItem extends Item {
     @SideOnly(Side.CLIENT)
     @SuppressWarnings("unchecked")
     public void addInformation(ItemStack stack, EntityPlayer player, List lines, boolean more) {
-        for (Text line : tool.hint(new Stack(stack).data()))
+        for (Text line : tool.hint(new Stack(stack, null).data()))
             lines.add(LegacyPlayer.component(line).getFormattedText());
     }
     *///?}

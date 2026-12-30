@@ -47,7 +47,7 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     private static final Map<String, String> AE2 = Map.of("energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
-            "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage",
+            "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage", "wrench", "ae2:certus_quartz_wrench",
             //? if >=26.1 {
             /*"terminal", "ae2:me_chest");
             *///?} else {
@@ -181,6 +181,89 @@ final class OrderStage implements OrderCheck.Stage {
 
     private static GenericStack generic(com.lumina.bridge.network.NetworkPattern.Stack stack) {
         return stack == null ? null : new GenericStack(Keys.toAe(stack.key()), stack.amount());
+    }
+
+    @Override
+    public boolean hasRecipe(String name) {
+        //? if >=26.1 {
+        /*return level.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath("ae2_gvt", name))).isPresent();
+        *///?} elif >=1.21 {
+        return level.getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("ae2_gvt", name)).isPresent();
+        //?} else {
+        /*return level.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("ae2_gvt", name)).isPresent();
+        *///?}
+    }
+
+    @Override
+    public com.lumina.bridge.network.NetworkPattern.Stack crafted(Key... grid) {
+        List<ItemStack> laid = new java.util.ArrayList<>();
+        for (int i = 0; i < 9; i++)
+            laid.add(i < grid.length && grid[i] != null ? stack(grid[i], 1) : ItemStack.EMPTY);
+        ItemStack made = ItemStack.EMPTY;
+        //? if >=26.1 {
+        /*var in = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, laid);
+        for (var recipe : level.recipeAccess().recipeMap().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, in, level).toList())
+            made = recipe.value().assemble(in);
+        *///?} elif >=1.21 {
+        var in = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, laid);
+        for (var recipe : level.getRecipeManager().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, in, level))
+            made = recipe.value().assemble(in, level.registryAccess());
+        //?} else {
+        /*var in = new net.minecraft.world.inventory.TransientCraftingContainer(new net.minecraft.world.inventory.AbstractContainerMenu(null, -1) {
+            @Override
+            public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+                return false;
+            }
+        }, 3, 3);
+        for (int i = 0; i < 9; i++)
+            in.setItem(i, laid.get(i));
+        for (var recipe : level.getRecipeManager().getRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, in, level))
+            made = recipe.assemble(in, level.registryAccess());
+        *///?}
+        return made.isEmpty() ? null : new com.lumina.bridge.network.NetworkPattern.Stack(Keys.of(AEItemKey.of(made)), made.getCount());
+    }
+
+    @Override
+    public Map<Key, Long> drops(Pos pos, boolean silk) {
+        ItemStack tool = stack(item("minecraft:diamond_pickaxe"), 1);
+        if (silk)
+            //? if >=1.21 {
+            tool.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+            //?} else {
+            /*tool.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
+            *///?}
+        Map<Key, Long> out = new java.util.HashMap<>();
+        for (ItemStack each : net.minecraft.world.level.block.Block.getDrops(level.getBlockState(Positions.toMc(pos)), level, Positions.toMc(pos), null, player(), tool))
+            out.merge(Keys.of(AEItemKey.of(each)), (long) each.getCount(), Long::sum);
+        return out;
+    }
+
+    @Override
+    public void randomTick(Pos pos) {
+        level.getBlockState(Positions.toMc(pos)).randomTick(level, Positions.toMc(pos), level.getRandom());
+    }
+
+    @Override
+    public void wrench(Pos pos) {
+        ServerPlayer player = player();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack(item("wrench"), 1));
+        player.setShiftKeyDown(true);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(Positions.toMc(pos)), net.minecraft.core.Direction.UP, Positions.toMc(pos), false);
+        //? if >=1.21 {
+        net.neoforged.neoforge.common.CommonHooks
+        //?} else {
+        /*net.minecraftforge.common.ForgeHooks
+        *///?}
+                .onRightClickBlock(player, net.minecraft.world.InteractionHand.MAIN_HAND, Positions.toMc(pos), hit);
+        player.setShiftKeyDown(false);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     private boolean marks;

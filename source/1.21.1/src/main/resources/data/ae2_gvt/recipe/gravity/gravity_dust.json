@@ -1,0 +1,13 @@
+{
+  "type": "ae2:inscriber",
+  "ingredients": {
+    "middle": {
+      "tag": "ae2_gvt:gravity_crystals"
+    }
+  },
+  "mode": "inscribe",
+  "result": {
+    "id": "ae2_gvt:gravity_dust",
+    "count": 1
+  }
+}

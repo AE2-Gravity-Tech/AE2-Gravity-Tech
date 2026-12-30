@@ -31,7 +31,7 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import java.util.List;
 
 /** A block made of its {@link BlockSpec}. */
-class SpecBlock extends Block {
+class SpecBlock extends Block implements Ours {
     static final Property<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     /** For the pictures only: in the world it is always false. */
     static final BooleanProperty FORMED = BooleanProperty.create("formed");
@@ -75,6 +75,40 @@ class SpecBlock extends Block {
         if (spec.formed())
             state = state.setValue(FORMED, false);
         registerDefaultState(state);
+    }
+
+    @Override
+    public BlockSpec spec() {
+        return spec;
+    }
+
+    // ── one that is seen through, as glass is ──
+
+    @Override
+    public boolean skipRendering(BlockState state, BlockState beside, Direction side) {
+        return spec.nature().clear() && beside.is(this) || super.skipRendering(state, beside, side);
+    }
+
+    @Override
+    public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+        return spec.nature().clear() ? 1 : super.getShadeBrightness(state, level, pos);
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    public boolean propagatesSkylightDown(BlockState state) {
+        return spec.nature().clear() || super.propagatesSkylightDown(state);
+    }
+    *///?} else {
+    @Override
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return spec.nature().clear() || super.propagatesSkylightDown(state, level, pos);
+    }
+    //?}
+
+    @Override
+    public void randomTick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        Ours.grow(spec, level, pos, random);
     }
 
     private boolean turns() {
@@ -143,9 +177,8 @@ class SpecBlock extends Block {
         return turns() ? state.setValue(FACING, by.mirror(state.getValue(FACING))) : state;
     }
 
-    /** Itself; so there is no loot table to keep for each version. */
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder with) {
-        return List.of(new ItemStack(this));
+        return Ours.drops(spec, this, 1, with);
     }
 }

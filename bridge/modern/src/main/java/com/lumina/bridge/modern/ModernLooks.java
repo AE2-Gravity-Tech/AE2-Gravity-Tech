@@ -1,5 +1,6 @@
 package com.lumina.bridge.modern;
 
+import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
@@ -43,13 +44,24 @@ public final class ModernLooks {
     }
 
     private static @Nullable String id(Block block) {
-        return block instanceof SpecBlock ours ? ModId.ID + ":" + ours.spec.id() : null;
+        BlockSpec spec = Ours.of(block);
+        return spec == null ? null : ModId.ID + ":" + spec.id();
     }
 
     /** Null when the block there looks as it is. Any thread. */
     public static @Nullable Dress dress(BlockGetter level, BlockPos pos, BlockState state) {
         String id = id(state.getBlock());
-        return id == null ? null : ROOM.of(id, pos.getX(), pos.getY(), pos.getZ(), (x, y, z) -> id(level.getBlockState(new BlockPos(x, y, z)).getBlock()));
+        return id == null ? null : ROOM.of(id, pos.getX(), pos.getY(), pos.getZ(), new Dress.Blocks() {
+            @Override
+            public @Nullable String at(int x, int y, int z) {
+                return id(level.getBlockState(new BlockPos(x, y, z)).getBlock());
+            }
+
+            @Override
+            public int eighths(int x, int y, int z) {
+                return Ours.eighths(level.getBlockState(new BlockPos(x, y, z)));
+            }
+        });
     }
 
     /** The state whose model a dress begins with. */
@@ -60,16 +72,16 @@ public final class ModernLooks {
     /** Machines that draw something round them, by the type of their block entity. */
     public static Map<BlockEntityType<MachineEntity>, EffectSpec> effects() {
         Map<BlockEntityType<MachineEntity>, EffectSpec> out = new LinkedHashMap<>();
-        for (SpecBlock block : Blocks.all())
-            if (block instanceof MachineBlock machine && block.spec.effect() != null)
-                out.put(machine.type, block.spec.effect());
+        for (Block block : Blocks.all())
+            if (block instanceof MachineBlock machine && machine.spec.effect() != null)
+                out.put(machine.type, machine.spec.effect());
         return out;
     }
 
     /** As they are in the world. */
     public static List<BlockState> states() {
         List<BlockState> out = new ArrayList<>();
-        for (SpecBlock block : Blocks.all())
+        for (Block block : Blocks.all())
             for (BlockState state : block.getStateDefinition().getPossibleStates())
                 if (!state.hasProperty(SpecBlock.FORMED) || !state.getValue(SpecBlock.FORMED))
                     out.add(state);

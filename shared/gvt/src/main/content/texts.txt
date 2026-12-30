@@ -2,3 +2,5 @@ message.ae2_gvt.link_tool.
 tooltip.ae2_gvt.link_tool.
 gui.ae2_gvt.machine_access.
 message.ae2_gvt.machine_access.
+message.ae2_gvt.paradox_seed.
+itemGroup.ae2_gvt.

@@ -208,10 +208,23 @@ public final class ModernStructures implements Structures {
         return chunk == null ? null : block(chunk.getBlockState(Positions.toMc(pos)));
     }
 
+    private static com.lumina.bridge.@Nullable Face front(BlockState state) {
+        if (state.getBlock() instanceof Ours.Bud)
+            return Positions.of(state.getValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING));
+        return state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.FACING) ? Positions.of(state.getValue(SpecBlock.FACING)) : null;
+    }
+
+    @Override
+    public boolean isOpen(World world, Pos pos) {
+        return net.minecraft.world.level.block.BuddingAmethystBlock.canClusterGrowAtState(level(world).getBlockState(Positions.toMc(pos)));
+    }
+
     private Block block(BlockState state) {
         return known.computeIfAbsent(state, s -> new Block(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(),
-                s.getBlock() instanceof SpecBlock && s.hasProperty(SpecBlock.FACING) ? Positions.of(s.getValue(SpecBlock.FACING)) : null,
-                !s.hasProperty(SlabBlock.TYPE) || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? Half.WHOLE
+                front(s),
+                s.getBlock() instanceof Ours.Stairs ? s.getValue(net.minecraft.world.level.block.StairBlock.HALF)
+                        == net.minecraft.world.level.block.state.properties.Half.TOP ? Half.UPPER : Half.LOWER
+                        : !s.hasProperty(SlabBlock.TYPE) || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? Half.WHOLE
                         : s.getValue(SlabBlock.TYPE) == SlabType.TOP ? Half.UPPER : Half.LOWER));
     }
 
@@ -236,10 +249,17 @@ public final class ModernStructures implements Structures {
         //?}
         if (block.front() != null && state.hasProperty(SpecBlock.FACING))
             state = state.setValue(SpecBlock.FACING, Positions.toMc(block.front()));
+        if (block.front() != null && state.getBlock() instanceof Ours.Bud)
+            state = state.setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, Positions.toMc(block.front()));
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
+            state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                    level(world).getFluidState(Positions.toMc(pos)).getType() == net.minecraft.world.level.material.Fluids.WATER);
+        if (block.half() == Half.UPPER && state.getBlock() instanceof Ours.Stairs)
+            state = state.setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP);
         if (block.half() != Half.WHOLE && state.hasProperty(SlabBlock.TYPE))
             state = state.setValue(SlabBlock.TYPE, block.half() == Half.UPPER ? SlabType.TOP : SlabType.BOTTOM);
-        // the blocks beside it are told only of a machine: thousands of plain ones go in at once
-        level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() ? net.minecraft.world.level.block.Block.UPDATE_ALL
+        // the blocks beside it are told only of a machine and of stairs, which turn by them: thousands of plain ones go in at once
+        level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() || state.getBlock() instanceof Ours.Stairs ? net.minecraft.world.level.block.Block.UPDATE_ALL
                 : net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
         return true;
     }

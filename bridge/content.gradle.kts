@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 11)
+    inputs.property("rules", 14)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -98,7 +98,18 @@ val convert = tasks.register("contentResources") {
 
         // GTNHLib has block, cube and cube_all; these are the game's own of newer versions
         val sides = listOf("north", "south", "west", "east")
-        val parents = mapOf("cube_column" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#end", "down" to "#end")))
+        fun box(from: List<Number>, to: List<Number>) = mapOf("from" to from, "to" to to, "faces" to sides.associateWith { mapOf("texture" to "#side") } +
+            mapOf("up" to mapOf("texture" to "#top"), "down" to mapOf("texture" to "#bottom")))
+        fun leaf(from: List<Number>, to: List<Number>, vararg faces: String) = mapOf("from" to from, "to" to to, "shade" to false,
+            "rotation" to mapOf("origin" to listOf(8, 8, 8), "axis" to "y", "angle" to 45, "rescale" to true),
+            "faces" to faces.associateWith { mapOf("uv" to listOf(0, 0, 16, 16), "texture" to "#cross") })
+        val parents = mapOf(
+            "cross" to mapOf("ambientocclusion" to false, "textures" to mapOf("particle" to "#cross"),
+                "elements" to listOf(leaf(listOf(0.8, 0, 8), listOf(15.2, 16, 8), "north", "south"), leaf(listOf(8, 0, 0.8), listOf(8, 16, 15.2), "west", "east"))),
+            "stairs" to mapOf("parent" to "minecraft:block/block", "textures" to mapOf("particle" to "#side"),
+                "elements" to listOf(box(listOf(0, 0, 0), listOf(16, 8, 16)), box(listOf(8, 8, 0), listOf(16, 16, 16)))),
+            "slab" to mapOf("parent" to "minecraft:block/block", "textures" to mapOf("particle" to "#side"), "elements" to listOf(box(listOf(0, 0, 0), listOf(16, 8, 16)))),
+            "cube_column" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#end", "down" to "#end")))
 
         val done = mutableSetOf<String>()
         fun model(id: String) {
@@ -112,6 +123,8 @@ val convert = tasks.register("contentResources") {
                 json["parent"] = "$ns:block/parent/$parent"
                 write("assets/$ns/models/block/parent/$parent.json", JsonOutput.toJson(parents[parent]))
             }
+            if (number == 1202 && parent == "slab")
+                json["parent"] = "minecraft:block/half_slab"
             (json["textures"] as Map<*, *>?)?.let { t ->
                 json["textures"] = t.mapValues { named(it.value) }.onEach { texture(it.value as String) }
             }
@@ -129,11 +142,12 @@ val convert = tasks.register("contentResources") {
             val path = "assets/$ns/blockstates/$block.json"
             val json = read(source(path))
             fun looks(v: Any?) = (v as? List<*> ?: listOf(v)).map { it as Map<*, *> }     // one, or some to pick from by the place
-            // a formed look that code draws, here the bridge's: its state never asks for a model, but has to name one
+            // a look that code draws, here the bridge's: it never asks for a model, but its state has to name one
             val given = json["variants"] as Map<*, *>
             val variants = given.mapValues { (state, v) ->
                 val drawn = looks(v).any { read(source("assets/$ns/models/${(it["model"] as String).substringAfter(":")}.json")).containsKey("loader") }
-                if (drawn) given[(state as String).replace("formed=true", "formed=false")] else v
+                if (!drawn) v else if ("formed=true" in state as String) given[state.replace("formed=true", "formed=false")]
+                else mapOf("model" to "$ns:block/$block")
             }
             json["variants"] = variants
             variants.values.flatMap { looks(it) }.forEach { model(it["model"] as String) }
@@ -235,7 +249,8 @@ val convert = tasks.register("contentResources") {
             if (number >= 260100)
                 write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item"))))
             if (number == 710)      // where the game itself looks for them
-                to.resolve("assets/$ns/textures/item/$item.png").copyTo(to.resolve("assets/$ns/textures/items/$item.png"))
+                listOf("", ".mcmeta").map { to.resolve("assets/$ns/textures/item/$item.png$it") }.filter { it.exists() }
+                    .forEach { it.copyTo(to.resolve("assets/$ns/textures/items/${it.name}")) }
         }
 
         // pictures no model names
@@ -279,8 +294,59 @@ val convert = tasks.register("contentResources") {
             write("pack.mcmeta", """{"pack": {"description": "AE2 Gravity Tech", "pack_format": ${if (number == 710) 4 else 3}}}""")     // GTNHLib reads models from 4 on
         else
             content.resolve("data").copyRecursively(to.resolve("data"))
-        if (number == 2001)
-            to.resolve("data/minecraft/tags/block").renameTo(to.resolve("data/minecraft/tags/blocks"))
+
+        // recipes: the 1.21.1 branch's; how things are written differs a little in each version
+        val recipes = content.resolve("recipes.txt").readLines().filter { it.isNotBlank() }
+        val forge = mapOf("c:ingots/iron" to "forge:ingots/iron", "c:ingots/gold" to "forge:ingots/gold", "c:ingots/copper" to "forge:ingots/copper",
+            "c:ingots/netherite" to "forge:ingots/netherite", "c:dusts/redstone" to "forge:dusts/redstone", "c:obsidians" to "forge:obsidian",
+            "c:gems/diamond" to "forge:gems/diamond", "c:gems/amethyst" to "forge:gems/amethyst", "c:ender_pearls" to "forge:ender_pearls")
+        // Before 1.13: names of the ore dictionary, and AE2's things by where its API has them. What the game did not have yet is the nearest it had:
+        // gold for copper, quartz for amethyst, a block of diamond for netherite; an interface was a pattern provider, too.
+        val oldest = mapOf("#c:ingots/iron" to "ore:ingotIron", "#c:ingots/gold" to "ore:ingotGold", "#c:ingots/copper" to "ore:ingotGold", "#c:ingots/netherite" to "ore:blockDiamond",
+            "#c:dusts/redstone" to "ore:dustRedstone", "#c:obsidians" to "minecraft:obsidian", "#c:gems/diamond" to "ore:gemDiamond", "#c:gems/amethyst" to "ore:gemQuartz",
+            "#c:ender_pearls" to "minecraft:ender_pearl", "#minecraft:coals" to "minecraft:coal",
+            "#ae2_gvt:gravity_crystals" to "ae2_gvt:gravity_crystal", "#ae2_gvt:antigravity_crystals" to "ae2_gvt:antigravity_crystal", "#ae2_gvt:paradox_crystals" to "ae2_gvt:paradox_crystal",
+            "ae2:singularity" to "ae2:materials.singularity", "ae2:printed_engineering_processor" to "ae2:materials.engProcessorPrint",
+            "ae2:printed_calculation_processor" to "ae2:materials.calcProcessorPrint", "ae2:printed_silicon" to "ae2:materials.siliconPrint", "ae2:crafting_unit" to "ae2:blocks.craftingUnit",
+            "ae2:sky_stone_block" to if (number == 710) "ae2:blocks.skyStone" else "ae2:blocks.skyStoneBlock", "ae2:interface" to "ae2:blocks.iface", "ae2:pattern_provider" to "ae2:blocks.iface",
+            "ae2:wireless_receiver" to if (number == 710) "ae2:materials.wireless" else "ae2:materials.wirelessReceiver", "ae2:controller" to "ae2:blocks.controller",
+            "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
+        fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
+        fun old(of: Any?) = name(of).let { oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
+        fun part(of: Any?): Any = name(of).let { if (number >= 260100) it else if (it.startsWith("#")) mapOf("tag" to if (number == 2001) forge[it.drop(1)] ?: it.drop(1) else it.drop(1)) else mapOf("item" to it) }
+        val listedOld = mutableListOf<Any>()
+        for (path in recipes) {
+            val json = read(source("data/$ns/recipe/$path.json"))
+            val result = json["result"] as Map<*, *>
+            fun parts(each: (Any?) -> Any) {
+                (json["key"] as Map<*, *>?)?.let { json["key"] = it.mapValues { (_, v) -> each(v) } }
+                json["ingredients"]?.let { json["ingredients"] = if (it is Map<*, *>) it.mapValues { (_, v) -> each(v) } else (it as List<*>).map(each) }
+                json["ingredient"]?.let { json["ingredient"] = each(it) }
+            }
+            if (number < 1300) {
+                if (json["type"] == "minecraft:stonecutting")
+                    continue        // there is no such thing yet
+                parts(::old)
+                listedOld += json.filterKeys { it in setOf("type", "key", "pattern", "ingredients", "mode") } + mapOf("name" to path, "result" to result["id"], "count" to (result["count"] ?: 1))
+                continue
+            }
+            parts(::part)
+            if (number == 2001)
+                if (json["type"] == "minecraft:stonecutting") {
+                    json["result"] = result["id"]
+                    json["count"] = result["count"] ?: 1
+                } else
+                    json["result"] = mapOf("item" to result["id"], "count" to (result["count"] ?: 1))
+            write("data/$ns/${if (number == 2001) "recipes" else "recipe"}/$path.json", JsonOutput.toJson(json))
+        }
+        if (number < 1300)
+            write("$ns/recipes.json", JsonOutput.toJson(listedOld))
+        write("$ns/recipes.txt", recipes.filter { number >= 1300 || read(source("data/$ns/recipe/$it.json"))["type"] != "minecraft:stonecutting" }.joinToString("\n"))
+        if (number == 2001) {       // folders and names had other names
+            to.resolve("data").walkBottomUp().filter { it.isDirectory && it.parentFile.name == "tags" && it.name in setOf("block", "item") }.toList().forEach { it.renameTo(it.resolveSibling(it.name + "s")) }
+            to.resolve("data/c/tags/blocks/budding_blocks.json").let { it.copyTo(to.resolve("data/forge/tags/blocks/budding.json")) }
+            to.resolve("data/c").deleteRecursively()
+        }
         used.get().asFile.writeText(asked.joinToString("\n"))
     }
 }

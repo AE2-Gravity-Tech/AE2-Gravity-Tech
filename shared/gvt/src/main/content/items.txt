@@ -3,3 +3,26 @@ twin_star_pattern_terminal
 wireless_twin_star_pattern_terminal
 machine_access_interface
 dispatch_marker = minecraft:chest
+gravity_crystal
+gravity_dust
+gravity_circuit
+gravity_processor
+gravity_alloy_dust
+gravity_alloy_ingot
+antigravity_crystal
+antigravity_dust
+antigravity_circuit
+antigravity_processor
+antigravity_alloy_dust
+antigravity_alloy_ingot
+paradox_crystal
+paradox_dust
+paradox_circuit
+paradox_processor
+paradox_alloy_dust
+paradox_alloy_ingot
+paradox_crystal_seed
+anti_singularity
+chaos_matter
+paradox_alloy_plate
+paradox_quantum_entangled_singularity

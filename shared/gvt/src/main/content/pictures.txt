@@ -6,3 +6,9 @@ block/antigravity_block_joined
 block/paradox_block_joined
 block/hub_port_overlay
 gui/machine_access_interface
+block/gravity_machine_casing_joined
+block/gravity_window_joined
+block/antigravity_machine_casing_joined
+block/antigravity_window_joined
+block/paradox_machine_casing_joined
+block/paradox_window_joined
