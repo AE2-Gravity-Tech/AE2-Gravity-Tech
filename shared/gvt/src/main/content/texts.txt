@@ -1,0 +1,2 @@
+message.ae2_gvt.link_tool.
+tooltip.ae2_gvt.link_tool.

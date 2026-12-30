@@ -214,6 +214,11 @@ public final class Ae2Grid implements Ae2Engine {
         }
 
         @Override
+        public @Nullable Key item() {
+            return Stacks.key(details.getPattern());
+        }
+
+        @Override
         public Kind kind() {
             return details.isCraftable() ? Kind.RECIPE : Kind.PROCESSING;
         }

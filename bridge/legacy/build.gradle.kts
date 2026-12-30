@@ -161,7 +161,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-api", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
     // AE2's blocks are built on classes of what it needs itself
     (property("run_with") as String).split(" ").forEach { "bridgeCheckCompileOnly"(it.removeSuffix("+")) { isTransitive = false } }
 }

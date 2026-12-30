@@ -11,6 +11,11 @@ public interface Player {
     /** A line in the chat. */
     void tell(Text text);
 
+    /** Over the hotbar, for a moment. */
+    void hint(Text text);
+
+    boolean isSneaking();
+
     /** Opens a screen of ours on a machine. */
     void open(ScreenSpec screen, Site machine);
 }

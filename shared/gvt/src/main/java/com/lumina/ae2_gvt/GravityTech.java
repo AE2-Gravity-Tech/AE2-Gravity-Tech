@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt;
 
+import com.lumina.ae2_gvt.access.Access;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.bridge.ModContent;
@@ -16,12 +17,14 @@ public final class GravityTech implements ModContent {
     @Override
     public void register(Registrar registrar) {
         Hub.register(registrar);
+        Access.register(registrar);
     }
 
     @Override
     public void start(Platform platform) {
         Options.start(platform);
         Hub.items = platform.items();
+        Access.items = platform.items();
         Multiblocks.start(platform.structures());
         HubStructure.register();
         Twinstar.start(platform);

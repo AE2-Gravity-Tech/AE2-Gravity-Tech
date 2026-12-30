@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.lumina.ae2_gvt.access.MachineAccess;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubShape;
 import com.lumina.ae2_gvt.hub.TwinStarHub;
@@ -13,6 +14,8 @@ import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.port.World;
 import com.lumina.lmb.world.Multiblocks;
+import com.lumina.twinstar.graph.GraphNode;
+import com.lumina.twinstar.graph.NodeKind;
 import com.lumina.twinstar.network.NetworkEngine;
 
 /**
@@ -23,11 +26,11 @@ public final class HubCheck {
     /** Away from the other checks: it is 235 blocks wide. */
     private static final Pos HUB = Pos.of(400, 10, 400), PORT = HUB.offset(0, 1, 0), ENERGY = HUB.offset(1, 0, 0), CABLE = HUB.offset(1, 1, 0),
             TERMINAL = HUB.offset(1, 0, 1), DRIVE = HUB.offset(2, 0, 0), PROVIDER = HUB.offset(3, 0, 0), ASSEMBLER = HUB.offset(4, 0, 0),
-            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0);
+            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0), ACCESS = HUB.offset(1, 2, 0), FURNACE = HUB.offset(4, 2, 0);
 
     private final World world;
     private final OrderCheck.Stage stage;
-    private final Key log, planks, stick, ore, ingot, coal;
+    private final Key log, planks, stick, ore, ingot, coal, sand, glass, linker;
     private int step, up, passed;
     private long since;
 
@@ -43,6 +46,9 @@ public final class HubCheck {
         ore = stage.item("iron_ore");
         ingot = stage.item("iron_ingot");
         coal = stage.item("coal");
+        sand = stage.item("sand");
+        glass = stage.item("glass");
+        linker = Hub.items.named("ae2_gvt:machine_link_tool");
     }
 
     private void same(Object got, Object wanted, String what) {
@@ -61,6 +67,24 @@ public final class HubCheck {
 
     private Key sticks() {
         return stage.recipe("stick", 4, "oak_planks", null, null, "oak_planks");
+    }
+
+    /** Glass by the furnace: a pattern in the hub, which says no machine itself. */
+    private Key glassPattern() {
+        return stage.forMachine("sand", 1, "glass", 1);
+    }
+
+    private MachineAccess access() {
+        return (MachineAccess) world.machine(ACCESS);
+    }
+
+    /** Puts all in, waits for as much glass and takes it; {@code more}: what else is attached to the pattern. */
+    private void attach(GraphNode... more) {
+        java.util.List<GraphNode> all = new java.util.ArrayList<>(java.util.Arrays.asList(more));
+        all.add(GraphNode.of(NodeKind.FLOW).withKids(java.util.Arrays.asList(
+                GraphNode.of(NodeKind.MACHINE).with("item", engine().write(stage.item("furnace"))),
+                GraphNode.of(NodeKind.PUT), GraphNode.of(NodeKind.WAIT), GraphNode.of(NodeKind.TAKE))));
+        engine().patternBook().set(glassPattern(), all);
     }
 
     private long waited() {
@@ -104,7 +128,7 @@ public final class HubCheck {
 
     /** Null while it goes on; what it found when it is done. */
     public String tick() {
-        if (waited() > 400)
+        if (waited() > (step == 66 ? 900 : 400))
             throw new AssertionError("step " + step + " does not end: " + describe());
         switch (step) {
             case 0:
@@ -193,6 +217,67 @@ public final class HubCheck {
                 same(hub().isFormed(), false, "a slab counts only in its own half");
                 same(put(world, cell(SLAB, true), Multiblocks.game().named(SLAB), Structures.Half.UPPER), true, "and in the right one");
                 next();
+                step = 60;
+                break;
+            // a machine at the network by the interface, for a pattern whose nodes say which
+            case 60:
+                if (!isUp())
+                    break;
+                for (Pos free : new Pos[]{ACCESS, FURNACE})
+                    same(HubShape.cell(free.x() - HUB.x(), free.y() - HUB.y(), free.z() - HUB.z()), 0, "not a place of the hub");
+                same(world.actions().place(ACCESS, stage.item("ae2_gvt:machine_access_block")), 1L, "places the interface");
+                same(world.actions().place(FURNACE, stage.item("furnace")), 1L, "and a furnace");
+                same(world.storage().insert(FURNACE, Collections.singletonList(Face.NORTH), coal, 1), 1L, "with fuel");
+                same(world.storage().insert(HUB, Collections.singletonList(Face.WEST), glassPattern(), 1), 1L, "a pattern for it into the hub");
+                same(stage.store(DRIVE, sand, 5), 5L, "sand");
+                attach();
+                next();
+                break;
+            case 61:
+                if (waited() < 30)
+                    break;
+                stage.orderAtTerminal(TERMINAL, glass, 2);
+                next();
+                break;
+            case 62:
+                if (stage.planAtTerminal() == null)
+                    break;
+                same(stage.planAtTerminal(), "missing", "no such machine is linked yet");
+                // as a player does: pick the interface, then the furnace
+                Key picked = world.actions().click(ACCESS, Face.UP, linker, false, true, (k, n) -> { });
+                same(picked != null && !picked.equals(linker), true, "the linker remembers the interface: " + world.actions().lastClick());
+                same(world.actions().click(FURNACE, Face.UP, picked, false, false, (k, n) -> { }), picked, "and stays as it is");
+                same(access().linked().size(), 1, "the furnace is linked: " + world.actions().lastClick());
+                attach(GraphNode.of(NodeKind.MAX_RUNS).with("n", 1));
+                next();
+                break;
+            case 63:
+                if (waited() < 30)
+                    break;
+                stage.orderAtTerminal(TERMINAL, glass, 2);
+                next();
+                break;
+            case 64:
+                if (stage.planAtTerminal() == null)
+                    break;
+                same(stage.planAtTerminal(), "missing", "only one run of it is allowed");
+                attach();
+                stage.orderAtTerminal(TERMINAL, glass, 2);
+                next();
+                break;
+            case 65:
+                if (stage.planAtTerminal() == null)
+                    break;
+                same(stage.planAtTerminal(), "complete", "two by the furnace");
+                stage.startAtTerminal();
+                next();
+                break;
+            case 66:
+                if (!engine().jobs().isEmpty())
+                    break;
+                same(stage.stored(DRIVE, glass), 2L, "glass in the network");
+                same(stage.stored(DRIVE, sand), 3L, "sand left");
+                next();
                 step = 6;
                 break;
             case 6:
@@ -222,7 +307,9 @@ public final class HubCheck {
                     break;
                 same(hub().isFormed(), true, "still formed");
                 same(engine().jobs().size(), 1, "the job is back after the restart");
-                same(hub().patterns(), Collections.singletonList(sticks()), "and the pattern");
+                same(hub().patterns(), java.util.Arrays.asList(sticks(), glassPattern()), "and the patterns");
+                same(engine().patternBook().of(glassPattern()).size(), 1, "with what is attached to one");
+                same(access().linked().size(), 1, "and the furnace is linked still");
                 same(stage.stored(DRIVE, ingot), 0L, "no ingot yet");
                 same(stage.store(DRIVE, ingot, 3), 3L, "the machine is done");
                 next();
@@ -253,7 +340,7 @@ public final class HubCheck {
                 same(stage.stored(DRIVE, ore), 8L, "and the ore is back in the network");
                 Map<Key, Long> fell = new HashMap<>(), wanted = new HashMap<>();
                 world.actions().pickUp(HUB, k -> true, (k, n) -> fell.merge(k, n, Long::sum));
-                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks()})
+                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks(), glassPattern()})
                     wanted.put(key, 1L);
                 same(fell, wanted, "what was in it fell");
                 stage.orderAtTerminal(TERMINAL, planks, 4);

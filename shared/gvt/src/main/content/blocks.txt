@@ -17,3 +17,4 @@ hub_pillar
 gravity_block
 antigravity_block
 paradox_block
+machine_access_block

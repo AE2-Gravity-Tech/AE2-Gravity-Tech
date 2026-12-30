@@ -2,6 +2,7 @@
   "values": [
     "ae2_gvt:twin_star_hub",
     "ae2_gvt:hub_port",
+    "ae2_gvt:machine_access_block",
     "ae2_gvt:singular_crafting_unit",
     "ae2_gvt:singular_computing_unit",
     "ae2_gvt:imaginary_crafting_unit",

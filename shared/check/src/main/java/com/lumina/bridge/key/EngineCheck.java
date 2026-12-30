@@ -230,6 +230,10 @@ public final class EngineCheck {
         List<String> blocks = new ArrayList<>();
         com.lumina.bridge.ModContent.registerAll(new com.lumina.bridge.content.Registrar() {
             @Override
+            public void item(com.lumina.bridge.content.ItemSpec spec) {
+            }
+
+            @Override
             public void block(com.lumina.bridge.content.BlockSpec spec) {
                 blocks.add(spec.id());
             }

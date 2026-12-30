@@ -205,6 +205,23 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         }
 
         @Override
+        public Key item() {
+            return Keys.of(details.getDefinition());
+        }
+
+        /** AE2 puts slots with the same material together; a machine may want them apart. */
+        @Override
+        public List<Stack> slots() {
+            if (!(details instanceof AEProcessingPattern written))
+                return NetworkPattern.super.slots();
+            List<Stack> out = new ArrayList<>();
+            for (GenericStack g : written.getSparseInputs())
+                if (g != null)
+                    out.add(new Stack(Keys.of(g.what()), g.amount()));
+            return out;
+        }
+
+        @Override
         public Kind kind() {
             return details instanceof AEProcessingPattern ? Kind.PROCESSING
                     : isRecipe(details) ? Kind.RECIPE : Kind.OTHER;

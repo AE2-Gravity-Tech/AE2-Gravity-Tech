@@ -33,6 +33,20 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
         *///?}
     }
 
+    @Override
+    public void hint(Text text) {
+        //? if >=1.8 {
+        player.sendStatusMessage(component(text), true);
+        //?} else {
+        /*tell(text);      // there is nothing over the hotbar for that yet
+        *///?}
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return player.isSneaking();
+    }
+
     //? if >=1.8 {
     static ITextComponent component(Text text) {
         return new TextComponentTranslation(key(text), with(text));

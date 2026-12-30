@@ -14,6 +14,8 @@ import com.lumina.bridge.port.PatternSite;
 import com.lumina.bridge.port.PatternSites;
 import com.lumina.bridge.port.Power;
 import com.lumina.twinstar.algorithm.model.Amount;
+import com.lumina.twinstar.graph.GraphNode;
+import com.lumina.twinstar.graph.NodeKind;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigInteger;
@@ -46,6 +48,11 @@ class NetworkEngineTest {
         @Override
         public Object source() {
             return name;
+        }
+
+        @Override
+        public Key item() {
+            return NamedKeys.item("pattern of " + name);
         }
     }
 
@@ -109,13 +116,15 @@ class NetworkEngineTest {
     }
 
     private static final class Hub implements NetworkHost {
-        Data parked;
+        Data parked, book;
         BigInteger capacity;
 
         public BigInteger parallelism() { return null; }
         public BigInteger capacity() { return capacity; }
         public boolean isActive() { return true; }
         public void park(Data jobs) { parked = jobs; }
+        public Data patternBook() { return book; }
+        public void patternBook(Data now) { book = now; }
 
         public Data takeParked() {
             Data jobs = parked;
@@ -285,6 +294,60 @@ class NetworkEngineTest {
         assertEquals(Map.of(ORE, 34L), missing);
         assertEquals(Refusal.INCOMPLETE, engine.submit(large, null, false).refusal());
         assertNotNull(engine.submit(large, null, true).job());
+    }
+
+    /** What a pattern's nodes say of an order, and that they stay with the hub. */
+    @Test
+    void nodesLimitAnOrderAndGoWithTheHub() throws Exception {
+        Written made = pattern(NetworkPattern.Kind.PROCESSING, ORE, 2, INGOT, 3);
+        Hub hub = new Hub();
+        engine.added(hub);
+        assertTrue(engine.order(INGOT, 6, false).get().isComplete());
+        engine.patternBook().set(made.item(), List.of(GraphNode.of(NodeKind.MAX_RUNS).with("n", 1)));
+        assertFalse(engine.order(INGOT, 6, false).get().isComplete());
+        assertTrue(engine.order(INGOT, 3, false).get().isComplete());
+        // only when 20 ore are there: 10 are
+        GraphNode enough = GraphNode.of(NodeKind.COMPARE).with("item", engine.write(ORE)).with("n", 20);
+        engine.patternBook().set(made.item(), List.of(enough));
+        assertFalse(engine.order(INGOT, 3, false).get().isComplete());
+        engine.patternBook().set(made.item(), List.of(enough.with("skip", true)));
+        assertTrue(engine.order(INGOT, 3, false).get().isComplete());
+
+        engine.removed(hub);
+        assertTrue(engine.patternBook().isEmpty());
+        NetworkEngine next = new NetworkEngine(net);
+        next.added(hub);
+        assertEquals(1, next.patternBook().of(made.item()).size());
+        assertTrue(next.patternBook().of(made.item()).get(0).values().getBoolean("skip"));
+    }
+
+    @Test
+    void recordsCountTheRunsOfAJobThatIsDone() throws Exception {
+        engine.added(new Hub());
+        engine.patternBook().set(pattern(NetworkPattern.Kind.PROCESSING, ORE, 2, INGOT, 3).item(),
+                List.of(GraphNode.of(NodeKind.RECORD).with("name", "ingots").with("n", 5)));
+        assertNotNull(order(INGOT, 6).job());
+        for (int i = 0; i < 100 && engine.requested(INGOT) < 6; i++) {
+            engine.tick();
+            Thread.sleep(20);
+        }
+        engine.insert(INGOT, 6, false);
+        ticks(2);
+        assertTrue(engine.jobs().isEmpty());
+        assertEquals(10, engine.patternBook().record("ingots"));
+    }
+
+    /** A pattern in the hub for a machine nobody linked: the plan says that it is the machine. */
+    @Test
+    void aMissingMachineIsNamed() throws Exception {
+        Written made = pattern(NetworkPattern.Kind.PROCESSING, ORE, 1, INGOT, 1);
+        net.offers = List.of(new Network.Offer(made, 0, true));
+        engine.added(new Hub());
+        assertFalse(engine.order(INGOT, 1, false).get().isComplete());
+        engine.patternBook().set(made.item(), List.of(GraphNode.of(NodeKind.MACHINE).with("item", engine.write(PLATE))));
+        Planned plan = engine.order(INGOT, 1, false).get();
+        assertFalse(plan.isComplete());
+        assertEquals(List.of(PLATE), plan.plan().missingMachines.values().stream().map(engine::key).toList());
     }
 
     private final ArrayDeque<Runnable> work = new ArrayDeque<>();

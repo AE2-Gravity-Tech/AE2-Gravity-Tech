@@ -9,6 +9,7 @@ import java.util.Map;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
+import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.screen.ScreenSpec;
 
@@ -29,6 +30,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 public final class Blocks implements Registrar {
     private static final Map<BlockSpec, SpecBlock> BY_SPEC = new HashMap<>();
     final List<SpecBlock> blocks = new ArrayList<>();
+    private final Map<ItemSpec, Item> items = new LinkedHashMap<>();
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -45,6 +47,23 @@ public final class Blocks implements Registrar {
         LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
         //? if <1.8
         /*GameRegistry.registerBlock(block, spec.id());*/
+    }
+
+    @Override
+    public void item(ItemSpec spec) {
+        Item item = spec.tool() == null ? new Item() : new ToolItem(spec.tool());
+        item.setMaxStackSize(spec.stack()).setCreativeTab(tabs.get(spec.tab()));       // a tab begins with a block
+        items.put(spec, item);
+        //? if >=1.8 {
+        item.setTranslationKey(ModId.ID + "." + spec.id());
+        //?} else {
+        /*item.setUnlocalizedName(ModId.ID + "." + spec.id()).setTextureName(ModId.ID + ":" + spec.id());
+        GameRegistry.registerItem(item, spec.id());
+        *///?}
+    }
+
+    java.util.Collection<Item> items() {
+        return items.values();
     }
 
     @Override
@@ -78,6 +97,7 @@ public final class Blocks implements Registrar {
     public void items(RegistryEvent.Register<Item> event) {
         for (SpecBlock block : blocks)
             event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
+        items.forEach((spec, item) -> event.getRegistry().register(item.setRegistryName(ModId.ID, spec.id())));
     }
     //?}
 

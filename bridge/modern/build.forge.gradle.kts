@@ -91,7 +91,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-api", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
 }
 val bridgeCheck = tasks.register<JavaExec>("bridgeCheck") {
     group = "verification"

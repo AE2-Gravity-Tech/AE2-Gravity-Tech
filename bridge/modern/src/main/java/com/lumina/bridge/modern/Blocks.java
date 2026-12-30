@@ -4,6 +4,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
+import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.screen.ScreenSpec;
 import com.mojang.brigadier.CommandDispatcher;
@@ -51,6 +52,7 @@ import java.util.Map;
 final class Blocks implements Registrar {
     private static Blocks here;
     private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
+    private final List<ItemSpec> items = new ArrayList<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -79,6 +81,11 @@ final class Blocks implements Registrar {
     public void block(BlockSpec spec) {
         blocks.put(spec, null);
         ModernLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
+    }
+
+    @Override
+    public void item(ItemSpec spec) {
+        items.add(spec);
     }
 
     @Override
@@ -124,6 +131,14 @@ final class Blocks implements Registrar {
             //? if >=26.1
             /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id()))).useBlockDescriptionPrefix();*/
             Item item = new BlockItem(block, of);
+            to.register(id(spec.id()), item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.ITEM, to -> items.forEach(spec -> {
+            Item.Properties of = new Item.Properties().stacksTo(spec.stack());
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = spec.tool() == null ? new Item(of) : new ToolItem(spec.tool(), of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));

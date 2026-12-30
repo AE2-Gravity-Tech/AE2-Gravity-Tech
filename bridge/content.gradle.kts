@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 7)
+    inputs.property("rules", 8)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -147,6 +147,15 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/items/$block.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$block"))))
         }
 
+        val items = content.resolve("items.txt").readLines().filter { it.isNotBlank() }
+        for (item in items) {
+            model("$ns:item/$item")
+            if (number >= 260100)
+                write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item"))))
+            if (number == 710)      // where the game itself looks for them
+                to.resolve("assets/$ns/textures/item/$item.png").copyTo(to.resolve("assets/$ns/textures/items/$item.png"))
+        }
+
         // pictures no model names
         content.resolve("pictures.txt").readLines().filter { it.isNotBlank() }.forEach {
             texture("$ns:$it")
@@ -166,9 +175,10 @@ val convert = tasks.register("contentResources") {
             heads.resolve("effect.json").takeIf { it.exists() }?.let { write("$at.json", it.readText().replace("EFFECT", effect)) }
         }
 
-        // names: of the blocks that are here, and all that is written here
+        // names: of the blocks and items that are here, and all that is written here
+        val shown = content.resolve("texts.txt").readLines().filter { it.isNotBlank() }
         for (language in listOf("en_us", "zh_tw", "zh_cn")) {
-            val names = read(names("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.startsWith("gui.$ns.twin_star_hub.") || it.startsWith("message.$ns.hexagram_hub.") || it.startsWith("gui.$ns.effects") } +
+            val names = read(names("assets/$ns/lang/$language.json")).filterKeys { it == "itemGroup.$ns" || it.removePrefix("block.$ns.") in blocks || it.removePrefix("item.$ns.") in items || shown.any { s -> it.startsWith(s) } || it.startsWith("gui.$ns.twin_star_hub.") || it.startsWith("message.$ns.hexagram_hub.") || it.startsWith("gui.$ns.effects") } +
                 read(content.resolve("assets/$ns/lang/$language.json"))
             val all = mutableMapOf(ns to names)
             if (number < 1300)
@@ -180,7 +190,7 @@ val convert = tasks.register("contentResources") {
                     write("assets/$of/lang/$language.json", JsonOutput.prettyPrint(JsonOutput.toJson(lines)))
                 else
                     write("assets/$of/lang/${if (number == 710) language.substring(0, 3) + language.substring(3).uppercase() else language}.lang",
-                        lines.entries.joinToString("\n", postfix = "\n") { (key, text) -> (if (key.startsWith("block.")) key.replaceFirst("block.", "tile.") + ".name" else key) + "=" + text })
+                        lines.entries.joinToString("\n", postfix = "\n") { (key, text) -> (if (key.startsWith("block.")) key.replaceFirst("block.", "tile.") + ".name" else if (key.startsWith("item.")) "$key.name" else key) + "=" + text })
         }
 
         if (number < 1300)

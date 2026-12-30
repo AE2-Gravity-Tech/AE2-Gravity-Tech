@@ -23,6 +23,20 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public void hint(Text text) {
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(component(text));
+        *///?} else {
+        player.displayClientMessage(component(text), true);
+        //?}
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return player.isShiftKeyDown();
+    }
+
+    @Override
     public void open(ScreenSpec screen, Site machine) {
         ModernScreens.open(player, screen, (MachineEntity) machine);
     }

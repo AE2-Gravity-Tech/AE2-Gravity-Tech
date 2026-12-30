@@ -46,6 +46,8 @@ public final class BlockPictures {
     public void models(ModelRegistryEvent event) {
         for (SpecBlock block : blocks.blocks)
             ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+        for (Item item : blocks.items())
+            ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
     }
 
     @SubscribeEvent
