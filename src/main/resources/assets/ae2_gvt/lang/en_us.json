@@ -413,7 +413,7 @@
   "ae2_gvt.pattern.uploaded": "Encoded and uploaded to the hub",
   "ae2_gvt.pattern.upload_same": "The hub has this pattern already: it stays in the slot",
   "ae2_gvt.pattern.upload_full": "The hub has no room: the pattern stays in the slot",
-  "ae2_gvt.pattern.refused.not_recipe": "Not a recipe of this block: the pattern cannot be encoded",
+  "ae2_gvt.pattern.refused.not_recipe": "Not a recipe of this block (materials and product amounts must match exactly): the pattern cannot be encoded",
   "block.ae2_gvt.large_gravity_factory": "Large Gravity Factory Controller",
   "multiblock.ae2_gvt.large_gravity_factory": "Large Gravity Factory",
   "block.ae2_gvt.paradox_machine_casing": "Paradox Machine Casing",
