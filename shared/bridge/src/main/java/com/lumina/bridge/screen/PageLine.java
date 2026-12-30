@@ -102,7 +102,12 @@ public final class PageLine {
 
     /** @param near false once the player may not use the machine any more, or is gone */
     public static void open(Player player, PageSpec page, Site machine, BooleanSupplier near, Ends ends) {
-        Open open = new Open(++next, page.desk().apply(machine), ends, near, new Ear(MOST_FROM_PLAYER));
+        open(player, page, page.desk().apply(machine), near, ends);
+    }
+
+    /** The same with a desk of its own, for one that is opened from elsewhere. */
+    public static void open(Player player, PageSpec page, Desk desk, BooleanSupplier near, Ends ends) {
+        Open open = new Open(++next, desk, ends, near, new Ear(MOST_FROM_PLAYER));
         OPEN_DESKS.values().removeIf(other -> !other.near.getAsBoolean());      // of players who are gone
         OPEN_DESKS.put(player.id(), open);
         send(ends, OPEN, open.number, page.id(), null);

@@ -273,6 +273,105 @@ final class OrderStage implements OrderCheck.Stage {
         *///?}
     }
 
+    private com.lumina.bridge.legacy.TerminalPart part(Pos cable) {
+        //? if >=1.8 {
+        return (com.lumina.bridge.legacy.TerminalPart) ((appeng.api.parts.IPartHost) tile(cable)).getPart(AEPartLocation.SOUTH);
+        //?} else {
+        /*return (com.lumina.bridge.legacy.TerminalPart) ((appeng.api.parts.IPartHost) tile(cable)).getPart(ForgeDirection.SOUTH);
+        *///?}
+    }
+
+    @Override
+    public void terminal(Pos cable) {
+        ItemStack item = GameCheck.stack("ae2_gvt:twin_star_pattern_terminal", 0);
+        //? if >=1.8 {
+        ((appeng.api.parts.IPartHost) tile(cable)).addPart(item, AEPartLocation.SOUTH, player(), net.minecraft.util.EnumHand.MAIN_HAND);
+        //?} else {
+        /*((appeng.api.parts.IPartHost) tile(cable)).addPart(item, ForgeDirection.SOUTH, player());
+        *///?}
+    }
+
+    private appeng.container.implementations.ContainerPatternTerm open(Pos cable) {
+        player().setPosition(cable.x() + 0.5, cable.y(), cable.z() + 2.5);
+        return com.lumina.bridge.legacy.LegacyScreens.open(player(), part(cable));
+    }
+
+    private static ItemStack blank() {
+        //? if >=1.8 {
+        return AEApi.instance().definitions().materials().blankPattern().maybeStack(1).get();
+        //?} else {
+        /*return AEApi.instance().definitions().materials().blankPattern().maybeStack(1).get();
+        *///?}
+    }
+
+    private void slot(Pos cable, int number, ItemStack stack) {
+        //? if >=1.8 {
+        ((net.minecraftforge.items.IItemHandlerModifiable) part(cable).getInventoryByName("pattern")).setStackInSlot(number, stack == null ? ItemStack.EMPTY : stack);
+        //?} else {
+        /*part(cable).getInventoryByName("pattern").setInventorySlotContents(number, stack);
+        *///?}
+    }
+
+    @Override
+    public Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out) {
+        appeng.container.implementations.ContainerPatternTerm open = open(cable);
+        ItemStack held = machine == null ? null : machine.handle(Keys.ItemHandle.class).toStack(1);
+        //? if >=1.8 {
+        player().inventory.setItemStack(held == null ? ItemStack.EMPTY : held);
+        //?} else {
+        /*player().inventory.setItemStack(held);
+        *///?}
+        ((com.lumina.bridge.legacy.Talks) open).act(player(), "machine", 0);
+        //? if >=1.8 {
+        player().inventory.setItemStack(ItemStack.EMPTY);
+        net.minecraftforge.items.IItemHandlerModifiable from = (net.minecraftforge.items.IItemHandlerModifiable) part(cable).getInventoryByName("crafting"),
+                to = (net.minecraftforge.items.IItemHandlerModifiable) part(cable).getInventoryByName("output");
+        for (int i = 0; i < 9; i++)
+            from.setStackInSlot(i, i < in.length && in[i] != null ? in[i].key().handle(Keys.ItemHandle.class).toStack((int) in[i].amount()) : ItemStack.EMPTY);
+        for (int i = 0; i < 3; i++)
+            to.setStackInSlot(i, i == 0 ? out.key().handle(Keys.ItemHandle.class).toStack((int) out.amount()) : ItemStack.EMPTY);
+        //?} else {
+        /*player().inventory.setItemStack(null);
+        appeng.tile.inventory.IAEStackInventory from = part(cable).getAEInventoryByName(appeng.api.storage.StorageName.CRAFTING_INPUT),
+                to = part(cable).getAEInventoryByName(appeng.api.storage.StorageName.CRAFTING_OUTPUT);
+        for (int i = 0; i < 9; i++)
+            from.putAEStackInSlot(i, i < in.length && in[i] != null ? stack(in[i].key(), in[i].amount()) : null);
+        for (int i = 0; i < 3; i++)
+            to.putAEStackInSlot(i, i == 0 ? stack(out.key(), out.amount()) : null);
+        *///?}
+        slot(cable, 0, blank());
+        open.detectAndSendChanges();
+        open.encode();
+        open.detectAndSendChanges();
+        //? if >=1.8 {
+        ItemStack written = part(cable).getInventoryByName("pattern").getStackInSlot(1);
+        Key made = written.isEmpty() ? null : Keys.of(written);
+        //?} else {
+        /*ItemStack written = part(cable).getInventoryByName("pattern").getStackInSlot(1);
+        Key made = written == null ? null : Keys.of(written);
+        *///?}
+        slot(cable, 1, null);
+        slot(cable, 0, null);
+        open.detectAndSendChanges();
+        player().openContainer = player().inventoryContainer;
+        return made;
+    }
+
+    @Override
+    public void look(Pos cable, Key pattern) {
+        appeng.container.implementations.ContainerPatternTerm open = open(cable);
+        slot(cable, 1, pattern.handle(Keys.ItemHandle.class).toStack(1));
+        open.detectAndSendChanges();
+        slot(cable, 1, null);
+        open.detectAndSendChanges();
+        player().openContainer = player().inventoryContainer;
+    }
+
+    @Override
+    public com.lumina.bridge.data.Data terminalData(Pos cable) {
+        return part(cable).kept();
+    }
+
     @Override
     public void breakBlock(Pos pos) {
         //? if >=1.8 {

@@ -167,10 +167,74 @@ final class Look {
             case 1440 -> stand(mc, 401.5, 12.4, 402.5, 180, 20);
             case 1480 -> click(mc, new BlockPos(401, 12, 400), Direction.SOUTH);
             case 1500 -> picture(mc, "access.png");
-            case 1520 -> mc.stop();
+            // our pattern terminal: on its cable, open, with a machine, the way to the graph; and the one to carry
+            case 1501 -> mc.player.closeContainer();
+            case 1505 -> stand(mc, 401.5, 10.4, 403.2, 180, 10);
+            case 1507 -> give(mc);
+            case 1540 -> picture(mc, "terminal-part.png");
+            case 1541 -> System.out.println("look: " + mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(new Vec3(401.5, 11.5, 400.95), Direction.SOUTH, new BlockPos(401, 11, 400), false)));
+            case 1560 -> picture(mc, "terminal.png");
+            case 1561 -> pick(mc, "minecraft:furnace");
+            case 1563 -> press(mc, 20, -150);
+            case 1564 -> pick(mc, null);
+            case 1575 -> picture(mc, "terminal-machine.png");
+            case 1576 -> press(mc, 20, -114);
+            case 1600 -> picture(mc, "terminal-graph.png");
+            case 1601 -> new PageHand(screen(mc)).click(20, 12);
+            case 1620 -> {
+                System.out.println("look: back " + screen(mc).getClass().getSimpleName());
+                mc.player.closeContainer();
+            }
+            case 1625 -> System.out.println("look: carried " + mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+            case 1650 -> picture(mc, "terminal-carried.png");
+            case 1670 -> mc.stop();
             default -> {
             }
         }
+    }
+
+    /** A furnace to put into the terminal; and in the hand the one to carry, charged, linked to an access point that stands on the provider now. */
+    private static void give(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+            var level = mc.getSingleplayerServer().overworld();
+            BlockPos provider = new BlockPos(403, 10, 400);
+            Hub.items.named("ae2:wireless_access_point").handle(AEItemKey.class).toStack(1).useOn(new net.minecraft.world.item.context.UseOnContext(level, player,
+                    InteractionHand.MAIN_HAND, Hub.items.named("ae2:wireless_access_point").handle(AEItemKey.class).toStack(1),
+                    new BlockHitResult(Vec3.atCenterOf(provider).relative(Direction.UP, 0.5), Direction.UP, provider, false)));
+            var terminal = Hub.items.named("ae2_gvt:wireless_twin_star_pattern_terminal").handle(AEItemKey.class).toStack(1);
+            ((appeng.items.tools.powered.WirelessTerminalItem) terminal.getItem()).injectAEPower(terminal, 1e9, appeng.api.config.Actionable.MODULATE);
+            appeng.items.tools.powered.WirelessTerminalItem.LINKABLE_HANDLER.link(terminal, net.minecraft.core.GlobalPos.of(level.dimension(), provider.above()));
+            player.getInventory().setItem(0, terminal);
+            player.getInventory().setItem(9, Hub.items.named("minecraft:furnace").handle(AEItemKey.class).toStack(1));
+            player.inventoryMenu.broadcastChanges();
+            System.out.println("look: access point " + level.getBlockState(provider.above()));
+        });
+    }
+
+    /** Takes it onto the mouse, or puts back what is there. */
+    private static void pick(Minecraft mc, String id) {
+        for (var slot : mc.player.containerMenu.slots)
+            if (id == null ? slot.container == mc.player.getInventory() && !slot.hasItem() : slot.getItem().is(Hub.items.named(id).handle(AEItemKey.class).getItem())) {
+                //? if >=26.1 {
+                /*mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, slot.index, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, mc.player);
+                *///?} else {
+                mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot.index, 0, net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
+                //?}
+                return;
+            }
+    }
+
+    /** A click on the screen, from its lower left corner. */
+    private static void press(Minecraft mc, int x, int up) {
+        var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) screen(mc);
+        //? if >=26.1 {
+        /*double left = screen.getLeftPos() + x, top = screen.getTopPos() + screen.getImageHeight() + up;
+        System.out.println("look: pressed " + screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(left, top, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false));
+        *///?} else {
+        System.out.println("look: pressed " + screen.mouseClicked(screen.getGuiLeft() + x, screen.getGuiTop() + screen.getYSize() + up, 0));
+        //?}
     }
 
     private static void command(Minecraft mc, String words) {

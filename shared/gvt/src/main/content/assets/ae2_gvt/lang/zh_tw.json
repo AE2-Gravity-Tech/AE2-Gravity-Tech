@@ -1,5 +1,17 @@
 {
   "gui.ae2_gvt.machine_access.none_linked": "還沒有連接機器",
   "gui.ae2_gvt.machine_access.none_linked.how": "拿機器連結器蹲下右鍵這個方塊，再右鍵機器",
-  "gui.ae2_gvt.machine_access.also_hint": "拿著方塊點一下：這台機器也算那一種。空手點：清除"
+  "gui.ae2_gvt.machine_access.also_hint": "拿著方塊點一下：這台機器也算那一種。空手點：清除",
+  "message.ae2_gvt.pattern_terminal.no_machine": "樣板留在欄位裡：沒有指定機器，要放進樣板供應器用",
+  "message.ae2_gvt.pattern_terminal.no_hub": "樣板留在欄位裡：網路上沒有運作中的中樞，指定的機器沒有記下來",
+  "message.ae2_gvt.pattern_terminal.not_recipe": "%s做不出這個配方。要照工作台的格子擺，產物也要一樣",
+  "message.ae2_gvt.pattern_terminal.stored": "已放進中樞",
+  "message.ae2_gvt.pattern_terminal.changed": "中樞裡已有這張樣板，改成送到%s",
+  "message.ae2_gvt.pattern_terminal.same": "中樞裡已有相同的樣板，這張留在欄位裡",
+  "message.ae2_gvt.pattern_terminal.full": "中樞已滿，樣板留在欄位裡",
+  "gui.ae2_gvt.pattern_terminal.machine": "機器",
+  "gui.ae2_gvt.pattern_terminal.machine.empty": "還沒有指定這張樣板給哪種機器",
+  "gui.ae2_gvt.pattern_terminal.machine.how": "拿著機器點一下。放工作台時，寫的是合成配方",
+  "gui.ae2_gvt.pattern_terminal.machine.is": "送到：%s",
+  "gui.ae2_gvt.pattern_terminal.machine.clear": "拿別的機器點一下可以更換；空手點或右鍵清除"
 }

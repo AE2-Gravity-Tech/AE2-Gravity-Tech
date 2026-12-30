@@ -156,6 +156,6 @@
   "gui.twinstar.graph.after.click": "次",
   "gui.twinstar.graph.after.max_runs": "次",
   "gui.twinstar.graph.after.max_batch": "份",
-  "gui.twinstar.graph.back_to_hub": "回中枢",
+  "gui.twinstar.graph.back_to_hub": "返回",
   "gui.twinstar.graph.inputs": "材料："
 }

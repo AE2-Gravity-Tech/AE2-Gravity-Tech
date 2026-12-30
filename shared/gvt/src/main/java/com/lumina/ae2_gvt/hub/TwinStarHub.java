@@ -75,6 +75,11 @@ public final class TwinStarHub implements Machine, NetworkHost {
     }
 
     @Override
+    public boolean store(Key pattern) {
+        return patterns.hopper.insert(pattern, 1, false) == 1;
+    }
+
+    @Override
     public @Nullable BigInteger capacity() {
         Key unit = units.key(UnitSlots.BLACK);
         return unit == null ? BigInteger.ZERO : Hub.capacity(Hub.craftingTier(unit), units.count(UnitSlots.BLACK));

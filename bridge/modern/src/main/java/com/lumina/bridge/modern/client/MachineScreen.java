@@ -1,20 +1,15 @@
 package com.lumina.bridge.modern.client;
 
 import com.lumina.bridge.content.Text;
-import com.lumina.bridge.key.Key;
-import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.modern.MachineMenu;
 import com.lumina.bridge.modern.ScreenSide;
-import com.lumina.bridge.screen.Canvas;
 import com.lumina.bridge.screen.OpenView;
 //? if >=26.1 {
 /*import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.resources.Identifier;
 *///?} else {
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 //?}
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -37,7 +32,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         view = new OpenView(ScreenSide.spec(menu), (what, value) -> ScreenSide.act(menu, what, value), MachineScreen::shift, ScreenSide.items()::read);
     }
 
-    private static boolean shift() {
+    static boolean shift() {
         //? if >=26.1 {
         /*return Minecraft.getInstance().hasShiftDown();
         *///?} else {
@@ -61,7 +56,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     public void extractBackground(GuiGraphicsExtractor graphics) {
         super.extractBackground(graphics);
         before();
-        view.draw(new Drawing(graphics), graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
+        view.draw(new Drawing(graphics, leftPos, topPos), graphics.mouseX() - leftPos, graphics.mouseY() - topPos);
     }
 
     @Override
@@ -80,7 +75,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float part) {
         super.extractBackground(graphics, mouseX, mouseY, part);
         before();
-        view.draw(new Drawing(graphics), mouseX - leftPos, mouseY - topPos);
+        view.draw(new Drawing(graphics, leftPos, topPos), mouseX - leftPos, mouseY - topPos);
     }
 
     @Override
@@ -98,7 +93,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     protected void renderBg(GuiGraphics graphics, float part, int mouseX, int mouseY) {
         before();
-        view.draw(new Drawing(graphics), mouseX - leftPos, mouseY - topPos);
+        view.draw(new Drawing(graphics, leftPos, topPos), mouseX - leftPos, mouseY - topPos);
     }
 
     @Override
@@ -167,75 +162,4 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
     *///?}
     //?}
-
-    private final class Drawing implements Canvas {
-        //? if >=26.1 {
-        /*private final GuiGraphicsExtractor graphics;
-
-        Drawing(GuiGraphicsExtractor graphics) {
-            this.graphics = graphics;
-        }
-        *///?} else {
-        private final GuiGraphics graphics;
-
-        Drawing(GuiGraphics graphics) {
-            this.graphics = graphics;
-        }
-        //?}
-
-        @Override
-        public void fill(int left, int top, int width, int height, int argb) {
-            graphics.fill(leftPos + left, topPos + top, leftPos + left + width, topPos + top + height, argb);
-        }
-
-        @Override
-        public void image(String texture, int left, int top, int width, int height, int u, int v) {
-            //? if >=26.4 {
-            /*graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, Identifier.parse(texture), leftPos + left, topPos + top, u, v, width, height, 256, 256);
-            *///?} elif >=26.1 {
-            /*graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.parse(texture), leftPos + left, topPos + top, u, v, width, height, 256, 256);
-            *///?} elif >=1.21 {
-            graphics.blit(ResourceLocation.parse(texture), leftPos + left, topPos + top, u, v, width, height);
-            //?} else {
-            /*graphics.blit(new ResourceLocation(texture), leftPos + left, topPos + top, u, v, width, height);
-            *///?}
-        }
-
-        @Override
-        public void text(Text text, int left, int top, int argb) {
-            //? if >=26.1 {
-            /*graphics.text(font, ScreenSide.component(text), leftPos + left, topPos + top, argb, false);
-            *///?} else {
-            graphics.drawString(font, ScreenSide.component(text), leftPos + left, topPos + top, argb, false);
-            //?}
-        }
-
-        @Override
-        public int width(Text text) {
-            return font.width(ScreenSide.component(text));
-        }
-
-        @Override
-        public void text(Text text, int left, int top, int width, int argb) {
-            String all = ScreenSide.component(text).getString();
-            text(Text.plain(font.width(all) <= width ? all : font.plainSubstrByWidth(all, width - font.width("…")) + "…"), left, top, argb);
-        }
-
-        @Override
-        public void key(Key key, int left, int top, int size) {
-            float scale = size / 16f;
-            //? if >=26.1 {
-            /*graphics.pose().pushMatrix();
-            graphics.pose().translate(leftPos + left, topPos + top).scale(scale);
-            appeng.client.api.AEKeyRendering.drawInGui(minecraft, graphics, 0, 0, Keys.toAe(key));
-            graphics.pose().popMatrix();
-            *///?} else {
-            graphics.pose().pushPose();
-            graphics.pose().translate(leftPos + left, topPos + top, 0);
-            graphics.pose().scale(scale, scale, scale);
-            appeng.api.client.AEKeyRendering.drawInGui(minecraft, graphics, 0, 0, Keys.toAe(key));
-            graphics.pose().popPose();
-            //?}
-        }
-    }
 }

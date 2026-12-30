@@ -6,6 +6,7 @@ import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -59,6 +60,7 @@ final class Blocks implements Registrar {
     Blocks(IEventBus bus) {
         here = this;
         bus.addListener(this::register);
+        Terminals.start(bus);
         //? if >=1.21 {
         bus.addListener(this::capabilities);
         bus.addListener(ModernScreens::packets);
@@ -86,6 +88,11 @@ final class Blocks implements Registrar {
     @Override
     public void item(ItemSpec spec) {
         items.add(spec);
+    }
+
+    @Override
+    public void terminal(TerminalSpec spec) {
+        Terminals.add(spec);
     }
 
     @Override
@@ -142,6 +149,14 @@ final class Blocks implements Registrar {
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));
+        event.register(Registries.ITEM, to -> Terminals.all().forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = Terminals.item(spec, of);
+            to.register(id(spec.id()), item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
         event.register(Registries.BLOCK_ENTITY_TYPE, to -> blocks.forEach((spec, block) -> {
             if (!(block instanceof MachineBlock machine))
                 return;
@@ -152,7 +167,10 @@ final class Blocks implements Registrar {
             //?}
             to.register(id(spec.id()), machine.type);
         }));
-        event.register(Registries.MENU, to -> to.register(id("machine"), ModernScreens.makeType()));
+        event.register(Registries.MENU, to -> {
+            to.register(id("machine"), ModernScreens.makeType());
+            to.register(id("pattern_terminal"), Terminals.makeMenu());
+        });
         event.register(Registries.CREATIVE_MODE_TAB, to -> tabs.forEach((tab, items) -> to.register(id(tab), CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + tab)).icon(() -> new ItemStack(items.get(0)))
                 .displayItems((parameters, out) -> items.forEach(out::accept)).build())));

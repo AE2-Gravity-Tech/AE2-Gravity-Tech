@@ -1,5 +1,17 @@
 {
   "gui.ae2_gvt.machine_access.none_linked": "No machine linked yet",
   "gui.ae2_gvt.machine_access.none_linked.how": "Sneak + right-click this block with the Machine Linker, then click machines",
-  "gui.ae2_gvt.machine_access.also_hint": "Click with a block in hand: this machine also counts as that one. Empty hand: clears it"
+  "gui.ae2_gvt.machine_access.also_hint": "Click with a block in hand: this machine also counts as that one. Empty hand: clears it",
+  "message.ae2_gvt.pattern_terminal.no_machine": "The pattern stays in its slot: it names no machine, so put it into a pattern provider",
+  "message.ae2_gvt.pattern_terminal.no_hub": "The pattern stays in its slot: no working hub on the network, so its machine was not kept",
+  "message.ae2_gvt.pattern_terminal.not_recipe": "%s makes no such recipe. Lay it out as in a crafting grid, with the same product",
+  "message.ae2_gvt.pattern_terminal.stored": "Put into the hub",
+  "message.ae2_gvt.pattern_terminal.changed": "The hub has this pattern already; it now goes to %s",
+  "message.ae2_gvt.pattern_terminal.same": "The hub has the same pattern already; this one stays in its slot",
+  "message.ae2_gvt.pattern_terminal.full": "The hub is full; the pattern stays in its slot",
+  "gui.ae2_gvt.pattern_terminal.machine": "Machine",
+  "gui.ae2_gvt.pattern_terminal.machine.empty": "No machine is set for this pattern yet",
+  "gui.ae2_gvt.pattern_terminal.machine.how": "Click with the machine in hand. With a crafting table it is a crafting recipe",
+  "gui.ae2_gvt.pattern_terminal.machine.is": "Goes to: %s",
+  "gui.ae2_gvt.pattern_terminal.machine.clear": "Click with another machine to change it; click empty-handed or right-click to clear"
 }

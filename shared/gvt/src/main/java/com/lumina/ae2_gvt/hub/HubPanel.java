@@ -15,7 +15,7 @@ import java.math.BigInteger;
 import java.util.List;
 
 /** The controller's screen, on the server: the two units, a window over the patterns, and what the hub says of itself. */
-final class HubPanel implements Panel {
+public final class HubPanel implements Panel {
     static final int COLUMNS = 9, ROWS = 4;
     /** Names of its slots and of what it tells and is asked. */
     static final String BLACK = "black", WHITE = "white", PATTERNS = "patterns", CAPACITY = "capacity", PARALLEL = "parallel", STATE = "state", STORED = "stored",
@@ -27,7 +27,7 @@ final class HubPanel implements Panel {
             8, 149, machine -> new HubPanel((TwinStarHub) machine), HubView::new);
 
     /** The network's patterns and what is attached to them; back leads here again. */
-    static final PageSpec PATTERN_GRAPH = new PageSpec("pattern_graph",
+    public static final PageSpec PATTERN_GRAPH = new PageSpec("pattern_graph",
             site -> new GraphDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site)), PatternGraphPage::new);
 
     private final TwinStarHub hub;

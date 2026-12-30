@@ -111,8 +111,8 @@ final class ModernScreens {
 
         /** On the player's computer. */
         void arrived(Player player) {
-            if (player.containerMenu instanceof MachineMenu open && open.containerId == menu)
-                open.shown = data;
+            if (player.containerMenu instanceof Talks open && player.containerMenu.containerId == menu)
+                open.shown(data);
         }
 
         //? if >=1.21 {
@@ -142,7 +142,7 @@ final class ModernScreens {
         }
 
         void arrived(ServerPlayer player) {
-            if (player.containerMenu instanceof MachineMenu open && open.containerId == menu)
+            if (player.containerMenu instanceof Talks open && player.containerMenu.containerId == menu)
                 open.act(player, what, value);
         }
 
@@ -226,7 +226,7 @@ final class ModernScreens {
     }
 
     static void show(ServerPlayer player, int menu, Data data) {
-        if (!(player instanceof GuiFakePlayer))
+        if (!(player instanceof net.neoforged.neoforge.common.util.FakePlayer))
             PacketDistributor.sendToPlayer(player, new Shown(menu, data));
     }
 
@@ -308,7 +308,7 @@ final class ModernScreens {
     }
 
     static void show(ServerPlayer player, int menu, Data data) {
-        if (!(player instanceof GuiFakePlayer))
+        if (!(player instanceof net.minecraftforge.common.util.FakePlayer))
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Shown(menu, data));
     }
 

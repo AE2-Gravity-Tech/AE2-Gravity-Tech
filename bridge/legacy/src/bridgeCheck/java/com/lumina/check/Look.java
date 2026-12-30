@@ -319,7 +319,66 @@ public final class Look {
             case 2502:
                 System.out.println("look: " + access(mc));
                 break;
-            case 2520:
+            // our pattern terminal: on its cable, open, with a machine, the way to the graph; and the one to carry
+            case 2505:
+                close(mc);
+                stand(mc, 401.5, 10.4, 403.2, 180, 10);
+                break;
+            case 2510:
+                give(mc);
+                break;
+            case 2540:
+                picture(mc, "terminal-part.png");
+                break;
+            case 2541:
+                part(mc);
+                break;
+            case 2560:
+                picture(mc, "terminal.png");
+                break;
+            case 2561:
+                hold(mc, true);
+                break;
+            case 2563:
+                System.out.println("look: held " + onServer(mc).inventory.getItemStack());
+                press(mc, 82, -111);
+                break;
+            case 2564:
+                hold(mc, false);
+                break;
+            case 2575:
+                System.out.println("look: " + ((com.lumina.bridge.legacy.TerminalPart) ((appeng.api.parts.IPartHost) onServer(mc).getEntityWorld().getTileEntity(
+                        //? if >=1.8 {
+                        new BlockPos(401, 11, 400))).getPart(appeng.api.util.AEPartLocation.SOUTH)).kept().raw());
+                        //?} else {
+                        /*401, 11, 400)).getPart(net.minecraftforge.common.util.ForgeDirection.SOUTH)).kept().raw());
+                        *///?}
+                picture(mc, "terminal-machine.png");
+                break;
+            case 2576:
+                press(mc, 100, -111);
+                break;
+            case 2600:
+                picture(mc, "terminal-graph.png");
+                break;
+            case 2601:
+                new PageHand(mc.currentScreen).click(20, 12);
+                break;
+            case 2620:
+                System.out.println("look: back " + mc.currentScreen);
+                close(mc);
+                break;
+            case 2625:
+                //? if >=1.8 {
+                System.out.println("look: carried " + mc.playerController.processRightClick(mc.player, mc.world, EnumHand.MAIN_HAND));
+                //?} else {
+                /*System.out.println("look: carried " + mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem()));
+                *///?}
+                break;
+            case 2650:
+                picture(mc, "terminal-carried.png");
+                break;
+            case 2670:
                 mc.shutdown();
                 break;
             default:
@@ -392,6 +451,157 @@ public final class Look {
                 Vec3.createVectorHelper(x + 0.5, y + 0.5, z + 0.5)));
         *///?}
     }
+
+    private static EntityPlayerMP onServer(Minecraft mc) {
+        //? if >=1.8 {
+        return mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
+        //?} else {
+        /*return (EntityPlayerMP) mc.getIntegratedServer().getConfigurationManager().playerEntityList.get(0);
+        *///?}
+    }
+
+    private static void part(Minecraft mc) {
+        //? if >=1.8 {
+        System.out.println("look: " + mc.playerController.processRightClickBlock(mc.player, mc.world, new BlockPos(401, 11, 400), EnumFacing.SOUTH,
+                new Vec3d(401.5, 11.5, 400.95), EnumHand.MAIN_HAND));
+        //?} else {
+        /*System.out.println("look: " + mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem(), 401, 11, 400, 3,
+                Vec3.createVectorHelper(401.5, 11.5, 400.95)));
+        *///?}
+    }
+
+    /** The mouse in the open screen takes the furnace, or puts it back. */
+    private static void hold(Minecraft mc, boolean take) {
+        //? if >=1.8 {
+        net.minecraft.entity.player.EntityPlayer player = mc.player;
+        //?} else {
+        /*net.minecraft.entity.player.EntityPlayer player = mc.thePlayer;
+        *///?}
+        for (Object o : player.openContainer.inventorySlots) {
+            net.minecraft.inventory.Slot slot = (net.minecraft.inventory.Slot) o;
+            boolean furnace = slot.getHasStack() && slot.getStack().getItem() == net.minecraft.item.Item.getItemFromBlock(FURNACE);
+            if (take ? furnace : !slot.getHasStack() && slot.isItemValid(new net.minecraft.item.ItemStack(FURNACE)) && slot.getClass().getSimpleName().startsWith("SlotPlayer")) {
+                //? if >=1.8 {
+                mc.playerController.windowClick(player.openContainer.windowId, slot.slotNumber, 0, net.minecraft.inventory.ClickType.PICKUP, player);
+                //?} else {
+                /*mc.playerController.windowClick(player.openContainer.windowId, slot.slotNumber, 0, 0, player);
+                *///?}
+                return;
+            }
+        }
+        System.out.println("look: nothing to " + (take ? "take" : "put it into"));
+    }
+
+    //? if >=1.8 {
+    private static final net.minecraft.block.Block FURNACE = net.minecraft.init.Blocks.FURNACE;
+    //?} else {
+    /*private static final net.minecraft.block.Block FURNACE = net.minecraft.init.Blocks.furnace;
+    *///?}
+
+    private static Object part(Object of, Class<?> in, String... names) throws ReflectiveOperationException {
+        for (String name : names)
+            try {
+                java.lang.reflect.Field field = in.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(of);
+            } catch (NoSuchFieldException e) {
+                // the other name
+            }
+        throw new NoSuchFieldException(names[0]);
+    }
+
+    /** A click on the screen, from its lower left corner. */
+    private static void press(Minecraft mc, int x, int up) {
+        try {
+            Class<?> in = net.minecraft.client.gui.inventory.GuiContainer.class;
+            int left = (Integer) part(mc.currentScreen, in, "guiLeft"), top = (Integer) part(mc.currentScreen, in, "guiTop"), height = (Integer) part(mc.currentScreen, in, "ySize");
+            java.lang.reflect.Method click = mc.currentScreen.getClass().getDeclaredMethod("mouseClicked", int.class, int.class, int.class);
+            click.setAccessible(true);
+            click.invoke(mc.currentScreen, left + x, top + height + up, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A furnace to put into the terminal; and in the hand the one to carry, charged, linked to the security station that is on the network now. */
+    private static void give(Minecraft mc) {
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(() -> {
+            EntityPlayerMP player = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
+            net.minecraft.world.World world = player.world;
+            BlockPos wireless = new BlockPos(403, 11, 400), security = new BlockPos(404, 11, 400);
+            // a network without a controller has no more than 8 channels: two that are done make room
+            world.setBlockToAir(new BlockPos(402, 11, 400));
+            world.setBlockToAir(new BlockPos(401, 10, 401));
+            world.setBlockState(wireless, net.minecraft.block.Block.getBlockFromName("appliedenergistics2:wireless_access_point").getDefaultState());
+            ((appeng.tile.AEBaseTile) world.getTileEntity(wireless)).setOrientation(EnumFacing.UP, EnumFacing.SOUTH);
+            world.setBlockState(security, net.minecraft.block.Block.getBlockFromName("appliedenergistics2:security_station").getDefaultState());
+            appeng.tile.misc.TileSecurityStation station = (appeng.tile.misc.TileSecurityStation) world.getTileEntity(security);
+            station.setOrientation(EnumFacing.UP, EnumFacing.SOUTH);
+            // whoever placed the rest of the network may do all: a card for everybody
+            net.minecraft.item.ItemStack card = appeng.api.AEApi.instance().definitions().items().biometricCard().maybeStack(1).get();
+            for (appeng.api.config.SecurityPermissions p : appeng.api.config.SecurityPermissions.values())
+                ((appeng.api.implementations.items.IBiometricCard) card.getItem()).addPermission(card, p);
+            net.minecraft.nbt.NBTTagCompound saved = station.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+            net.minecraft.nbt.NBTTagCompound stored = new net.minecraft.nbt.NBTTagCompound();
+            stored.setTag("0", card.writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+            saved.setTag("storedItems", stored);
+            station.readFromNBT(saved);
+            net.minecraft.item.ItemStack terminal = Hub.items.named("ae2_gvt:wireless_twin_star_pattern_terminal").handle(Keys.ItemHandle.class).toStack(1);
+            appeng.items.tools.powered.ToolWirelessTerminal item = (appeng.items.tools.powered.ToolWirelessTerminal) terminal.getItem();
+            item.injectAEPower(terminal, 1e9, appeng.api.config.Actionable.MODULATE);
+            item.setEncryptionKey(terminal, String.valueOf(station.getLocatableSerial()), "");
+            player.inventory.setInventorySlotContents(0, terminal);
+            player.inventory.setInventorySlotContents(9, new net.minecraft.item.ItemStack(FURNACE));
+            player.inventoryContainer.detectAndSendChanges();
+        });
+        //?} else {
+        /*cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new Giving());
+        *///?}
+    }
+
+    //? if <1.8 {
+    /*// on the server's own thread, once
+    public static final class Giving {
+        private boolean done;
+
+        @cpw.mods.fml.common.eventhandler.SubscribeEvent
+        public void tick(cpw.mods.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+            if (!done)
+                give((EntityPlayerMP) net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().playerEntityList.get(0));
+            done = true;
+        }
+    }
+
+    private static void give(EntityPlayerMP player) {
+        net.minecraft.world.World world = player.worldObj;
+        net.minecraftforge.common.util.ForgeDirection up = net.minecraftforge.common.util.ForgeDirection.UP, south = net.minecraftforge.common.util.ForgeDirection.SOUTH;
+        // a network without a controller has no more than 8 channels: two that are done make room
+        world.setBlockToAir(402, 11, 400);
+        world.setBlockToAir(401, 10, 401);
+        world.setBlock(403, 11, 400, net.minecraft.block.Block.getBlockFromName("appliedenergistics2:tile.BlockWireless"));
+        ((appeng.tile.AEBaseTile) world.getTileEntity(403, 11, 400)).setOrientation(up, south);
+        world.setBlock(404, 11, 400, net.minecraft.block.Block.getBlockFromName("appliedenergistics2:tile.BlockSecurity"));
+        appeng.tile.misc.TileSecurity station = (appeng.tile.misc.TileSecurity) world.getTileEntity(404, 11, 400);
+        station.setOrientation(up, south);
+        // whoever placed the rest of the network may do all: a card for everybody
+        net.minecraft.item.ItemStack card = appeng.api.AEApi.instance().definitions().items().biometricCard().maybeStack(1).get();
+        for (appeng.api.config.SecurityPermissions p : appeng.api.config.SecurityPermissions.values())
+            ((appeng.api.implementations.items.IBiometricCard) card.getItem()).addPermission(card, p);
+        net.minecraft.nbt.NBTTagCompound saved = new net.minecraft.nbt.NBTTagCompound(), stored = new net.minecraft.nbt.NBTTagCompound();
+        station.writeToNBT(saved);
+        stored.setTag("0", card.writeToNBT(new net.minecraft.nbt.NBTTagCompound()));
+        saved.setTag("storedItems", stored);
+        station.readFromNBT(saved);
+        net.minecraft.item.ItemStack terminal = Hub.items.named("ae2_gvt:wireless_twin_star_pattern_terminal").handle(Keys.ItemHandle.class).toStack(1);
+        appeng.items.tools.powered.ToolWirelessTerminal item = (appeng.items.tools.powered.ToolWirelessTerminal) terminal.getItem();
+        item.injectAEPower(terminal, 1e9);
+        item.setEncryptionKey(terminal, String.valueOf(station.getLocatableSerial()), "");
+        player.inventory.setInventorySlotContents(0, terminal);
+        player.inventory.setInventorySlotContents(9, new net.minecraft.item.ItemStack(FURNACE));
+        player.inventoryContainer.detectAndSendChanges();
+    }
+    *///?}
 
     private static void stand(Minecraft mc, double x, double y, double z, float yaw, float pitch) {
         Key[] bar = new Key[9];

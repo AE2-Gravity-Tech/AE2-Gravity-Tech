@@ -91,7 +91,7 @@ class PageLineTest {
     void longThingsArriveWholeAndNothingAfterItIsClosed() {
         PageSpec page = spec();
         PageLine.add(page);
-        PageLine.open(PLAYER, page, null, () -> near, new Ends(toPlayer));
+        PageLine.open(PLAYER, page, (com.lumina.bridge.content.Site) null, () -> near, new Ends(toPlayer));
         assertTrue(toPlayer.size() > 3);
         deliver();
         assertNotNull(tell);
@@ -103,7 +103,7 @@ class PageLineTest {
 
         // another opening: what the first page still says is not for the new desk
         Consumer<@Nullable Data> old = tell;
-        PageLine.open(PLAYER, page, null, () -> near, new Ends(toPlayer));
+        PageLine.open(PLAYER, page, (com.lumina.bridge.content.Site) null, () -> near, new Ends(toPlayer));
         old.accept(new Data().putString("text", "late"));
         toServer.forEach(p -> PageLine.fromPlayer(PLAYER.id(), p));
         toServer.clear();

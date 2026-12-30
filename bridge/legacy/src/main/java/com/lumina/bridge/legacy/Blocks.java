@@ -11,6 +11,7 @@ import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
 import net.minecraft.creativetab.CreativeTabs;
@@ -30,7 +31,10 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
 public final class Blocks implements Registrar {
     private static final Map<BlockSpec, SpecBlock> BY_SPEC = new HashMap<>();
     final List<SpecBlock> blocks = new ArrayList<>();
-    private final Map<ItemSpec, Item> items = new LinkedHashMap<>();
+    private final Map<String, Item> items = new LinkedHashMap<>();
+    /** Parts of AE2's cables, and wireless terminals of AE2. */
+    final List<TerminalPartItem> parts = new ArrayList<>();
+    final List<TerminalItem> carried = new ArrayList<>();
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -52,14 +56,34 @@ public final class Blocks implements Registrar {
     @Override
     public void item(ItemSpec spec) {
         Item item = spec.tool() == null ? new Item() : new ToolItem(spec.tool());
-        item.setMaxStackSize(spec.stack()).setCreativeTab(tabs.get(spec.tab()));       // a tab begins with a block
-        items.put(spec, item);
+        item.setMaxStackSize(spec.stack());
+        add(spec.id(), spec.tab(), item);
+    }
+
+    private void add(String id, String tab, Item item) {
+        item.setCreativeTab(tabs.get(tab));       // a tab begins with a block
+        items.put(id, item);
         //? if >=1.8 {
-        item.setTranslationKey(ModId.ID + "." + spec.id());
+        item.setTranslationKey(ModId.ID + "." + id);
         //?} else {
-        /*item.setUnlocalizedName(ModId.ID + "." + spec.id()).setTextureName(ModId.ID + ":" + spec.id());
-        GameRegistry.registerItem(item, spec.id());
+        /*item.setUnlocalizedName(ModId.ID + "." + id).setTextureName(ModId.ID + ":" + id);
+        GameRegistry.registerItem(item, id);
         *///?}
+    }
+
+    @Override
+    public void terminal(TerminalSpec spec) {
+        if (spec.wireless()) {
+            TerminalItem item = new TerminalItem(spec);
+            carried.add(item);
+            add(spec.id(), spec.tab(), item);
+            return;
+        }
+        TerminalPartItem item = new TerminalPartItem(spec);
+        parts.add(item);
+        add(spec.id(), spec.tab(), item);
+        //? if >=1.8
+        TerminalPart.models(spec);
     }
 
     java.util.Collection<Item> items() {
@@ -97,7 +121,7 @@ public final class Blocks implements Registrar {
     public void items(RegistryEvent.Register<Item> event) {
         for (SpecBlock block : blocks)
             event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
-        items.forEach((spec, item) -> event.getRegistry().register(item.setRegistryName(ModId.ID, spec.id())));
+        items.forEach((id, item) -> event.getRegistry().register(item.setRegistryName(ModId.ID, id)));
     }
     //?}
 

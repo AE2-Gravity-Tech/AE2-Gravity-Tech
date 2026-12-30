@@ -49,6 +49,7 @@ public final class LegacyEntry implements Platform {
     public void init(FMLInitializationEvent event) {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(Ae2Engine.class, Ae2Grid.class);
+        blocks.carried.forEach(appeng.api.AEApi.instance().registries().wireless()::registerWirelessHandler);
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         ModContent.startAll(this);
@@ -68,6 +69,16 @@ public final class LegacyEntry implements Platform {
         /*Worlds.forget(event.world);
         *///?}
     }
+
+    //? if >=1.8 {
+    /** AE2's screens for an order lead back to its own pattern terminal, on ours too: it is ours that was left. */
+    @SubscribeEvent
+    public void opened(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
+        if (event.getContainer() instanceof appeng.container.implementations.ContainerPatternTerm open && !(open instanceof TerminalContainer)
+                && open.getPart() instanceof TerminalPart part && event.getEntityPlayer() instanceof net.minecraft.entity.player.EntityPlayerMP player)
+            part.show(player);
+    }
+    //?}
 
     @Override
     public String minecraft() {

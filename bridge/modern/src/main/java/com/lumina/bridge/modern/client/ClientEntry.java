@@ -1,6 +1,7 @@
 package com.lumina.bridge.modern.client;
 
 import com.lumina.bridge.modern.ScreenSide;
+import com.lumina.bridge.modern.Terminals;
 //? if >=26.4 {
 /*import com.lumina.bridge.ModId;
 import net.minecraft.client.core.registries.ClientRegistries;
@@ -48,6 +49,15 @@ public final class ClientEntry {
         //?}
     }
 
+    //? if <26.1 {
+    private static final appeng.client.render.StaticItemColor UNCOLOURED = new appeng.client.render.StaticItemColor(appeng.api.util.AEColor.TRANSPARENT);
+
+    /** As AE2 colours its own; opaque, which newer versions ask for. */
+    private static int partColour(net.minecraft.world.item.ItemStack stack, int layer) {
+        return 0xFF000000 | UNCOLOURED.getColor(stack, layer);
+    }
+    //?}
+
     public static void start(IEventBus bus) {
         bus.addListener(DressedModel::wrap);
         EffectRenderer.start(bus);
@@ -55,10 +65,24 @@ public final class ClientEntry {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;
         bus.addListener((RegisterEvent event) -> event.register(ClientRegistries.MENU_SCREEN, to -> to.register(Identifier.fromNamespaceAndPath(ModId.ID, "machine"), screen)));
+        bus.addListener((RegisterEvent event) -> event.register(ClientRegistries.MENU_SCREEN, to -> appeng.client.InitScreens.register(
+                (type, made) -> to.register(net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(type), made), Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE)));
         *///?} elif >=1.21 {
         bus.addListener((RegisterMenuScreensEvent event) -> event.register(ScreenSide.type(), MachineScreen::new));
+        //? if >=26.1 {
+        /*bus.addListener((RegisterMenuScreensEvent event) -> appeng.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
+        *///?} else {
+        bus.addListener((RegisterMenuScreensEvent event) -> appeng.init.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(ClientEntry::partColour, Terminals.parts()));
+        appeng.api.parts.PartModels.registerModels(Terminals.models());
+        //?}
         //?} else {
-        /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> MenuScreens.register(ScreenSide.type(), MachineScreen::new)));
+        /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            MenuScreens.register(ScreenSide.type(), MachineScreen::new);
+            appeng.init.client.InitScreens.register(Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE);
+        }));
+        bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(ClientEntry::partColour, Terminals.parts()));
+        appeng.api.parts.PartModels.registerModels(Terminals.models());
         *///?}
     }
 }

@@ -159,6 +159,64 @@ final class OrderStage implements OrderCheck.Stage {
                 (appeng.api.parts.IPartItem<?>) stack(GameCheck.item("ae2:fluix_glass_cable"), 1).getItem());
     }
 
+    private com.lumina.bridge.modern.TerminalPart part(Pos cable) {
+        return (com.lumina.bridge.modern.TerminalPart) appeng.api.parts.PartHelper.getPart(level, Positions.toMc(cable), Direction.SOUTH);
+    }
+
+    @Override
+    public void terminal(Pos cable) {
+        appeng.api.parts.PartHelper.setPart(level, Positions.toMc(cable), Direction.SOUTH, null,
+                (appeng.api.parts.IPartItem<?>) stack(GameCheck.item("ae2_gvt:twin_star_pattern_terminal"), 1).getItem());
+    }
+
+    private com.lumina.bridge.modern.TerminalMenu open(Pos cable) {
+        ServerPlayer player = player();
+        player.setPos(cable.x() + 0.5, cable.y(), cable.z() + 2.5);
+        return com.lumina.bridge.modern.Terminals.open(player, part(cable));
+    }
+
+    private static GenericStack generic(com.lumina.bridge.network.NetworkPattern.Stack stack) {
+        return stack == null ? null : new GenericStack(Keys.toAe(stack.key()), stack.amount());
+    }
+
+    @Override
+    public Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out) {
+        var menu = open(cable);
+        menu.setCarried(machine == null ? ItemStack.EMPTY : stack(machine, 1));
+        menu.act(player(), "machine", 0);
+        menu.setCarried(ItemStack.EMPTY);
+        var logic = part(cable).getLogic();
+        logic.getEncodedInputInv().clear();
+        logic.getEncodedOutputInv().clear();
+        for (int i = 0; i < in.length; i++)
+            logic.getEncodedInputInv().setStack(i, generic(in[i]));
+        logic.getEncodedOutputInv().setStack(0, generic(out));
+        logic.getBlankPatternInv().setItemDirect(0, stack(GameCheck.item("ae2:blank_pattern"), 1));
+        menu.broadcastChanges();
+        menu.encode();
+        menu.broadcastChanges();
+        ItemStack written = logic.getEncodedPatternInv().getStackInSlot(0).copy();
+        logic.getEncodedPatternInv().setItemDirect(0, ItemStack.EMPTY);
+        logic.getBlankPatternInv().setItemDirect(0, ItemStack.EMPTY);
+        menu.broadcastChanges();
+        return written.isEmpty() ? null : Keys.of(AEItemKey.of(written));
+    }
+
+    @Override
+    public void look(Pos cable, Key pattern) {
+        var menu = open(cable);
+        var logic = part(cable).getLogic();
+        logic.getEncodedPatternInv().setItemDirect(0, stack(pattern, 1));
+        menu.broadcastChanges();
+        logic.getEncodedPatternInv().setItemDirect(0, ItemStack.EMPTY);
+        menu.broadcastChanges();
+    }
+
+    @Override
+    public com.lumina.bridge.data.Data terminalData(Pos cable) {
+        return part(cable).kept();
+    }
+
     @Override
     public void breakBlock(Pos pos) {
         level.destroyBlock(Positions.toMc(pos), true);

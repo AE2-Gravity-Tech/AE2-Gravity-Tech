@@ -12,6 +12,7 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.NetworkPattern.Stack;
 import com.lumina.bridge.port.World;
 import com.lumina.lmb.world.Multiblocks;
 import com.lumina.twinstar.graph.GraphNode;
@@ -280,6 +281,40 @@ public final class HubCheck {
                 // it burns still, which in the oldest version is a block of its own
                 same(engine().look(access().linked().get(0)).state().name(), "IDLE", "the furnace is known while it burns: " + stage.block(FURNACE));
                 next();
+                step = 70;
+                break;
+            // our own pattern terminal, on the cable
+            case 70:
+                stage.terminal(CABLE);
+                next();
+                break;
+            case 71:
+                if (waited() < 20 || !isUp())
+                    break;
+                int had = hub().patterns().size();
+                same(stage.write(CABLE, null, new Stack[]{new Stack(sand, 2)}, new Stack(glass, 2)) == null, false, "without a machine it stays in the terminal");
+                same(hub().patterns().size(), had, "and not in the hub");
+                same(stage.write(CABLE, stage.item("furnace"), new Stack[]{new Stack(sand, 2)}, new Stack(glass, 2)) == null, true, "with one it is gone from the terminal; it remembers " + stage.terminalData(CABLE).raw() + ", hub " + hub().patterns().size());
+                same(hub().patterns().size(), had + 1, "into the hub");
+                Key wrote = hub().patterns().get(had);
+                java.util.List<GraphNode> attached = engine().patternBook().of(wrote);
+                same(attached.size(), 1, "with one node");
+                same(attached.get(0).key("item", engine()::read), stage.item("furnace"), "which says the machine");
+                same(stage.write(CABLE, stage.item("furnace"), new Stack[]{new Stack(sand, 2)}, new Stack(glass, 2)), wrote, "a second one is the same, and stays");
+                same(hub().patterns().size(), had + 1, "the hub has it once");
+                same(stage.write(CABLE, stage.item("anvil"), new Stack[]{new Stack(sand, 2)}, new Stack(glass, 2)), wrote, "written for another machine");
+                same(engine().patternBook().of(wrote).get(0).key("item", engine()::read), stage.item("anvil"), "it is for that one now");
+                same(engine().patternBook().of(wrote).size(), 1, "and only that");
+                // with a crafting table it is the game's recipe, the same as AE2's own terminal writes
+                Key table = stage.item("crafting_table");
+                same(stage.write(CABLE, table, new Stack[]{new Stack(planks, 1), null, null, new Stack(planks, 1)}, new Stack(stick, 4)), sticks(), "sticks, which the hub has");
+                same(stage.write(CABLE, table, new Stack[]{new Stack(planks, 1), new Stack(planks, 1)}, new Stack(stick, 4)) == null, true, "that is no recipe: nothing is written");
+                same(stage.write(CABLE, table, new Stack[]{new Stack(planks, 1), null, null, new Stack(planks, 1)}, new Stack(stick, 5)) == null, true, "nor with another count");
+                stage.look(CABLE, wrote);
+                same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("anvil"), "a pattern put in brings its machine");
+                stage.look(CABLE, sticks());
+                same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), table, "and a recipe the crafting table");
+                next();
                 step = 6;
                 break;
             case 6:
@@ -309,7 +344,10 @@ public final class HubCheck {
                     break;
                 same(hub().isFormed(), true, "still formed");
                 same(engine().jobs().size(), 1, "the job is back after the restart");
-                same(hub().patterns(), java.util.Arrays.asList(sticks(), glassPattern()), "and the patterns");
+                same(hub().patterns().subList(0, 2), java.util.Arrays.asList(sticks(), glassPattern()), "and the patterns");
+                same(hub().patterns().size(), 3, "with the one from the terminal");
+                same(engine().patternBook().of(hub().patterns().get(2)).size(), 1, "which is for its machine still");
+                same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("crafting_table"), "the terminal remembers its own");
                 same(engine().patternBook().of(glassPattern()).size(), 1, "with what is attached to one");
                 same(access().linked().size(), 1, "and the furnace is linked still");
                 same(stage.stored(DRIVE, ingot), 0L, "no ingot yet");
@@ -337,12 +375,13 @@ public final class HubCheck {
             case 23:
                 if (waited() < 20)
                     break;
+                Key third = hub().patterns().get(2);
                 stage.breakBlock(HUB);
                 same(world.machine(HUB) == null, true, "the controller is gone");
                 same(stage.stored(DRIVE, ore), 8L, "and the ore is back in the network");
                 Map<Key, Long> fell = new HashMap<>(), wanted = new HashMap<>();
                 world.actions().pickUp(HUB, k -> true, (k, n) -> fell.merge(k, n, Long::sum));
-                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks(), glassPattern()})
+                for (Key key : new Key[]{Hub.items.named("ae2_gvt:twin_star_hub"), Hub.craftingUnit(0), Hub.computingUnit(0), sticks(), glassPattern(), third})
                     wanted.put(key, 1L);
                 same(fell, wanted, "what was in it fell");
                 stage.orderAtTerminal(TERMINAL, planks, 4);

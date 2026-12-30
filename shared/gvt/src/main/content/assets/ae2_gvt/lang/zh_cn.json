@@ -1,5 +1,17 @@
 {
   "gui.ae2_gvt.machine_access.none_linked": "还没有连接机器",
   "gui.ae2_gvt.machine_access.none_linked.how": "拿机器连接器潜行右键这个方块，再右键机器",
-  "gui.ae2_gvt.machine_access.also_hint": "拿着方块点一下：这台机器也算那一种。空手点：清除"
+  "gui.ae2_gvt.machine_access.also_hint": "拿着方块点一下：这台机器也算那一种。空手点：清除",
+  "message.ae2_gvt.pattern_terminal.no_machine": "样板留在槽位里：没有指定机器，要放进样板供应器用",
+  "message.ae2_gvt.pattern_terminal.no_hub": "样板留在槽位里：网络上没有运行中的中枢，指定的机器没有记下来",
+  "message.ae2_gvt.pattern_terminal.not_recipe": "%s做不出这个配方。要照工作台的格子摆，产物也要一样",
+  "message.ae2_gvt.pattern_terminal.stored": "已放进中枢",
+  "message.ae2_gvt.pattern_terminal.changed": "中枢里已有这张样板，改成送到%s",
+  "message.ae2_gvt.pattern_terminal.same": "中枢里已有相同的样板，这张留在槽位里",
+  "message.ae2_gvt.pattern_terminal.full": "中枢已满，样板留在槽位里",
+  "gui.ae2_gvt.pattern_terminal.machine": "机器",
+  "gui.ae2_gvt.pattern_terminal.machine.empty": "还没有指定这张样板给哪种机器",
+  "gui.ae2_gvt.pattern_terminal.machine.how": "拿着机器点一下。放工作台时，写的是合成配方",
+  "gui.ae2_gvt.pattern_terminal.machine.is": "送到：%s",
+  "gui.ae2_gvt.pattern_terminal.machine.clear": "拿别的机器点一下可以更换；空手点或右键清除"
 }

@@ -155,7 +155,7 @@
   "gui.twinstar.graph.after.click": "times",
   "gui.twinstar.graph.after.max_runs": "times",
   "gui.twinstar.graph.after.max_batch": "runs",
-  "gui.twinstar.graph.back_to_hub": "Back to hub",
+  "gui.twinstar.graph.back_to_hub": "Back",
   "gui.twinstar.graph.fit": "Fit",
   "gui.twinstar.graph.inputs": "Takes:"
 }

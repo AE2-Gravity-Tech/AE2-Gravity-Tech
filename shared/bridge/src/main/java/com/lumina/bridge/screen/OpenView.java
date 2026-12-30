@@ -124,20 +124,7 @@ public final class OpenView implements View.Controls {
         view.draw(canvas);
         for (int i = 0; i < buttons.size(); i++) {
             boolean under = i == buttonAt(mouseX, mouseY);
-            int left = buttonLeft(), top = buttonTop(i);
-            canvas.fill(left, top, SIZE, SIZE, under ? 0xFFA082F0 : 0xFF4E4474);
-            canvas.fill(left + 1, top + 1, SIZE - 2, SIZE - 2, under ? 0xFF2C2642 : 0xFF1E1C2C);
-            List<String> icon = buttons.get(i).icon();
-            for (int row = 0; row < icon.size(); row++)
-                for (int column = 0; column < icon.get(row).length(); column++)
-                    if (icon.get(row).charAt(column) == '#')
-                        canvas.fill(left + 4 + column, top + 4 + row, 1, 1, 0xFFDEDEEA);
-            String label = buttons.get(i).label();
-            if (label != null)
-                canvas.text(Text.plain(label), left + (SIZE - canvas.width(Text.plain(label))) / 2 + 1, top + 4, 0xFFDEDEEA);
-            Key thing = buttons.get(i).thing();
-            if (thing != null)
-                canvas.key(thing, left + 2, top + 2, SIZE - 4);
+            SideButtons.draw(canvas, buttons.get(i), buttonLeft(), buttonTop(i), under);
         }
         if (bar != null) {
             int top = bar.top + bar.knob();

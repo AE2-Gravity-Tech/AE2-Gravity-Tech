@@ -46,6 +46,8 @@ import cpw.mods.fml.relauncher.Side;
 
 /** Our screens, and the two packets between a screen and its panel; and the way for the one of {@link LegacyLooks}. */
 public final class LegacyScreens implements IGuiHandler {
+    /** Numbers of screens that are no {@link ScreenSpec}: a terminal on the side added to the first, and one in the player's slot x. */
+    static final int ON_CABLE = 1000, CARRIED = 2000;
     private static final List<ScreenSpec> SCREENS = new ArrayList<>();
     private static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel(ModId.ID);
 
@@ -66,10 +68,56 @@ public final class LegacyScreens implements IGuiHandler {
         player.openGui(LegacyEntry.self, SCREENS.indexOf(spec), machine.level(), machine.pos().x(), machine.pos().y(), machine.pos().z());
     }
 
+    /** The part a terminal's number means; null when it is not there any more. */
+    private static @Nullable TerminalPart part(int id, World world, int x, int y, int z) {
+        //? if >=1.8 {
+        return world.getTileEntity(new BlockPos(x, y, z)) instanceof appeng.api.parts.IPartHost host
+                && host.getPart(appeng.api.util.AEPartLocation.fromOrdinal(id - ON_CABLE)) instanceof TerminalPart part ? part : null;
+        //?} else {
+        /*return world.getTileEntity(x, y, z) instanceof appeng.api.parts.IPartHost host
+                && host.getPart(net.minecraftforge.common.util.ForgeDirection.getOrientation(id - ON_CABLE)) instanceof TerminalPart part ? part : null;
+        *///?}
+    }
+
+    /** AE2's further screens ask the container where it was opened. */
+    private static <C extends appeng.container.AEBaseContainer> C opened(C container, Object on, World world, int x, int y, int z, int side) {
+        appeng.container.ContainerOpenContext context = new appeng.container.ContainerOpenContext(on);
+        context.setWorld(world);
+        context.setX(x);
+        context.setY(y);
+        context.setZ(z);
+        //? if >=1.8 {
+        context.setSide(appeng.api.util.AEPartLocation.fromOrdinal(side));
+        //?} else {
+        /*context.setSide(net.minecraftforge.common.util.ForgeDirection.getOrientation(side));
+        *///?}
+        container.setOpenContext(context);
+        return container;
+    }
+
+    /** One that is open without a screen, for the checks. */
+    public static appeng.container.implementations.ContainerPatternTerm open(EntityPlayerMP player, TerminalPart part) {
+        TerminalContainer open = new TerminalContainer(player.inventory, part);
+        player.openContainer = open;
+        return open;
+    }
+
     // ── IGuiHandler ──
 
     @Override
     public @Nullable Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id >= CARRIED) {
+            TerminalItem.Host host = TerminalItem.host(player, x);
+            //? if >=1.8 {
+            return host == null ? null : opened(new TerminalContainer.Carried(player.inventory, host), host, world, x, y, z, 6);
+            //?} else {
+            /*return host == null ? null : opened(new TerminalContainer(player.inventory, host), host, world, x, y, z, 6);
+            *///?}
+        }
+        if (id >= ON_CABLE) {
+            TerminalPart part = part(id, world, x, y, z);
+            return part == null ? null : opened(new TerminalContainer(player.inventory, part), part, world, x, y, z, id - ON_CABLE);
+        }
         //? if >=1.8 {
         return world.getTileEntity(new BlockPos(x, y, z)) instanceof MachineTile machine ? new MachineContainer(player, SCREENS.get(id), machine) : null;
         //?} else {
@@ -78,14 +126,22 @@ public final class LegacyScreens implements IGuiHandler {
     }
 
     @Override
-    public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+    public @Nullable Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (id >= CARRIED) {
+            TerminalItem.Host host = TerminalItem.host(player, x);
+            return host == null ? null : new TerminalGui(player.inventory, host);
+        }
+        if (id >= ON_CABLE) {
+            TerminalPart part = part(id, world, x, y, z);
+            return part == null ? null : new TerminalGui(player.inventory, part);
+        }
         return new MachineGui(new MachineContainer(player, SCREENS.get(id), null));
     }
 
     // ── packets: to a container by its number, for when another one is open by then ──
 
     static void show(EntityPlayerMP player, int window, Data data) {
-        if (!(player instanceof GuiFakePlayer))
+        if (!(player instanceof net.minecraftforge.common.util.FakePlayer))
             CHANNEL.sendTo(new Shown(window, data), player);
     }
 
@@ -206,6 +262,8 @@ public final class LegacyScreens implements IGuiHandler {
             MachineGui.onThread(player -> {
                 if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
                     open.shown = packet.data;
+                else if (net.minecraft.client.Minecraft.getMinecraft().currentScreen instanceof TerminalGui gui && gui.inventorySlots.windowId == packet.window)
+                    gui.shown = packet.data;
             });
             return null;
         }
@@ -253,7 +311,7 @@ public final class LegacyScreens implements IGuiHandler {
         }
 
         private static void arrived(Act packet, EntityPlayerMP player) {
-            if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
+            if (player.openContainer instanceof Talks open && player.openContainer.windowId == packet.window)
                 open.act(player, packet.what, packet.value);
         }
     }

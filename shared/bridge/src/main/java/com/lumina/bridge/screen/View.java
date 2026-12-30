@@ -64,6 +64,11 @@ public interface View {
             return null;
         }
 
+        /** Looks like a slot with {@link #thing} in it. Only on a screen that is not ours. */
+        default boolean isSlot() {
+            return false;
+        }
+
         /** Asked before each frame: the next one takes its place while it is not there. */
         default boolean isThere() {
             return true;

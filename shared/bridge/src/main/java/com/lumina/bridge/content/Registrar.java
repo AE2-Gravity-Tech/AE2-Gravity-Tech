@@ -12,6 +12,8 @@ public interface Registrar {
 
     void screen(ScreenSpec spec);
 
+    void terminal(TerminalSpec spec);
+
     default void page(PageSpec spec) {
         PageLine.add(spec);
     }

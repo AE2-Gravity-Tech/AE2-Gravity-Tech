@@ -16,7 +16,7 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
 /** Any machine's open screen: its slots, then the player's. */
-public final class MachineContainer extends Container {
+public final class MachineContainer extends Container implements Talks {
     final ScreenSpec spec;
     private final EntityPlayer player;
     /** On the server only, as is the machine. */
@@ -106,7 +106,8 @@ public final class MachineContainer extends Container {
         }
     }
 
-    void act(EntityPlayerMP from, String what, int value) {
+    @Override
+    public void act(EntityPlayerMP from, String what, int value) {
         if (panel != null && canInteractWith(from))
             panel.act(new LegacyPlayer(from), what, value);
     }

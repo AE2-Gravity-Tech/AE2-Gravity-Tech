@@ -239,6 +239,10 @@ public final class EngineCheck {
             }
 
             @Override
+            public void terminal(com.lumina.bridge.content.TerminalSpec spec) {
+            }
+
+            @Override
             public void screen(com.lumina.bridge.screen.ScreenSpec spec) {
             }
 

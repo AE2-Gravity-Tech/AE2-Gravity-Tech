@@ -210,6 +210,19 @@ public final class NetworkEngine implements NetworkService {
         return network.writeKey(key);
     }
 
+    public enum Stored {DONE, ALREADY_THERE, NO_ROOM}
+
+    /** Puts a written pattern into the first hub that has room. */
+    public Stored store(Key pattern) {
+        for (NetworkHost host : hosts)
+            if (host.patterns().contains(pattern))
+                return Stored.ALREADY_THERE;
+        for (NetworkHost host : hosts)
+            if (host.isActive() && host.store(pattern))
+                return Stored.DONE;
+        return Stored.NO_ROOM;
+    }
+
     private void saveBook() {
         NetworkHost host = first();
         if (host != null)

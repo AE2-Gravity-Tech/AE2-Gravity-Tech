@@ -85,6 +85,10 @@ dependencies {
     (property("run_with") as String).split(" ").forEach { runtimeOnly(it.removeSuffix("+")) { isTransitive = it.endsWith("+") } }     // +: with what it needs itself
 }
 
+// interfaces of other mods that AE2's classes name: empty, never packed
+val stubs = sourceSets.create("stubs") { java.srcDir(rootProject.file("bridge/legacy/stubs")) }
+dependencies { compileOnly(stubs.output) }
+
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is
 val modId = tasks.register("modId") {
     val id = project.property("mod_id") as String

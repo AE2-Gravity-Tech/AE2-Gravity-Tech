@@ -56,6 +56,12 @@ public final class BlockPictures {
             event.getMap().registerSprite(new ResourceLocation(ModId.ID, "block/" + picture));
     }
 
+    /** AE2 colours its own the same way. */
+    @SubscribeEvent
+    public void colours(net.minecraftforge.client.event.ColorHandlerEvent.Item event) {
+        event.getItemColors().registerItemColorHandler(new appeng.client.render.StaticItemColor(appeng.api.util.AEColor.TRANSPARENT), blocks.parts.toArray(new Item[0]));
+    }
+
     @SubscribeEvent
     public void baked(ModelBakeEvent event) {
         for (ModelResourceLocation name : event.getModelRegistry().getKeys())
@@ -67,6 +73,8 @@ public final class BlockPictures {
     static void start(Blocks blocks) {
         EffectRenderer.start();
         ModelRegistry.registerModid(ModId.ID);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
+        blocks.parts.forEach(appeng.api.AEApi.instance().partHelper()::setItemBusRenderer);
         for (SpecBlock block : blocks.blocks) {
             if (block.spec.turn() == BlockSpec.Turn.FRONT)
                 property(block, new Named("facing", "north") {
@@ -99,6 +107,14 @@ public final class BlockPictures {
             if (block.spec.formed())
                 property(block, new Named("formed", "false"));      // only its picture is another one, never the world: see DressedModel
         }
+    }
+
+    @cpw.mods.fml.common.eventhandler.SubscribeEvent
+    public void pictures(net.minecraftforge.client.event.TextureStitchEvent.Pre event) {
+        String[] shades = {"bright", "medium", "dark"};
+        if (event.map.getTextureType() == 0)
+            for (int i = 0; i < shades.length; i++)
+                TerminalPart.SHADES[i] = event.map.registerIcon(ModId.ID + ":part/twin_star_pattern_terminal_" + shades[i]);
     }
 
     private static void property(Block block, Named property) {

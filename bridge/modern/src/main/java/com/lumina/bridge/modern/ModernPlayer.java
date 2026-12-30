@@ -30,10 +30,14 @@ record ModernPlayer(ServerPlayer player) implements Player {
 
     @Override
     public void hint(Text text) {
+        hint(component(text));
+    }
+
+    void hint(Component text) {
         //? if >=26.1 {
-        /*player.sendOverlayMessage(component(text));
+        /*player.sendOverlayMessage(text);
         *///?} else {
-        player.displayClientMessage(component(text), true);
+        player.displayClientMessage(text, true);
         //?}
     }
 

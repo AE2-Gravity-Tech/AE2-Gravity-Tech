@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /** Any machine's open screen: its slots, then the player's. */
-public final class MachineMenu extends AbstractContainerMenu {
+public final class MachineMenu extends AbstractContainerMenu implements Talks {
     final ScreenSpec spec;
     private final Player player;
     /** On the server only, as is the machine. */
@@ -85,7 +85,13 @@ public final class MachineMenu extends AbstractContainerMenu {
         }
     }
 
-    void act(ServerPlayer from, String what, int value) {
+    @Override
+    public void shown(Data data) {
+        shown = data;
+    }
+
+    @Override
+    public void act(ServerPlayer from, String what, int value) {
         if (panel != null && stillValid(from))
             panel.act(new ModernPlayer(from), what, value);
     }

@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 8)
+    inputs.property("rules", 9)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -147,8 +147,53 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/items/$block.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$block"))))
         }
 
+        /** What sits on a cable: AE2's frame round three pictures of ours, which it colours. AE2 for 1.7.10 has no models: the bridge draws them there. */
+        fun part(id: String) {
+            val shades = listOf("bright", "medium", "dark")
+            for (shade in shades) {
+                texture("$ns:part/${id}_$shade")
+                if (number == 710)
+                    to.resolve("assets/$ns/textures/part/${id}_$shade.png").copyTo(to.resolve("assets/$ns/textures/blocks/part/${id}_$shade.png"), overwrite = true)
+            }
+            if (number == 710)
+                return
+            val ae2 = if (number < 1300) "appliedenergistics2" else "ae2"
+            for (state in listOf("on", "off")) {
+                val json = read(source("assets/$ns/models/part/${id}_$state.json"))
+                if (number != 2001 && number != 2101)
+                    json.remove("render_type")
+                (json["parent"] as String?)?.let { json["parent"] = it.replace("ae2:", "$ae2:") }
+                if (number < 1300 && state == "on") {       // how AE2 lights them there
+                    json["ae2_uvl_marker"] = true
+                    json["elements"] = (json["elements"] as List<*>).map { e ->
+                        (e as Map<*, *>) + ("faces" to (e["faces"] as Map<*, *>).mapValues { (_, face) ->
+                            (face as Map<*, *>).filterKeys { it != "neoforge_data" } + ("uvlightmap" to mapOf("sky" to 0.007, "block" to 0.007)) })
+                    }
+                }
+                val text = JsonOutput.toJson(json)
+                write("assets/$ns/models/part/${id}_$state.json", if (number == 2001) text.replace("\"neoforge_data\"", "\"forge_data\"") else text)
+            }
+            // in the hand; what only the older ones have of it is AE2's own
+            val front = if (number < 1300) "$ae2:items/part/pattern_terminal" else "ae2:part/pattern_encoding_terminal"
+            write("assets/$ns/models/item/$id.json", JsonOutput.toJson(mapOf("parent" to if (number < 1300) "$ae2:item/part/display" else "ae2:item/display_base",
+                "textures" to (if (number < 2100) mapOf("front" to front) else mapOf()) + shades.associate { "front_$it" to "$ns:part/${id}_$it" }) +
+                (if (number == 2001 || number == 2101) mapOf("render_type" to "minecraft:cutout") else mapOf())))
+            if (number >= 260100) {
+                write("assets/$ns/items/$id.json", source("assets/$ns/items/$id.json").readText())
+                fun status(active: String, powered: String, unpowered: String) = mapOf("type" to "ae2:status_indicator", "active" to active, "powered" to powered, "unpowered" to unpowered)
+                write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
+                    mapOf("type" to "ae2:model", "model" to "ae2:part/display_base"),
+                    status("$ns:part/${id}_on", "$ns:part/${id}_on", "$ns:part/${id}_off"),
+                    status("ae2:part/display_status_has_channel", "ae2:part/display_status_on", "ae2:part/display_status_off"))))))
+            }
+        }
+
         val items = content.resolve("items.txt").readLines().filter { it.isNotBlank() }
         for (item in items) {
+            if (newest.resolve("assets/$ns/models/part/${item}_on.json").exists()) {
+                part(item)
+                continue
+            }
             model("$ns:item/$item")
             if (number >= 260100)
                 write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item"))))

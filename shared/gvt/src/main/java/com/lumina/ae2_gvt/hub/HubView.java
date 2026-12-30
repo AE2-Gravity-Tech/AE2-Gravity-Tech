@@ -16,7 +16,7 @@ import static com.lumina.ae2_gvt.hub.HubPanel.GUI;
 import static com.lumina.ae2_gvt.hub.HubPanel.ROWS;
 
 /** The controller's screen as the player sees it. */
-final class HubView implements View {
+public final class HubView implements View {
     private static final int LABEL = 0xFF404040, VALUE = 0xFF2A2A40, COUNT = 0xFF606070;
     /** Running: blue; not running: orange. Told apart without red and green, and in words. */
     private static final int ON = 0xFF2F6FB0, OFF = 0xFFB0601C;
@@ -27,7 +27,7 @@ final class HubView implements View {
     private static final List<String> TRAY = List.of("...##...", "...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "########");
 
     /** Two boxes and what joins them. */
-    private static final List<String> GRAPH = List.of("###.....", "#.#.....", "####....", "...#....", "...#.###", "...###.#", ".....###", "........");
+    public static final List<String> GRAPH = List.of("###.....", "#.#.....", "####....", "...#....", "...#.###", "...###.#", ".....###", "........");
 
     /** A star; struck through while it is off. */
     private static final List<String> STAR = List.of("...#....", "...#....", "..###...", "#######.", "..###...", "...#....", "...#....", "........"),

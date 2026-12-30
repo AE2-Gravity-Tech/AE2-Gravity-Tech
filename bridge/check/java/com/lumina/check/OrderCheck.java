@@ -80,6 +80,26 @@ public final class OrderCheck {
         /** A cable at {@code pos}, put onto the block below it. */
         void cable(Pos below, Pos pos);
 
+        // our pattern terminal
+
+        /** Puts one on the south side of a cable. */
+        void terminal(Pos cable);
+
+        /**
+         * Lays a pattern out in it, with a blank one in its slot, and has it written.
+         *
+         * @param machine clicked onto the machine's place; null to clear that
+         * @param in      place by place
+         * @return what is in the slot for the written one then, which is emptied; null for nothing
+         */
+        Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out);
+
+        /** Puts a written pattern into its slot and takes it out again. */
+        void look(Pos cable, Key pattern);
+
+        /** What the terminal remembers. */
+        com.lumina.bridge.data.Data terminalData(Pos cable);
+
         /** Breaks the block as a player does, with what falls out of it. */
         void breakBlock(Pos pos);
 
