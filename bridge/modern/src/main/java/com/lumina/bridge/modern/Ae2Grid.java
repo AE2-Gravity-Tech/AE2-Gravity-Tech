@@ -16,6 +16,7 @@ import appeng.crafting.pattern.AEProcessingPattern;
 import appeng.crafting.pattern.AESmithingTablePattern;
 import appeng.crafting.pattern.AEStonecuttingPattern;
 import appeng.me.service.CraftingService;
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
@@ -36,6 +37,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /** AE2's side of the engine: a service of every ME network, which shows the network as a {@link Network}. */
@@ -82,6 +84,16 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
     private final class Net implements Network {
         private @Nullable ServerLevel level() {
             return hosts.isEmpty() ? null : hosts.get(0).level;
+        }
+
+        @Override
+        public void tell(UUID player, Text message) {
+            ServerLevel level = level();
+            if (level == null)
+                return;
+            var recipient = level.getServer().getPlayerList().getPlayer(player);
+            if (recipient != null)
+                new ModernPlayer(recipient).tell(message);
         }
 
         private IActionSource source() {

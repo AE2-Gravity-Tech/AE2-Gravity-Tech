@@ -179,6 +179,9 @@ public final class GameCheck {
         expect(site.priority() == 7 && !site.isHub() && site.host() == provider, "the site is the provider");
         expect(site.push(pattern, List.of(new HashMap<>(Map.of(ore, 5L)), new HashMap<>(Map.of(coal, 2L)))), "a run is taken");
         expect(got.equals(List.of(Map.of("minecraft:iron_ore", 5L), Map.of("minecraft:coal", 2L))), "slot by slot: " + got);
+        got.clear();
+        expect(site.pushFixedRuns(pattern, new Key[]{ore, coal}, new long[]{5, 2}, 1) == 1, "fixed inputs");
+        expect(got.equals(List.of(Map.of("minecraft:iron_ore", 5L), Map.of("minecraft:coal", 2L))), "fixed slots: " + got);
         takes[0] = false;
         long[] amounts = {5, 2};
         expect(!site.pushFixed(pattern, new Key[]{ore, coal}, amounts, 1) && amounts[0] == 2 && amounts[1] == 2, "3 ore were kept: " + amounts[0] + ", " + amounts[1]);

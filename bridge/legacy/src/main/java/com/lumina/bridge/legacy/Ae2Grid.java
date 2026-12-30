@@ -6,9 +6,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
@@ -35,6 +37,7 @@ import appeng.api.storage.data.IAEItemStack;
 import appeng.api.storage.data.IAEStack;
 
 import net.minecraft.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.oredict.OreDictionary;
 
@@ -100,6 +103,24 @@ public final class Ae2Grid implements Ae2Engine {
 
     private final class Net implements Network {
         private final Contents storage = Ae2Stacks.storage(grid, () -> hosts.isEmpty() ? null : hosts.get(0));
+
+        @Override
+        public void tell(UUID player, Text message) {
+            WorldServer level = world();
+            if (level == null)
+                return;
+            //? if >=1.8 {
+            EntityPlayerMP recipient = level.getMinecraftServer().getPlayerList().getPlayerByUUID(player);
+            if (recipient != null)
+                new LegacyPlayer(recipient).tell(message);
+            //?} else {
+            /*for (Object online : net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().playerEntityList)
+                if (online instanceof EntityPlayerMP recipient && player.equals(recipient.getUniqueID())) {
+                    new LegacyPlayer(recipient).tell(message);
+                    return;
+                }
+            *///?}
+        }
 
         /** These versions of AE2 do not hand out their list, so everything that provides patterns is asked. */
         @Override

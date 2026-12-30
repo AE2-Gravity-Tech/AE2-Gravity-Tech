@@ -52,6 +52,11 @@ public final class ModernEntry implements Platform {
                 Worlds.forget(level);
         });
         appeng.api.networking.GridServices.register(Ae2Engine.class, Ae2Grid.class);
+        //? if <1.21 {
+        /*ModList.get().getModContainerById("gtlcore")
+                .filter(mod -> "1.2.3.0-fix8".equals(mod.getModInfo().getVersion().toString()))
+                .ifPresent(mod -> GtlLegacyBuffer.register());
+        *///?}
         ModContent.startAll(this);
         ModernStructures.INSTANCE.start();
     }

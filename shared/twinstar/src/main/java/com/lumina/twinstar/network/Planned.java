@@ -3,11 +3,14 @@ package com.lumina.twinstar.network;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkOrder;
 import com.lumina.twinstar.algorithm.cache.Snapshot;
+import com.lumina.twinstar.algorithm.execution.HubState;
 import com.lumina.twinstar.algorithm.execution.KeyIndex;
 import com.lumina.twinstar.algorithm.model.Amount;
 import com.lumina.twinstar.algorithm.model.AmountMap;
 import com.lumina.twinstar.algorithm.model.Pattern;
 import com.lumina.twinstar.algorithm.planning.Plan;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,9 +21,21 @@ import java.util.function.BiConsumer;
  *
  * @param exact what was asked for, of any size
  * @param fits  whether the hub has the capacity for it
- * @param nanos how long planning took
+ * @param nanos elapsed time including network capture, queueing and planning
  */
-public record Planned(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long nanos) implements NetworkOrder {
+public record Planned(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long nanos,
+                      @Nullable HubState.Prepared prepared, Amount total) implements NetworkOrder {
+    public Planned(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long nanos) {
+        this(what, exact, plan, snapshot, index, fits, nanos, null,
+                fits ? EngineJob.totalOf(index, plan, snapshot) : Amount.ZERO);
+    }
+
+    static Planned prepare(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long start) {
+        HubState.Prepared prepared = fits ? new HubState.Prepared(plan, snapshot) : null;
+        Amount total = fits ? EngineJob.totalOf(index, plan, snapshot) : Amount.ZERO;
+        return new Planned(what, exact, plan, snapshot, index, fits, System.nanoTime() - start, prepared, total);
+    }
+
     /** What the plan makes: with "as many as there is material for" that may be less than was asked. */
     @Override
     public long amount() {

@@ -99,6 +99,7 @@ public final class OrderCheck {
     private Hub hub;
     private HostNode node;
     private Future<Planned> planning;
+    private NetworkJob competing;
 
     public OrderCheck(World world, Stage stage) {
         this.world = world;
@@ -346,8 +347,30 @@ public final class OrderCheck {
                 same(engine().jobs().size(), 0, "and its button cancels it");
                 same(stage.stored(DRIVE, ore), 4L, "the ore is back");
                 same(stage.isPlannedByAe2ForMachines(TERMINAL, planks), true, "what machines ask for stays with AE2");
+                stage.orderAtTerminal(TERMINAL, ingot, 6);
+                next();
+                break;
+            case 15:
+                if (stage.planAtTerminal() == null)
+                    break;
+                same(stage.planAtTerminal(), "complete", "all four ore available at preview");
+                // The earlier three-ingot plan takes two ore just before the player confirms.
+                start(planned());
+                competing = engine().jobs().get(0);
+                competing.setSuspended(true);
+                stage.startAtTerminal();
+                same(engine().jobs().size(), 2, "the stale order waits for a new plan");
+                next();
+                break;
+            case 16:
+                if (engine().jobs().size() > 1)
+                    break;
+                same(engine().jobs(), Collections.singletonList(competing), "only the competing order remains");
+                same(stage.stored(DRIVE, ore), 2L, "the failed retry kept no ore");
+                competing.cancel();
+                same(stage.stored(DRIVE, ore), 4L, "all ore accounted for after a stale preview");
                 node.destroy();
-                return said.append(" ordered, watched and cancelled in AE2's own screens").toString();
+                return said.append(" ordered, watched, cancelled and replanned in AE2's own screens").toString();
             default:
                 throw new IllegalStateException();
         }

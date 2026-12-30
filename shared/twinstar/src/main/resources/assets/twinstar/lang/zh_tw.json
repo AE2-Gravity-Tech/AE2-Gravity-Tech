@@ -1,3 +1,11 @@
 {
-  "gui.twinstar.hub_name": "雙星調度中樞"
+  "gui.twinstar.hub_name": "雙星調度中樞",
+  "message.twinstar.replan.pending": "正在重新規劃「%s」，尚未開工。",
+  "message.twinstar.replan.started": "「%s」已開工。",
+  "message.twinstar.replan.missing": "「%s」未開工，缺少 %s × %s。",
+  "message.twinstar.replan.incomplete": "「%s」未開工，請檢查樣板和機器。",
+  "message.twinstar.replan.capacity": "「%s」未開工，中樞剩餘容量不足。",
+  "message.twinstar.replan.changed": "「%s」未開工，無法取得所需材料。請確認庫存後重新下單。",
+  "message.twinstar.replan.timeout": "「%s」未開工，重新規劃逾時。請重新下單。",
+  "message.twinstar.replan.failed": "「%s」未開工，重新規劃失敗。請查看伺服器日誌。"
 }

@@ -31,22 +31,8 @@ val perVersion = setOf("Nbt.java", "Keys.java", "Positions.java", "Wire.java")
 
 // Lines put right on the way in, by file. The checkout is Java 21 and this is 17; and the engine must not compare item names itself,
 // since before Minecraft 1.13 one name covers many things (Key.variety). A line that is no longer there stops the build.
-// The engine that works through a pattern's own steps (Flow) is not merged there yet; its lines are only looked for once it is.
-val hasFlow = engine.resolve("core/twinstar-core/src/main/java/com/lumina/twinstar/algorithm/model/Flow.java").exists()
 val edits = mapOf(
     "Amount.java" to listOf("Math.ceilDiv(small, o.small)" to "-Math.floorDiv(-small, o.small)"),
-    "HubState.java" to listOf(
-        "if (envNow.index().key(pat.subMachine(i)) instanceof Key k &&" to "if ((Object) envNow.index().key(pat.subMachine(i)) instanceof Key k &&",
-        "kinds.add(k.id());" to "kinds.add(k.variety());",
-        "return a != null && a.kind() == Key.Kind.ITEM && a.id().equals(b.id());" to "return a != null && a.kind() == Key.Kind.ITEM && a.sameVariety(b);",
-        "isMachine(level.blockItemId(pos), pat, env) || isMachine(idOf(m.access.getMachine()), pat, env)"
-            to "isMachine(level.blockVariety(pos), pat, env) || isMachine(varietyOf(m.access.getMachine()), pat, env)",
-        "private static @Nullable String idOf(@Nullable Key item) {\n        return item == null ? null : item.id();"
-            to "private static @Nullable String varietyOf(@Nullable Key item) {\n        return item == null ? null : item.variety();",
-        "private static boolean isMachine(@Nullable String itemId, Pattern pat, ExecutionEnv env) {\n        if (itemId == null || itemId.equals(\"minecraft:air\"))"
-            to "private static boolean isMachine(@Nullable String variety, Pattern pat, ExecutionEnv env) {\n        if (variety == null)",
-        "machine.kind() == Key.Kind.ITEM && machine.id().equals(itemId);" to "machine.kind() == Key.Kind.ITEM && machine.variety().equals(variety);",
-    ) + if (hasFlow) listOf("if (!held.id().equals(tool.id()))" to "if (!held.sameVariety(tool))") else listOf(),
     "FlowRunner.java" to listOf("if (feed.tools.get(i).id().equals(tool.id()))" to "if (feed.tools.get(i).sameVariety(tool))"),
     "FlowTest.java" to listOf(
         "public String blockItemId(Pos pos) { return pos.equals(AT) ? TestKeys.item(ALTAR).id() : \"minecraft:air\"; }"

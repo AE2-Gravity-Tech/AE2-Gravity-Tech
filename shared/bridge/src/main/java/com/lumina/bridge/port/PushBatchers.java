@@ -19,6 +19,18 @@ public final class PushBatchers {
             BATCHERS.add(batcher);
     }
 
+    public static boolean prefersFullBatch(PatternSite site, Object pattern) {
+        for (PushBatcher batcher : BATCHERS) {
+            try {
+                if (batcher.prefersFullBatch(site, pattern))
+                    return true;
+            } catch (RuntimeException | LinkageError unavailable) {
+                // Missing optional integration. Preserve immediate dispatch.
+            }
+        }
+        return false;
+    }
+
     public static PatternSite.ReusableBatch prepareReusable(PatternSite site, Object pattern, long wanted) {
         for (var batcher : BATCHERS) {
             try {

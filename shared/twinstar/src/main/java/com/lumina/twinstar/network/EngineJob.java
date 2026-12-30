@@ -2,11 +2,13 @@ package com.lumina.twinstar.network;
 
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkJob;
+import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.execution.Job;
 import com.lumina.twinstar.algorithm.execution.KeyIndex;
 import com.lumina.twinstar.algorithm.execution.Task;
 import com.lumina.twinstar.algorithm.model.Amount;
 import com.lumina.twinstar.algorithm.model.AmountMap;
+import com.lumina.twinstar.algorithm.planning.Plan;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,19 +22,28 @@ final class EngineJob implements NetworkJob {
     private final Amount total;
 
     EngineJob(NetworkEngine engine, KeyIndex index, Job job) {
+        this(engine, index, job, totalOf(index, job.plan, job.snapshot()));
+    }
+
+    EngineJob(NetworkEngine engine, KeyIndex index, Job job, Amount total) {
         this.engine = engine;
         this.index = index;
         this.job = job;
+        this.total = total;
+    }
+
+    /** Uses only immutable plan data and the thread-safe key index, before claiming any stock. */
+    static Amount totalOf(KeyIndex index, Plan plan, Snapshot snapshot) {
         AmountMap all = new AmountMap();
-        job.plan.patternTimes.forEach((id, runs) -> Planned.addOutputs(all, job.snapshot().pattern(id), runs));
-        this.total = inItems(all);
+        plan.patternTimes.forEach((id, runs) -> Planned.addOutputs(all, snapshot.pattern(id), runs));
+        return inItems(index, all);
     }
 
     /**
      * Counted the way AE2 counts its own jobs: each sort of thing divided by its units for one item. Without that the thousandths of the
      * fluids already made would outweigh the items still to make.
      */
-    private Amount inItems(AmountMap... amounts) {
+    private static Amount inItems(KeyIndex index, AmountMap... amounts) {
         Map<Integer, Amount> byUnit = new HashMap<>();
         for (AmountMap map : amounts)
             map.forEach((id, amount) -> {
@@ -73,7 +84,7 @@ final class EngineJob implements NetworkJob {
     /** What machines are at counts as left: it is not done until the products come back. */
     @Override
     public long left() {
-        return inItems(pending(), job.outstanding()).min(total).saturatedLong();
+        return inItems(index, pending(), job.outstanding()).min(total).saturatedLong();
     }
 
     @Override

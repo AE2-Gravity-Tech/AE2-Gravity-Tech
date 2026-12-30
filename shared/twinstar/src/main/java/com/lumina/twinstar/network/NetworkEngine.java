@@ -1,12 +1,16 @@
 package com.lumina.twinstar.network;
 
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
+import com.lumina.bridge.data.DataList;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
+import com.lumina.bridge.network.NetworkJob;
 import com.lumina.bridge.network.NetworkOrder;
 import com.lumina.bridge.network.NetworkService;
 import com.lumina.bridge.network.Refusal;
+import com.lumina.corelib.util.BigAmountFormat;
 import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.cache.TheoryLayer;
 import com.lumina.twinstar.algorithm.execution.ExecutionEnv;
@@ -29,17 +33,18 @@ import com.lumina.twinstar.algorithm.planning.Planner;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -50,11 +55,12 @@ import java.util.function.Consumer;
 /**
  * The twin-star engine on one network. It works while the network has a hub; the first hub has the jobs.
  * <p>
- * Threads: the theory layer and planning are on one background thread, all their changes queued there; the jobs, the network's storage
+ * Threads: each network queues its theory updates and plans in order on a shared worker pool; the jobs, the network's storage
  * and its patterns are only touched on the server thread.
  */
 public final class NetworkEngine implements NetworkService {
-    private static final ExecutorService ENGINE = Executors.newSingleThreadExecutor(r -> {
+    private static final int WORKERS = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+    private static final ExecutorService ENGINE = Executors.newFixedThreadPool(WORKERS, r -> {
         Thread t = new Thread(r, "TwinStar Engine");
         t.setDaemon(true);
         return t;
@@ -69,23 +75,37 @@ public final class NetworkEngine implements NetworkService {
     private static final Amount UNLIMITED = Amount.of(BigInteger.ONE.shiftLeft(1 << 16));
 
     private final Network network;
+    private final Executor worker;
     private final NetworkStock store;
     private final Set<NetworkHost> hosts = new LinkedHashSet<>();
     private final KeyIndex index = new KeyIndex();
     private final PatternReader reader = new PatternReader(index);
     private final TheoryLayer theory = new TheoryLayer();       // engine thread only
-    private final ConcurrentLinkedQueue<Runnable> patternChanges = new ConcurrentLinkedQueue<>();
+    private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
+    private @Nullable StockSnapshot previous;  // worker only
     private final HubState hub = new HubState();
-    private final Map<Job, EngineJob> views = new IdentityHashMap<>();
+    private final ArrayDeque<Replan> replans = new ArrayDeque<>();
+    private final Map<Job, NetworkJob> views = new IdentityHashMap<>();
     /** by the pattern's source */
-    private Map<Object, Known> known = new HashMap<>();
+    private final Map<Object, Known> known = new HashMap<>();
+    private long scan;
     private int nextPattern;
     private int ticks;
     private @Nullable Data pending;
     private boolean heldLastTick;
 
-    /** @param id -1: the engine does not use it */
-    private record Known(int id, int priority, boolean inHub) {
+    /** Server thread only. The scan number deduplicates offers without rebuilding a map every tick. */
+    private static final class Known {
+        final int id, priority;
+        final boolean inHub;
+        long seen;
+
+        Known(int id, int priority, boolean inHub, long seen) {
+            this.id = id; // -1 for a pattern the engine does not use
+            this.priority = priority;
+            this.inHub = inHub;
+            this.seen = seen;
+        }
     }
 
     /** How amounts count against the black hole: as in AE2's cells, 8 items or buckets a byte. */
@@ -95,9 +115,16 @@ public final class NetworkEngine implements NetworkService {
     };
 
     NetworkEngine(Network network) {
+        this(network, ENGINE);
+    }
+
+    NetworkEngine(Network network, Executor worker) {
+        this.worker = worker;
         this.network = network;
         this.store = new NetworkStock(network.storage());
         theory.setUnits(units);
+        if (Boolean.getBoolean("twinstar.dispatchDebug"))
+            hub.setDebugLog(java.util.logging.Logger.getLogger("TwinStar.Dispatch")::info);
     }
 
     // ── the hubs ──
@@ -128,6 +155,7 @@ public final class NetworkEngine implements NetworkService {
     public void removed(NetworkHost host) {
         if (host == first()) {
             host.park(jobsOf(host));
+            discardReplans();
             hub.forgetAll();
             pending = null;
         }
@@ -144,21 +172,25 @@ public final class NetworkEngine implements NetworkService {
             Data jobs = pending;
             pending = null;
             load(hub, jobs);
+            for (Data entry : jobs.getList("replans")) {
+                Key key = network.readKey(entry.getData("target"));
+                if (key != null) {
+                    Replan retry = retry(key, Amount.of(new BigInteger(entry.getString("amount"))), entry.getUUID("player"));
+                    retry.setSuspended(entry.getBoolean("suspended"));
+                }
+            }
         }
         if (hasHub()) {
             if (ticks++ % SYNC_TICKS == 0) {
                 syncPatterns();
                 StockSnapshot stock = stock();
-                ENGINE.execute(() -> {
-                    applyPatternChanges();
-                    theory.applyStock(stock);
-                    theory.flush();
-                });
+                enqueue(() -> refresh(stock));
             }
+            resumeReplan();
             hub.hubTick(env());
         }
         // what the hub holds changes all the time: a save must never find the block unchanged. Once more when it empties
-        boolean holds = hub.holdsAnything();
+        boolean holds = hub.holdsAnything() || !replans.isEmpty();
         if (holds || heldLastTick)
             host.changed();
         heldLastTick = holds;
@@ -167,16 +199,18 @@ public final class NetworkEngine implements NetworkService {
     // ── patterns and stock ──
 
     private void syncPatterns() {
-        Map<Object, Known> now = new HashMap<>();
+        scan++;
+        int seen = 0;
         List<Pattern> add = new ArrayList<>();
         List<Integer> remove = new ArrayList<>();
         for (Network.Offer offer : network.patterns()) {
             Object source = offer.pattern().source();
-            if (now.containsKey(source))
-                continue;
             Known old = known.get(source);
+            if (old != null && old.seen == scan)
+                continue;
+            seen++;
             if (old != null && old.priority == offer.priority() && old.inHub == offer.inHub()) {
-                now.put(source, old);
+                old.seen = scan;
                 continue;
             }
             Pattern made = null;
@@ -191,32 +225,70 @@ public final class NetworkEngine implements NetworkService {
             }
             if (old != null && old.id >= 0)
                 remove.add(old.id);
-            now.put(source, new Known(made == null ? -1 : made.id, offer.priority(), offer.inHub()));
+            known.put(source, new Known(made == null ? -1 : made.id, offer.priority(), offer.inHub(), scan));
         }
-        known.forEach((source, old) -> {
-            if (old.id >= 0 && !now.containsKey(source))
-                remove.add(old.id);
-        });
-        known = now;
+        if (seen < known.size())
+            known.values().removeIf(old -> {
+                if (old.seen == scan)
+                    return false;
+                if (old.id >= 0)
+                    remove.add(old.id);
+                return true;
+            });
         if (!add.isEmpty() || !remove.isEmpty())
-            patternChanges.add(() -> {
+            enqueue(() -> {
                 remove.forEach(theory::removePattern);
                 add.forEach(theory::addPattern);
             });
     }
 
-    /** Engine thread. */
-    private void applyPatternChanges() {
-        for (Runnable change; (change = patternChanges.poll()) != null; )
-            change.run();
+    /** Called on the server thread. An earlier order never sees a later pattern change.
+     * Keep updates independent of the cancellable order that requested them. */
+    private void enqueue(Runnable task) {
+        tail = tail.handleAsync((ignored, failure) -> {
+            if (failure != null)
+                Twinstar.platform().warn("Updating the twin-star network failed", failure);
+            task.run();
+            return null;
+        }, worker);
     }
 
+    private Snapshot refresh(StockSnapshot stock) {
+        StockSnapshot old = previous;
+        previous = null; // a failed refresh forces a full pass next time
+        if (old == null || stock.size() != old.size())
+            theory.applyStock(stock);
+        else
+            for (int i = 0; i < stock.size(); i++) {
+                Amount n = stock.stock(i);
+                if (!n.equals(old.stock(i)) || stock.isInfinite(i) != old.isInfinite(i))
+                    theory.onStockChanged(i, n, stock.isInfinite(i));
+            }
+        Snapshot snap = theory.flush();
+        previous = stock;
+        return snap;
+    }
+
+    /** Write straight into the snapshot. The index can grow during the first scan.
+     * Duplicate entries sum exactly even when they exceed a long. */
     private StockSnapshot stock() {
-        Map<Integer, Amount> byId = new LinkedHashMap<>();
-        network.storage().forEach((key, n) -> byId.merge(index.idOf(key), Amount.of(Math.max(0, n)), Amount::add));
-        AmountArray amounts = new AmountArray(index.size());
-        byId.forEach(amounts::set);
-        return new StockSnapshot(amounts, new BitSet());
+        class Counts implements BiConsumer<Key, Long> {
+            AmountArray amounts = new AmountArray(index.size());
+
+            @Override
+            public void accept(Key key, Long n) {
+                int id = index.idOf(key);
+                if (id >= amounts.size())
+                    amounts = amounts.resized(Math.max(id + 1, Math.max(16, amounts.size() * 2)));
+                if (n > 0)
+                    amounts.add(id, Amount.of(n));
+            }
+        }
+        Counts counts = new Counts();
+        network.storage().forEach(counts);
+        int size = index.size();
+        AmountArray amounts = counts.amounts;
+        return new StockSnapshot(amounts.size() == size ? amounts : amounts.resized(size), new BitSet());
     }
 
     // ── orders ──
@@ -227,28 +299,36 @@ public final class NetworkEngine implements NetworkService {
      * @param bestEffort as many as there is material for
      */
     public Future<Planned> plan(Key what, Amount amount, boolean bestEffort) {
+        return planAsync(what, amount, bestEffort);
+    }
+
+    CompletableFuture<Planned> planAsync(Key what, Amount amount, boolean bestEffort) {
+        long start = System.nanoTime();
         syncPatterns();
         int target = index.idOf(what);      // before the stock is read: that is as long as the index
         StockSnapshot stock = stock();
         Amount free = free();
-        return ENGINE.submit(() -> {
+        CompletableFuture<Planned> task = new CompletableFuture<>();
+        enqueue(() -> {
+            if (task.isCancelled())
+                return;
             try {
-                applyPatternChanges();
-                theory.applyStock(stock);
-                Snapshot snapshot = theory.flush();
-                long start = System.nanoTime();
+                Snapshot snapshot = refresh(stock);
                 OrderResult r = Planner.order(snapshot, stock, target, amount, bestEffort ? OrderMode.BEST_EFFORT : OrderMode.EXACT, free, new Overlay(), Deadline.NONE);
-                long nanos = System.nanoTime() - start;
+                if (task.isCancelled())
+                    return;
                 if (r instanceof OrderResult.Accepted accepted)
-                    return new Planned(what, amount, accepted.plan(), snapshot, index, true, nanos);
-                if (r instanceof OrderResult.Rejected rejected)
-                    return new Planned(what, amount, rejected.plan(), snapshot, index, false, nanos);
-                throw new IllegalStateException("planning took too long");
+                    task.complete(Planned.prepare(what, amount, accepted.plan(), snapshot, index, true, start));
+                else if (r instanceof OrderResult.Rejected rejected)
+                    task.complete(Planned.prepare(what, amount, rejected.plan(), snapshot, index, false, start));
+                else
+                    throw new IllegalStateException("planning took too long");
             } catch (RuntimeException | Error e) {
+                task.completeExceptionally(e);
                 Twinstar.platform().warn("Planning " + amount + " x " + what + " failed", e);
-                throw e;
             }
         });
+        return task;
     }
 
     private Amount free() {
@@ -271,19 +351,86 @@ public final class NetworkEngine implements NetworkService {
             return Started.refused(Refusal.TOO_BIG);
         if (!planned.isComplete())
             return Started.refused(Refusal.INCOMPLETE);
-        Job job = planned.plan().usage.compareTo(free()) > 0 ? null : hub.submit(planned.plan(), planned.snapshot(), env());
+        Job job = planned.plan().usage.compareTo(free()) > 0 ? null : hub.submit(planned.plan(), planned.snapshot(), env(), planned.prepared());
         if (job == null) {
-            Planned again;
-            try {
-                again = plan(planned.what(), planned.plan().amount, false).get(REPLAN_WAIT_MS, TimeUnit.MILLISECONDS);
-            } catch (Exception e) {
-                return Started.refused(Refusal.INCOMPLETE);
-            }
-            if (!again.fits())
-                return Started.refused(Refusal.TOO_BIG);
-            job = again.isComplete() ? hub.submit(again.plan(), again.snapshot(), env()) : null;
+            Replan retry = retry(planned.what(), planned.plan().amount, player);
+            if (player != null)
+                network.tell(player, Text.of("message.twinstar.replan.pending", retry.target()));
+            return new Started(null, null, retry);
         }
-        return started(job, player);
+        return started(job, player, planned);
+    }
+
+    private Replan retry(Key target, Amount amount, @Nullable UUID player) {
+        Replan retry = new Replan(this, target, amount, player);
+        replans.addLast(retry);
+        return retry;
+    }
+
+    /** The worker prepares a detached job. Claim stock on the server, once, in submission order. */
+    private void resumeReplan() {
+        Replan retry = replans.peekFirst();
+        if (retry == null)
+            return;
+        if (!retry.ready()) {
+            if (retry.elapsedNanos() >= TimeUnit.MILLISECONDS.toNanos(REPLAN_WAIT_MS)) {
+                replans.removeFirst();
+                refuse(retry, Text.of("message.twinstar.replan.timeout", retry.target()));
+            }
+            return;
+        }
+        replans.removeFirst();
+        Planned again = retry.result();
+        if (again == null) {
+            refuse(retry, Text.of("message.twinstar.replan.failed", retry.target()));
+            return;
+        }
+        if (!again.fits() || again.plan().usage.compareTo(free()) > 0) {
+            refuse(retry, Text.of("message.twinstar.replan.capacity", retry.target()));
+            return;
+        }
+        if (!again.isComplete()) {
+            refuse(retry, missing(again));
+            return;
+        }
+        Job job = hub.submit(again.plan(), again.snapshot(), env(), again.prepared());
+        if (job == null) {
+            refuse(retry, Text.of("message.twinstar.replan.changed", retry.target()));
+            return;
+        }
+        job.player = retry.player;
+        retry.attach(new EngineJob(this, index, job, again.total()));
+        views.put(job, retry);
+        if (retry.player != null)
+            network.tell(retry.player, Text.of("message.twinstar.replan.started", retry.target()));
+    }
+
+    private static Text missing(Planned again) {
+        // One example keeps even a very large shortage to one message.
+        for (var entry : again.plan().missing.entries()) {
+            Key key = again.index().key(entry.getKey());
+            if (key != null) {
+                String amount = BigAmountFormat.fullForm(entry.getValue().bigValue(), key.amountPerUnit(), key.unit());
+                return Text.of("message.twinstar.replan.missing", again.what(), key, amount);
+            }
+        }
+        return Text.of("message.twinstar.replan.incomplete", again.what());
+    }
+
+    private void refuse(Replan retry, Text reason) {
+        retry.discard();
+        if (retry.player != null)
+            network.tell(retry.player, reason);
+    }
+
+    void cancel(Replan retry) {
+        if (replans.remove(retry))
+            retry.discard();
+    }
+
+    private void discardReplans() {
+        while (!replans.isEmpty())
+            replans.removeFirst().discard();
     }
 
     /** Although materials are missing: what can be made is made, the rest is taken when it turns up in the network. */
@@ -294,13 +441,14 @@ public final class NetworkEngine implements NetworkService {
             return Started.refused(Refusal.TOO_BIG);
         if (hub.forcedWaiting() >= ExecutionSettings.maxForcedJobs())
             return Started.refused(Refusal.BUSY);
-        return started(hub.submitForced(planned.plan(), planned.snapshot(), env()), player);
+        return started(hub.submitForced(planned.plan(), planned.snapshot(), env(), planned.prepared()), player, planned);
     }
 
-    private static Started started(@Nullable Job job, @Nullable UUID player) {
+    private Started started(@Nullable Job job, @Nullable UUID player, Planned planned) {
         if (job == null)
             return Started.refused(Refusal.INCOMPLETE);
         job.player = player;
+        views.put(job, new EngineJob(this, index, job, planned.total()));
         return new Started(job, null);
     }
 
@@ -313,19 +461,20 @@ public final class NetworkEngine implements NetworkService {
     public Submitted submit(NetworkOrder order, @Nullable UUID player, boolean anyway) {
         Planned planned = (Planned) order;
         Started started = anyway && !planned.isComplete() ? startForced(planned, player) : start(planned, player);
-        return new Submitted(started.job() == null ? null : view(started.job()), started.refusal());
+        return new Submitted(started.job() == null ? started.pending() : view(started.job()), started.refusal());
     }
 
-    private EngineJob view(Job job) {
+    private NetworkJob view(Job job) {
         return views.computeIfAbsent(job, j -> new EngineJob(this, index, j));
     }
 
     @Override
-    public List<EngineJob> jobs() {
+    public List<NetworkJob> jobs() {
         views.keySet().retainAll(hub.jobs());
-        List<EngineJob> out = new ArrayList<>();
+        List<NetworkJob> out = new ArrayList<>();
         for (Job job : hub.jobs())
             out.add(view(job));
+        out.addAll(replans);
         return out;
     }
 
@@ -386,15 +535,22 @@ public final class NetworkEngine implements NetworkService {
             return null;
         if (pending != null)
             return pending;     // not put back yet: as they were
-        if (!hub.holdsAnything())
+        if (!hub.holdsAnything() && replans.isEmpty())
             return null;
         try {
-            return JobStore.save(hub, index, codec, System.nanoTime(), job -> {
+            Data saved = JobStore.save(hub, index, codec, System.nanoTime(), job -> {
                 Data extra = new Data();
                 if (job.player != null)
                     extra.putUUID("player", job.player);
                 return extra;
             });
+            if (!replans.isEmpty()) {
+                DataList retries = new DataList();
+                for (Replan retry : replans)
+                    retries.add(retry.save(network));
+                saved.put("replans", retries);
+            }
+            return saved;
         } catch (RuntimeException e) {
             Twinstar.platform().warn("The twin-star engine could not save its jobs", e);
             return null;
@@ -433,8 +589,10 @@ public final class NetworkEngine implements NetworkService {
     public void broken(NetworkHost host, BiConsumer<Key, Long> rest) {
         boolean mine = host == first();
         Data saved = mine && pending != null ? pending : host.takeParked();
-        if (mine)
+        if (mine) {
             pending = null;
+            discardReplans();
+        }
         // another hub than the first has only what is parked with it, which must not touch the running jobs
         HubState target = mine ? hub : new HubState();
         if (saved != null)
