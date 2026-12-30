@@ -1,5 +1,6 @@
 package com.lumina.bridge.legacy;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
@@ -7,13 +8,17 @@ import org.jetbrains.annotations.Nullable;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fluids.FluidStack;
 //? if >=1.8 {
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -52,6 +57,30 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public int holdingCount() {
+        return Stacks.count(player.inventory.getItemStack());
+    }
+
+    @Override
+    public NetworkPattern.@Nullable Stack holdingInside() {
+        ItemStack held = player.inventory.getItemStack();
+        if (Stacks.isEmpty(held))
+            return null;
+        //? if >=1.8 {
+        FluidStack in = net.minecraftforge.fluids.FluidUtil.getFluidContained(held);
+        //?} else {
+        /*FluidStack in = held.getItem() instanceof net.minecraftforge.fluids.IFluidContainerItem of ? of.getFluid(held)
+                : net.minecraftforge.fluids.FluidContainerRegistry.getFluidForFilledItem(held);
+        *///?}
+        return in == null || in.amount <= 0 ? null : new NetworkPattern.Stack(Keys.of(in), in.amount);
+    }
+
+    @Override
+    public void mark(String name, List<Mark> marks, int ticks) {
+        LegacyScreens.mark(player, name, marks, ticks);
+    }
+
+    @Override
     public boolean isSneaking() {
         return player.isSneaking();
     }
@@ -68,7 +97,7 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
 
     @Override
     public void open(ScreenSpec screen, Site machine) {
-        LegacyScreens.open(player, screen, (MachineTile) machine);
+        ((Standing) machine).open(player, screen);
     }
 
     @Override
@@ -76,9 +105,8 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
         if (player instanceof GuiFakePlayer)
             return;
         player.closeScreen();
-        MachineTile at = (MachineTile) machine;
-        PageLine.open(this, page, machine, () -> !player.isDead && !at.isInvalid() && at.level() == player.getEntityWorld()
-                && player.getDistanceSq(at.pos().x() + 0.5, at.pos().y() + 0.5, at.pos().z() + 0.5) <= 64, LegacyScreens.toPlayer(player));
+        Standing at = (Standing) machine;
+        PageLine.open(this, page, machine, () -> at.isNear(player), LegacyScreens.toPlayer(player));
     }
 
     /** Blocks' names have other keys in these versions; the name files are made the same way, in content.gradle.kts. */

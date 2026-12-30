@@ -38,6 +38,11 @@ final class AccessView implements View {
             PULSE = List.of("...##...", "...##...", "...##...", "...##...", "####.###", "........", "........", "........"),
             NO_PULSE = List.of("........", "........", "........", "########", "........", "........", "........", "........"),
             ALONE = List.of("........", ".######.", ".#....#.", ".#....#.", ".#....#.", ".#....#.", ".######.", "........"),
+            // a box with an arrow into it, and one with a level
+            SENDS = List.of("...##...", ".######.", "..####..", "...##...", "#......#", "#......#", "#......#", "########"),
+            KEEPS = List.of("########", "#......#", "#......#", "########", "########", "########", "########", "########"),
+            BACK = List.of("..#.....", ".##.....", "######..", ".##...#.", "..#...#.", "......#.", "..####..", "........"),
+            NOT_BACK = List.of("........", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "........"),
             TOGETHER = List.of("####....", "#..#....", "#..#....", "####.###", "..#..#.#", "..####.#", ".....###", "........");
 
     private Controls controls;
@@ -117,6 +122,20 @@ final class AccessView implements View {
         return has() && role() == PortRole.MACHINE;
     }
 
+    private boolean stocks() {
+        return shown.getBoolean(AccessPanel.MODE);
+    }
+
+    /** One the hub works. */
+    private boolean isWorked() {
+        return isMachine() && !stocks();
+    }
+
+    /** One that is linked can be a hatch; what a part sits on is the machine. */
+    private boolean isLinked() {
+        return has() && shown.getBoolean(AccessPanel.LINKED);
+    }
+
     private boolean isInput() {
         return has() && (role() == PortRole.ITEM_IN || role() == PortRole.FLUID_IN);
     }
@@ -124,17 +143,17 @@ final class AccessView implements View {
     @Override
     public void opened(Controls controls) {
         this.controls = controls;
-        Setting blocking = new Setting(AccessPanel.BLOCK, this::isMachine, () -> List.of(gui("blocking"), gui(switch (BlockMode.values()[shown.getInt(AccessPanel.BLOCK)]) {
+        Setting blocking = new Setting(AccessPanel.BLOCK, this::isWorked, () -> List.of(gui("blocking"), gui(switch (BlockMode.values()[shown.getInt(AccessPanel.BLOCK)]) {
             case NONE -> "blocking_off";
             case BLOCKING -> "blocking_on";
             case FULL -> "blocking_full";
             case RESULT -> "blocking_result";
         })));
         blocking.icon = () -> List.of(FLOWING, HELD, ONE, RESULT).get(shown.getInt(AccessPanel.BLOCK));
-        Setting insert = new Setting(AccessPanel.INSERT, this::isMachine,
+        Setting insert = new Setting(AccessPanel.INSERT, this::isWorked,
                 () -> List.of(gui("insert"), gui("insert." + InsertMode.values()[shown.getInt(AccessPanel.INSERT)].name().toLowerCase(Locale.ROOT))));
         insert.icon = () -> List.of(FROM_SIDE, FROM_SIDES, ANYWHERE, OUT).get(shown.getInt(AccessPanel.INSERT));
-        Setting role = new Setting(AccessPanel.ROLE, this::has, () -> {
+        Setting role = new Setting(AccessPanel.ROLE, this::isLinked, () -> {
             String is = "role." + role().name().toLowerCase(Locale.ROOT);
             return List.of(gui("role"), gui(is), gui(is + ".desc"), gui("role_click"));
         });
@@ -142,20 +161,28 @@ final class AccessView implements View {
         Setting slot = new Setting(AccessPanel.SLOT, this::isInput,
                 () -> List.of(gui("slot"), gui(shown.getInt(AccessPanel.SLOT) > 0 ? "slot_set" : "slot_auto", number()), gui("slot_click")));
         slot.label = () -> String.valueOf(number());
-        Setting together = new Setting(AccessPanel.SAME, this::isMachine, () -> {
+        Setting together = new Setting(AccessPanel.SAME, () -> isMachine() && isLinked(), () -> {
             String is = "edit_same." + (shown.getBoolean(AccessPanel.TOGETHER) ? "together" : "single");
             return List.of(gui("edit_same"), gui(is), gui(is + ".desc"), gui("edit_same_hint"));
         });
         together.icon = () -> shown.getBoolean(AccessPanel.TOGETHER) ? TOGETHER : ALONE;
-        Setting group = new Setting(AccessPanel.GROUP, this::isMachine,
+        Setting group = new Setting(AccessPanel.GROUP, this::isWorked,
                 () -> List.of(gui("group"), shown.getInt(AccessPanel.GROUP) == 0 ? gui("group_off") : gui("group_on", shown.getInt(AccessPanel.GROUP))));
         group.label = () -> shown.getInt(AccessPanel.GROUP) == 0 ? "-" : String.valueOf(shown.getInt(AccessPanel.GROUP));
-        Setting range = new Setting(AccessPanel.RANGE, this::isMachine,
+        Setting range = new Setting(AccessPanel.RANGE, this::isWorked,
                 () -> List.of(gui("sub_range"), gui("sub_range_on", shown.getInt(AccessPanel.RANGE)), gui("sub_range_click")));
         range.label = () -> String.valueOf(shown.getInt(AccessPanel.RANGE));
-        Setting pulse = new Setting(AccessPanel.PULSE, this::isMachine, () -> List.of(gui("pulse"), gui(shown.getBoolean(AccessPanel.PULSE) ? "pulse_on" : "pulse_off")));
+        Setting pulse = new Setting(AccessPanel.PULSE, this::isWorked, () -> List.of(gui("pulse"), gui(shown.getBoolean(AccessPanel.PULSE) ? "pulse_on" : "pulse_off")));
         pulse.icon = () -> shown.getBoolean(AccessPanel.PULSE) ? PULSE : NO_PULSE;
-        for (Setting each : List.of(role, slot, blocking, insert, together, group, range, pulse))
+        Setting mode = new Setting(AccessPanel.MODE, () -> true, () -> {
+            String is = "mode." + (stocks() ? "interface" : "provider");
+            return List.of(gui("mode"), gui(is), gui(is + ".desc"));
+        });
+        mode.icon = () -> stocks() ? KEEPS : SENDS;
+        Setting recover = new Setting(AccessPanel.RECOVER, () -> isMachine() && stocks(),
+                () -> List.of(gui("recover"), gui(shown.getBoolean(AccessPanel.RECOVER) ? "recover_on" : "recover_off")));
+        recover.icon = () -> shown.getBoolean(AccessPanel.RECOVER) ? BACK : NOT_BACK;
+        for (Setting each : List.of(mode, recover, role, slot, blocking, insert, together, group, range, pulse))
             controls.button(each);
     }
 
@@ -191,7 +218,7 @@ final class AccessView implements View {
             canvas.text(gui("none_linked.how"), LEFT, 72, 160, DIM);
             return;
         }
-        for (int i = 0; i < BINS.length; i++)
+        for (int i = 0; isLinked() && i < BINS.length; i++)
             bin(canvas, BIN_X + i * BIN_STEP, i + 1, shown.getInt(AccessPanel.ARMED) == i);
         int pages = (shown.getInt(AccessPanel.ALL) + AccessPanel.PER_PAGE - 1) / AccessPanel.PER_PAGE;
         if (pages > 1) {
@@ -206,7 +233,62 @@ final class AccessView implements View {
         Data chosen = chosen();
         if (chosen != null)
             place(canvas, chosen);
-        state(canvas);
+        if (stocks())
+            stock(canvas);
+        else
+            state(canvas);
+    }
+
+    private static final int STOCK_Y = 89, FACES_X = 90, FACES_Y = 119, FACE_STEP = 13;
+
+    /** What is kept in the machine, how much of it under it; and the faces its products are taken from. */
+    private void stock(Canvas canvas) {
+        int i = 0;
+        for (Data each : shown.getList(AccessPanel.KEPT)) {
+            int x = LEFT + i++ * CELL;
+            canvas.fill(x - 1, STOCK_Y - 1, 18, 18, LIGHT);
+            canvas.fill(x, STOCK_Y, 16, 16, 0xFFADB0C4);
+            canvas.fill(x, STOCK_Y, 16, 1, FRAME);
+            Key is = controls.read(each.getData("is"));
+            if (is == null)
+                continue;
+            canvas.key(is, x, STOCK_Y, 16);
+            Text amount = Text.plain(brief(each.getLong("amount"), is.kind() == Key.Kind.FLUID));
+            canvas.text(amount, x + 8 - canvas.width(amount) / 2, STOCK_Y + 18, each.getLong("network") > 0 ? LABEL : OFF);
+        }
+        if (!shown.getBoolean(AccessPanel.RECOVER))
+            return;
+        canvas.text(gui("recover_faces"), LEFT, FACES_Y + 2, FACES_X - LEFT - 4, LABEL);
+        for (int f = 0; f < 6; f++) {
+            boolean on = (shown.getInt(AccessPanel.FROM) & 1 << f) != 0;
+            int x = FACES_X + f * FACE_STEP;
+            canvas.fill(x, FACES_Y, BIN, BIN, 0xFF413F54);
+            canvas.fill(x + 1, FACES_Y + 1, BIN - 2, BIN - 2, on ? CHOSEN : 0xFFCBCCD4);
+            face(canvas, f, x, on ? 0xFFFFFFFF : 0xFF7A7E92);
+        }
+    }
+
+    /** Down and up as arrows; the others as on a map, with north on top. */
+    private static void face(Canvas canvas, int face, int x, int ink) {
+        if (face < 2) {
+            for (int i = 0; i < 4; i++)
+                canvas.fill(x + 5 - i, FACES_Y + (face == 0 ? 7 - i : 3 + i), 1 + 2 * i, 1, ink);
+            return;
+        }
+        canvas.fill(x + 4, FACES_Y + 4, 3, 3, ink);
+        switch (face) {
+            case 2 -> canvas.fill(x + 3, FACES_Y + 2, 5, 1, ink);
+            case 3 -> canvas.fill(x + 3, FACES_Y + 8, 5, 1, ink);
+            case 4 -> canvas.fill(x + 2, FACES_Y + 3, 1, 5, ink);
+            default -> canvas.fill(x + 8, FACES_Y + 3, 1, 5, ink);
+        }
+    }
+
+    /** In three signs or so. */
+    private static String brief(long amount, boolean fluid) {
+        if (fluid)
+            return amount < 1000 ? amount + "m" : brief(amount / 1000, false) + "B";
+        return amount < 1000 ? String.valueOf(amount) : amount < 1_000_000 ? amount / 1000 + "K" : amount < 1_000_000_000 ? amount / 1_000_000 + "M" : amount / 1_000_000_000 + "G";
     }
 
     private void cell(Canvas canvas, Data machine, int x, boolean chosen) {
@@ -313,14 +395,48 @@ final class AccessView implements View {
 
     private int binAt(int x, int y) {
         for (int i = 0; i < BINS.length; i++)
-            if (has() && in(x, y, BIN_X + i * BIN_STEP, BIN_Y, BIN, BIN))
+            if (isLinked() && in(x, y, BIN_X + i * BIN_STEP, BIN_Y, BIN, BIN))
                 return i;
         return -1;
     }
 
+    private int stockAt(int x, int y) {
+        int i = Math.floorDiv(x - LEFT, CELL);
+        return isMachine() && stocks() && y >= STOCK_Y && y < STOCK_Y + 27 && i >= 0 && i < Stock.SLOTS ? i : -1;
+    }
+
+    private int faceAt(int x, int y) {
+        for (int f = 0; f < 6; f++)
+            if (isMachine() && stocks() && shown.getBoolean(AccessPanel.RECOVER) && in(x, y, FACES_X + f * FACE_STEP, FACES_Y, BIN, BIN))
+                return f;
+        return -1;
+    }
+
+    /** The machine clicked last, and when: twice shows it in the world. */
+    private int before = -1;
+    private long clickedAt;
+
+    private void twice(int machine) {
+        long now = System.currentTimeMillis();
+        if (machine == before && now - clickedAt < 400)
+            controls.act(AccessPanel.POINT, machine);
+        before = machine;
+        clickedAt = now;
+    }
+
     @Override
     public boolean clicked(int x, int y, int button) {
-        int cell = cellAt(x, y), bin = binAt(x, y);
+        int cell = cellAt(x, y), bin = binAt(x, y), kept = stockAt(x, y), face = faceAt(x, y);
+        if (kept >= 0) {
+            controls.act(AccessPanel.STOCK, kept * AccessPanel.WAYS + (button == 1 ? AccessPanel.RIGHT : AccessPanel.LEFT) + (controls.isShiftDown() ? AccessPanel.SHIFT_LEFT : 0));
+            return true;
+        }
+        if (face >= 0) {
+            controls.act(AccessPanel.FACE, face);
+            return true;
+        }
+        if (cell >= 0 && !controls.isShiftDown())
+            twice(shown.getInt(AccessPanel.FIRST) + cell);
         if (cell >= 0)
             controls.act(controls.isShiftDown() ? AccessPanel.MARK : AccessPanel.SELECT, shown.getInt(AccessPanel.FIRST) + cell);
         else if (bin >= 0)
@@ -352,9 +468,21 @@ final class AccessView implements View {
                 out.add(gui("also", also.displayName()));
             if (machine.getBoolean(AccessPanel.MARK))
                 out.add(gui("marked"));
-            out.add(gui("mark_hint"));
+            out.add(gui("cell_hint"));
+            if (isLinked())
+                out.add(gui("mark_hint"));
             return out;
         }
+        int kept = stockAt(x, y), face = faceAt(x, y);
+        if (kept >= 0) {
+            Data each = shown.getList(AccessPanel.KEPT).size() > kept ? shown.getList(AccessPanel.KEPT).getData(kept) : new Data();
+            Key is = controls.read(each.getData("is"));
+            return is == null ? List.of(gui("stock"), gui("stock_empty"), gui("stock_fluid"))
+                    : List.of(Text.plain(is.displayName()), gui("keep", each.getLong("amount")), gui("in_network", each.getLong("network")), gui("stock_change"), gui("stock_double"));
+        }
+        if (face >= 0)
+            return List.of(gui("recover_face", gui("face." + com.lumina.bridge.Face.values()[face].getName())),
+                    gui((shown.getInt(AccessPanel.FROM) & 1 << face) != 0 ? "recover_face_on" : "recover_face_off"));
         if (bin >= 0)
             return List.of(gui("remove." + BINS[bin]), gui("remove." + BINS[bin] + ".desc"), gui(shown.getInt(AccessPanel.ARMED) == bin ? "remove_armed" : "remove_twice"));
         if (isMachine() && in(x, y, ALSO_X, ALSO_Y, 16, 16))

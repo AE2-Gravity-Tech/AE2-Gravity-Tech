@@ -39,6 +39,7 @@ public final class BlockPictures {
     //? if >=1.8 {
     static void start(Blocks blocks) {
         EffectRenderer.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
 
@@ -72,6 +73,7 @@ public final class BlockPictures {
     /*// 1.7.10 has no models: GTNHLib, which AE2 needs too, draws those of newer versions
     static void start(Blocks blocks) {
         EffectRenderer.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
         ModelRegistry.registerModid(ModId.ID);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
         blocks.parts.forEach(appeng.api.AEApi.instance().partHelper()::setItemBusRenderer);
@@ -112,9 +114,12 @@ public final class BlockPictures {
     @cpw.mods.fml.common.eventhandler.SubscribeEvent
     public void pictures(net.minecraftforge.client.event.TextureStitchEvent.Pre event) {
         String[] shades = {"bright", "medium", "dark"};
-        if (event.map.getTextureType() == 0)
-            for (int i = 0; i < shades.length; i++)
-                TerminalPart.SHADES[i] = event.map.registerIcon(ModId.ID + ":part/twin_star_pattern_terminal_" + shades[i]);
+        if (event.map.getTextureType() != 0)
+            return;
+        for (int i = 0; i < shades.length; i++)
+            TerminalPart.SHADES[i] = event.map.registerIcon(ModId.ID + ":part/twin_star_pattern_terminal_" + shades[i]);
+        MachinePart.PICTURES[0] = event.map.registerIcon(ModId.ID + ":part/machine_access_interface");
+        MachinePart.PICTURES[1] = event.map.registerIcon(ModId.ID + ":part/machine_access_interface_back");
     }
 
     private static void property(Block block, Named property) {

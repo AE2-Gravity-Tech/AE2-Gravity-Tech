@@ -188,7 +188,20 @@ final class Look {
             }
             case 1625 -> System.out.println("look: carried " + mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
             case 1650 -> picture(mc, "terminal-carried.png");
-            case 1670 -> mc.stop();
+            // the interface on the cable, what the linker in the hand shows, its screen as an ME interface, and a machine shown from there
+            case 1652 -> mc.player.closeContainer();
+            case 1655 -> stand(mc, 402.9, 10.4, 397.9, 35, 5);
+            case 1657 -> linker(mc);
+            case 1700 -> picture(mc, "marks.png");
+            case 1701 -> System.out.println("look: " + mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(new Vec3(401.5, 11.5, 400.05), Direction.NORTH, new BlockPos(401, 11, 400), false)));
+            case 1718 -> pick(mc, "minecraft:furnace");        // no hint in the way
+            case 1730 -> picture(mc, "access-stock.png");
+            case 1731 -> pick(mc, null);
+            case 1734, 1736 -> press(mc, 16, 38 - 222);
+            case 1739 -> mc.player.closeContainer();
+            case 1760 -> picture(mc, "point.png");
+            case 1770 -> mc.stop();
             default -> {
             }
         }
@@ -200,6 +213,9 @@ final class Look {
             ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
             var level = mc.getSingleplayerServer().overworld();
             BlockPos provider = new BlockPos(403, 10, 400);
+            // a network without a controller has no more than 8 channels: two that are done make room
+            level.removeBlock(new BlockPos(402, 11, 400), false);
+            level.removeBlock(new BlockPos(401, 10, 401), false);
             Hub.items.named("ae2:wireless_access_point").handle(AEItemKey.class).toStack(1).useOn(new net.minecraft.world.item.context.UseOnContext(level, player,
                     InteractionHand.MAIN_HAND, Hub.items.named("ae2:wireless_access_point").handle(AEItemKey.class).toStack(1),
                     new BlockHitResult(Vec3.atCenterOf(provider).relative(Direction.UP, 0.5), Direction.UP, provider, false)));
@@ -210,6 +226,18 @@ final class Look {
             player.getInventory().setItem(9, Hub.items.named("minecraft:furnace").handle(AEItemKey.class).toStack(1));
             player.inventoryMenu.broadcastChanges();
             System.out.println("look: access point " + level.getBlockState(provider.above()));
+        });
+    }
+
+    private static void linker(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            var world = com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld());
+            Key picked = world.actions().click(com.lumina.bridge.Pos.of(401, 12, 400), com.lumina.bridge.Face.UP, Hub.items.named("ae2_gvt:machine_link_tool"), false, true, (k, n) -> { });
+            ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+            player.getInventory().setItem(0, picked.handle(AEItemKey.class).toStack(1));
+            player.getInventory().setItem(1, Hub.items.named("ae2_gvt:machine_access_interface").handle(AEItemKey.class).toStack(1));
+            player.getInventory().setItem(2, Hub.items.named("ae2_gvt:twin_star_pattern_terminal").handle(AEItemKey.class).toStack(1));
+            player.inventoryMenu.broadcastChanges();
         });
     }
 

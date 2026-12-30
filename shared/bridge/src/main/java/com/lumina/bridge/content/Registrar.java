@@ -14,6 +14,8 @@ public interface Registrar {
 
     void terminal(TerminalSpec spec);
 
+    void part(PartSpec spec);
+
     default void page(PageSpec spec) {
         PageLine.add(spec);
     }

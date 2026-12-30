@@ -48,6 +48,9 @@ class PageLineTest {
         public void tell(Text text) { }
         public void hint(Text text) { }
         public boolean isSneaking() { return false; }
+        public int holdingCount() { return 0; }
+        public com.lumina.bridge.network.NetworkPattern.Stack holdingInside() { return null; }
+        public void mark(String name, java.util.List<com.lumina.bridge.effect.Mark> marks, int ticks) { }
         public Key holding() { return null; }
         public void open(ScreenSpec screen, Site machine) { }
         public void open(PageSpec page, Site machine) { }

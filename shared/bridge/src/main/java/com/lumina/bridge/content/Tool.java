@@ -4,6 +4,7 @@ import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.port.World;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -17,8 +18,22 @@ public interface Tool {
         void remember(Data data);
     }
 
+    /**
+     * Where a click went.
+     *
+     * @param cable it is one of AE2's cables, with what sits on it
+     * @param part  the side of the cable whose part was hit; null for the cable itself, and for any other block
+     * @param ctrl  the player held that key
+     */
+    record Click(Pos pos, Face face, boolean cable, @Nullable Face part, boolean ctrl) {
+    }
+
     /** Right click on a block, before the block's own; false leaves the click to the block. */
-    boolean usedOn(Player player, Held held, World world, Pos pos, Face face);
+    boolean usedOn(Player player, Held held, World world, Click click);
+
+    /** It is in the hand; asked twice a second. */
+    default void held(Player player, Held held, World world) {
+    }
 
     /** Right click on nothing. */
     default void usedInAir(Player player, Held held) {

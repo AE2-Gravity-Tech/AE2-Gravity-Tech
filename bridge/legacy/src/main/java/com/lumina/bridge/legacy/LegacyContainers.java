@@ -252,14 +252,19 @@ final class LegacyContainers implements Containers {
         }
     }
 
-    private record Fluids(IFluidHandler source, ForgeDirection side) implements FluidTanks {
+    private record Fluids(IFluidHandler of, ForgeDirection side) implements FluidTanks {
+        // each side of a cable has a part of its own; any other block shows the same tanks all round
+        public Object source() {
+            return of instanceof appeng.api.parts.IPartHost ? this : of;
+        }
+
         private @Nullable FluidStack in(int tank) {
-            FluidTankInfo[] all = source.getTankInfo(side);
+            FluidTankInfo[] all = of.getTankInfo(side);
             return all == null || tank >= all.length || all[tank] == null ? null : all[tank].fluid;
         }
 
         public int size() {
-            FluidTankInfo[] all = source.getTankInfo(side);
+            FluidTankInfo[] all = of.getTankInfo(side);
             return all == null ? 0 : all.length;
         }
 
@@ -274,15 +279,15 @@ final class LegacyContainers implements Containers {
         }
 
         public boolean accepts(int tank) {
-            return source.canFill(side, in(tank).getFluid());
+            return of.canFill(side, in(tank).getFluid());
         }
 
         public int fill(Key key, int amount, boolean simulate) {
-            return source.fill(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
+            return of.fill(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
         }
 
         public int drain(Key key, int amount, boolean simulate) {
-            FluidStack out = source.drain(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
+            FluidStack out = of.drain(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
             return out == null ? 0 : out.amount;
         }
     }

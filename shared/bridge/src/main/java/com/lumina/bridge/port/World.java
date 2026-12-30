@@ -43,6 +43,11 @@ public interface World {
         return null;
     }
 
+    /** The same for a part on that side of a cable; null as the side for a block. */
+    default @org.jetbrains.annotations.Nullable com.lumina.bridge.content.Machine machine(Pos pos, com.lumina.bridge.@org.jetbrains.annotations.Nullable Face side) {
+        return side == null ? machine(pos) : null;
+    }
+
     /** The position together with this world, to keep for later. */
     Place place(Pos pos);
 }

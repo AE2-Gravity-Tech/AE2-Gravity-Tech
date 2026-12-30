@@ -37,6 +37,14 @@ public final class ClientEntry {
     }
     //?}
 
+    public static boolean isCtrlDown() {
+        //? if >=26.1 {
+        /*return net.minecraft.client.Minecraft.getInstance().hasControlDown();
+        *///?} else {
+        return net.minecraft.client.gui.screens.Screen.hasControlDown();
+        //?}
+    }
+
     /** Draws the chunks between two corners anew. */
     public static void redraw(int[] c) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -61,6 +69,7 @@ public final class ClientEntry {
     public static void start(IEventBus bus) {
         bus.addListener(DressedModel::wrap);
         EffectRenderer.start(bus);
+        Marks.start();
         //? if >=26.4 {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;

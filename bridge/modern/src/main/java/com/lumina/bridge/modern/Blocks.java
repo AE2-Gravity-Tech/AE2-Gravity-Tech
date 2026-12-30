@@ -5,6 +5,7 @@ import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
+import com.lumina.bridge.content.PartSpec;
 import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -54,6 +55,7 @@ final class Blocks implements Registrar {
     private static Blocks here;
     private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
     private final List<ItemSpec> items = new ArrayList<>();
+    private final List<PartSpec> parts = new ArrayList<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -63,6 +65,15 @@ final class Blocks implements Registrar {
         Terminals.start(bus);
         //? if >=1.21 {
         bus.addListener(this::capabilities);
+        bus.addListener((appeng.api.parts.RegisterPartCapabilitiesEvent event) -> {
+            //? if >=26.1 {
+            /*event.register(Capabilities.Item.BLOCK, (part, side) -> part.items(), MachinePart.class);
+            event.register(Capabilities.Fluid.BLOCK, (part, side) -> part.fluids(), MachinePart.class);
+            *///?} else {
+            event.register(Capabilities.ItemHandler.BLOCK, (part, side) -> part.items(), MachinePart.class);
+            event.register(Capabilities.FluidHandler.BLOCK, (part, side) -> part.fluids(), MachinePart.class);
+            //?}
+        });
         bus.addListener(ModernScreens::packets);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
@@ -94,6 +105,18 @@ final class Blocks implements Registrar {
     public void terminal(TerminalSpec spec) {
         Terminals.add(spec);
     }
+
+    @Override
+    public void part(PartSpec spec) {
+        parts.add(spec);
+    }
+
+    static List<PartSpec> parts() {
+        return here.parts;
+    }
+
+    /** They are coloured as AE2's cables are. */
+    static final List<Item> PART_ITEMS = new ArrayList<>();
 
     @Override
     public void command(String words, Command run) {
@@ -157,6 +180,15 @@ final class Blocks implements Registrar {
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));
+        event.register(Registries.ITEM, to -> parts.forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = new appeng.items.parts.PartItem<>(of, MachinePart.class, part -> new MachinePart(part, spec));
+            to.register(id(spec.id()), item);
+            PART_ITEMS.add(item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
         event.register(Registries.BLOCK_ENTITY_TYPE, to -> blocks.forEach((spec, block) -> {
             if (!(block instanceof MachineBlock machine))
                 return;
@@ -209,8 +241,10 @@ final class Blocks implements Registrar {
                 event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);
                 //? if >=26.1 {
                 /*event.registerBlockEntity(Capabilities.Item.BLOCK, machine.type, MachineEntity::items);
+                event.registerBlockEntity(Capabilities.Fluid.BLOCK, machine.type, MachineEntity::fluids);
                 *///?} else {
                 event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, machine.type, MachineEntity::items);
+                event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, machine.type, MachineEntity::fluids);
                 //?}
             }
     }

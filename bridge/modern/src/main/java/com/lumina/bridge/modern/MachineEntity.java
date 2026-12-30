@@ -19,6 +19,7 @@ import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
+import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
-public final class MachineEntity extends BlockEntity implements Site, IInWorldGridNodeHost {
+public final class MachineEntity extends BlockEntity implements Standing, IInWorldGridNodeHost {
     private static final String TAG = "machine";
     private static final int MOST_STACKS = 4096;
 
@@ -91,7 +92,8 @@ public final class MachineEntity extends BlockEntity implements Site, IInWorldGr
     *///?}
 
     /** On the server only. */
-    Machine machine() {
+    @Override
+    public Machine machine() {
         if (machine == null) {
             machine = block.spec.machine().apply(this);
             machine.load(saved);
@@ -224,6 +226,22 @@ public final class MachineEntity extends BlockEntity implements Site, IInWorldGr
     }
     //?}
 
+    private @Nullable FluidTanks tanks(@Nullable Direction side) {
+        return level instanceof ServerLevel ? machine().tanks(side == null ? null : Positions.of(side)) : null;
+    }
+
+    //? if >=26.1 {
+    /*@Nullable ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource> fluids(@Nullable Direction side) {
+        FluidTanks tanks = tanks(side);
+        return tanks == null ? null : new TankHandler(tanks);
+    }
+    *///?} elif >=1.21 {
+    net.neoforged.neoforge.fluids.capability.@Nullable IFluidHandler fluids(@Nullable Direction side) {
+        FluidTanks tanks = tanks(side);
+        return tanks == null ? null : new TankHandler(tanks);
+    }
+    //?}
+
     //? if <1.21 {
     /*// by side, the last for no side; who asked keeps it until it is said to be over
     @SuppressWarnings("unchecked")
@@ -231,6 +249,9 @@ public final class MachineEntity extends BlockEntity implements Site, IInWorldGr
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> what, @Nullable Direction side) {
+        FluidTanks tanks = what == ForgeCapabilities.FLUID_HANDLER && !isRemoved() ? tanks(side) : null;
+        if (tanks != null)
+            return LazyOptional.of(() -> new TankHandler(tanks)).cast();
         if (what != ForgeCapabilities.ITEM_HANDLER || isRemoved())
             return super.getCapability(what, side);
         int at = side == null ? 6 : side.ordinal();
@@ -306,5 +327,15 @@ public final class MachineEntity extends BlockEntity implements Site, IInWorldGr
     @Override
     public void changed() {
         setChanged();
+    }
+
+    @Override
+    public boolean isNear(net.minecraft.world.entity.player.Player player) {
+        return !isRemoved() && level == player.level() && getBlockPos().distToCenterSqr(player.position()) <= 64;
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component title() {
+        return getBlockState().getBlock().getName();
     }
 }

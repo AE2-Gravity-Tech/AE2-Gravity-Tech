@@ -1,12 +1,16 @@
 package com.lumina.bridge.modern;
 
 import appeng.api.stacks.AEItemKey;
+import appeng.api.behaviors.ContainerItemStrategies;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.GenericStack;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -15,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 record ModernPlayer(ServerPlayer player) implements Player {
@@ -48,13 +53,29 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public int holdingCount() {
+        return player.containerMenu.getCarried().getCount();
+    }
+
+    @Override
+    public NetworkPattern.@Nullable Stack holdingInside() {
+        GenericStack in = ContainerItemStrategies.getContainedStack(player.containerMenu.getCarried());
+        return in == null ? null : new NetworkPattern.Stack(Keys.of(in.what()), in.amount());
+    }
+
+    @Override
+    public void mark(String name, List<Mark> marks, int ticks) {
+        ModernScreens.mark(player, name, marks, ticks);
+    }
+
+    @Override
     public boolean isSneaking() {
         return player.isShiftKeyDown();
     }
 
     @Override
     public void open(ScreenSpec screen, Site machine) {
-        ModernScreens.open(player, screen, (MachineEntity) machine);
+        ModernScreens.open(player, screen, (Standing) machine);
     }
 
     @Override
@@ -62,9 +83,8 @@ record ModernPlayer(ServerPlayer player) implements Player {
         if (player instanceof GuiFakePlayer)
             return;
         player.closeContainer();
-        MachineEntity at = (MachineEntity) machine;
-        PageLine.open(this, page, machine, () -> !player.hasDisconnected() && !at.isRemoved() && at.getLevel() == player.level()
-                && at.getBlockPos().distToCenterSqr(player.position()) <= 64, ModernScreens.toPlayer(player));
+        Standing at = (Standing) machine;
+        PageLine.open(this, page, machine, () -> !player.hasDisconnected() && at.isNear(player), ModernScreens.toPlayer(player));
     }
 
     static Component component(Text text) {

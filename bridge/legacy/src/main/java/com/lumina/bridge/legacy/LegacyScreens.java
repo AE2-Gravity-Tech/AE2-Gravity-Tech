@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.ScreenSpec;
 
@@ -48,6 +49,18 @@ import cpw.mods.fml.relauncher.Side;
 public final class LegacyScreens implements IGuiHandler {
     /** Numbers of screens that are no {@link ScreenSpec}: a terminal on the side added to the first, and one in the player's slot x. */
     static final int ON_CABLE = 1000, CARRIED = 2000;
+    /** Added to a {@link ScreenSpec}'s number once for each side: it is of a part there. */
+    private static final int ON_PART = 100;
+    /** No window's number: what is pointed out in the world, one way; that Ctrl is down for the click that comes next, the other. */
+    private static final int MARKS = -1;
+
+    static void mark(EntityPlayerMP player, String name, List<Mark> marks, int ticks) {
+        show(player, MARKS, Mark.write(name, marks, ticks));
+    }
+
+    static void ctrl() {
+        act(MARKS, "", 0);
+    }
     private static final List<ScreenSpec> SCREENS = new ArrayList<>();
     private static final SimpleNetworkWrapper CHANNEL = NetworkRegistry.INSTANCE.newSimpleChannel(ModId.ID);
 
@@ -64,8 +77,9 @@ public final class LegacyScreens implements IGuiHandler {
         CHANNEL.registerMessage(PageAsked.class, PagePart.class, 4, Side.SERVER);
     }
 
-    static void open(EntityPlayerMP player, ScreenSpec spec, MachineTile machine) {
-        player.openGui(LegacyEntry.self, SCREENS.indexOf(spec), machine.level(), machine.pos().x(), machine.pos().y(), machine.pos().z());
+    /** @param part 0 for a block; for a part on a cable the number of its side, from 1 on */
+    static void open(EntityPlayerMP player, ScreenSpec spec, Standing machine, int part) {
+        player.openGui(LegacyEntry.self, SCREENS.indexOf(spec) + part * ON_PART, player.getEntityWorld(), machine.pos().x(), machine.pos().y(), machine.pos().z());
     }
 
     /** The part a terminal's number means; null when it is not there any more. */
@@ -118,6 +132,10 @@ public final class LegacyScreens implements IGuiHandler {
             TerminalPart part = part(id, world, x, y, z);
             return part == null ? null : opened(new TerminalContainer(player.inventory, part), part, world, x, y, z, id - ON_CABLE);
         }
+        if (id >= ON_PART) {
+            MachinePart part = MachinePart.at(world, x, y, z, id / ON_PART - 1);
+            return part == null ? null : new MachineContainer(player, SCREENS.get(id % ON_PART), part);
+        }
         //? if >=1.8 {
         return world.getTileEntity(new BlockPos(x, y, z)) instanceof MachineTile machine ? new MachineContainer(player, SCREENS.get(id), machine) : null;
         //?} else {
@@ -135,7 +153,7 @@ public final class LegacyScreens implements IGuiHandler {
             TerminalPart part = part(id, world, x, y, z);
             return part == null ? null : new TerminalGui(player.inventory, part);
         }
-        return new MachineGui(new MachineContainer(player, SCREENS.get(id), null));
+        return new MachineGui(new MachineContainer(player, SCREENS.get(id % ON_PART), null));
     }
 
     // ── packets: to a container by its number, for when another one is open by then ──
@@ -260,7 +278,9 @@ public final class LegacyScreens implements IGuiHandler {
         @Override
         public @Nullable IMessage onMessage(Shown packet, MessageContext context) {
             MachineGui.onThread(player -> {
-                if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
+                if (packet.window == MARKS)
+                    Mark.read(packet.data);
+                else if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
                     open.shown = packet.data;
                 else if (net.minecraft.client.Minecraft.getMinecraft().currentScreen instanceof TerminalGui gui && gui.inventorySlots.windowId == packet.window)
                     gui.shown = packet.data;
@@ -311,7 +331,9 @@ public final class LegacyScreens implements IGuiHandler {
         }
 
         private static void arrived(Act packet, EntityPlayerMP player) {
-            if (player.openContainer instanceof Talks open && player.openContainer.windowId == packet.window)
+            if (packet.window == MARKS)
+                ToolItem.ctrl(player);
+            else if (player.openContainer instanceof Talks open && player.openContainer.windowId == packet.window)
                 open.act(player, packet.what, packet.value);
         }
     }

@@ -172,6 +172,12 @@ final class LegacyWorld implements World {
     }
 
     @Override
+    public @Nullable Machine machine(Pos pos, com.lumina.bridge.@Nullable Face side) {
+        MachinePart part = side == null || !isLoaded(pos) ? null : MachinePart.at(world, pos.x(), pos.y(), pos.z(), side.ordinal());
+        return side == null ? machine(pos) : part == null ? null : part.machine();
+    }
+
+    @Override
     public Place place(Pos pos) {
         return Positions.place(world, pos);
     }

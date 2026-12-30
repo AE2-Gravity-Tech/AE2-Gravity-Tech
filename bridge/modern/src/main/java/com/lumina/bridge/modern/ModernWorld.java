@@ -133,6 +133,11 @@ final class ModernWorld implements World {
     }
 
     @Override
+    public @Nullable Machine machine(Pos pos, com.lumina.bridge.@Nullable Face side) {
+        return side == null ? machine(pos) : isLoaded(pos) ? MachinePart.at(level(), pos, Positions.toMc(side)) : null;
+    }
+
+    @Override
     public Place place(Pos pos) {
         return Positions.of(GlobalPos.of(level().dimension(), Positions.toMc(pos)));
     }

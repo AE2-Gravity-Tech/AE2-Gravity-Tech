@@ -3,6 +3,7 @@ package com.lumina.bridge.content;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,6 +45,11 @@ public interface Machine {
 
     /** What hoppers and pipes see at a side; the same one each time. Null for nothing. */
     default @Nullable ItemSlots slots(@Nullable Face side) {
+        return null;
+    }
+
+    /** The same for fluids. */
+    default @Nullable FluidTanks tanks(@Nullable Face side) {
         return null;
     }
 }

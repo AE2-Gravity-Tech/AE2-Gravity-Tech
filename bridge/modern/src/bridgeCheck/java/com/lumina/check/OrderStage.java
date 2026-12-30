@@ -164,9 +164,13 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
-    public void terminal(Pos cable) {
-        appeng.api.parts.PartHelper.setPart(level, Positions.toMc(cable), Direction.SOUTH, null,
-                (appeng.api.parts.IPartItem<?>) stack(GameCheck.item("ae2_gvt:twin_star_pattern_terminal"), 1).getItem());
+    public void part(Pos cable, com.lumina.bridge.Face side, String id) {
+        appeng.api.parts.PartHelper.setPart(level, Positions.toMc(cable), Positions.toMc(side), null, (appeng.api.parts.IPartItem<?>) stack(GameCheck.item(id), 1).getItem());
+    }
+
+    @Override
+    public Key water() {
+        return Keys.of(appeng.api.stacks.AEFluidKey.of(net.minecraft.world.level.material.Fluids.WATER));
     }
 
     private com.lumina.bridge.modern.TerminalMenu open(Pos cable) {

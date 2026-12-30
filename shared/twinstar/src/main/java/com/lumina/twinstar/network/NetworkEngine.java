@@ -212,6 +212,11 @@ public final class NetworkEngine implements NetworkService {
 
     public enum Stored {DONE, ALREADY_THERE, NO_ROOM}
 
+    /** All that the network stores; with or without a hub. */
+    public com.lumina.bridge.port.Contents stored() {
+        return network.storage();
+    }
+
     /** Puts a written pattern into the first hub that has room. */
     public Stored store(Key pattern) {
         for (NetworkHost host : hosts)

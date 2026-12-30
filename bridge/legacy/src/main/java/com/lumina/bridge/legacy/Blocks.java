@@ -10,6 +10,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
+import com.lumina.bridge.content.PartSpec;
 import com.lumina.bridge.content.Registrar;
 import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -33,7 +34,7 @@ public final class Blocks implements Registrar {
     final List<SpecBlock> blocks = new ArrayList<>();
     private final Map<String, Item> items = new LinkedHashMap<>();
     /** Parts of AE2's cables, and wireless terminals of AE2. */
-    final List<TerminalPartItem> parts = new ArrayList<>();
+    final List<PartItem> parts = new ArrayList<>();
     final List<TerminalItem> carried = new ArrayList<>();
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
@@ -79,11 +80,27 @@ public final class Blocks implements Registrar {
             add(spec.id(), spec.tab(), item);
             return;
         }
-        TerminalPartItem item = new TerminalPartItem(spec);
+        //? if >=1.8 {
+        PartItem item = new PartItem(stack -> new TerminalPart(stack, spec));
+        //?} else {
+        /*PartItem item = new PartItem(stack -> new TerminalPart(stack, spec), TerminalPart.SHADES);
+        *///?}
         parts.add(item);
         add(spec.id(), spec.tab(), item);
         //? if >=1.8
         TerminalPart.models(spec);
+    }
+
+    @Override
+    public void part(PartSpec spec) {
+        //? if >=1.8 {
+        PartItem item = new PartItem(stack -> new MachinePart(stack, spec));
+        MachinePart.models(spec);
+        //?} else {
+        /*PartItem item = new PartItem(stack -> new MachinePart(stack, spec), MachinePart.PICTURES);
+        *///?}
+        parts.add(item);
+        add(spec.id(), spec.tab(), item);
     }
 
     java.util.Collection<Item> items() {

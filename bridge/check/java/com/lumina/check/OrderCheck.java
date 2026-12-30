@@ -82,8 +82,10 @@ public final class OrderCheck {
 
         // our pattern terminal
 
-        /** Puts one on the south side of a cable. */
-        void terminal(Pos cable);
+        /** Puts a part of ours on one side of a cable. */
+        void part(Pos cable, Face side, String id);
+
+        Key water();
 
         /**
          * Lays a pattern out in it, with a blank one in its slot, and has it written.

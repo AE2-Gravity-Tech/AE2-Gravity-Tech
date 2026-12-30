@@ -3,6 +3,7 @@ package com.lumina.bridge.modern;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.ScreenSpec;
 import net.minecraft.nbt.NbtIo;
@@ -52,6 +53,17 @@ final class ModernScreens {
     private ModernScreens() {
     }
 
+    /** No menu's number: what is pointed out in the world, one way; that Ctrl is down for the click that comes next, the other. */
+    private static final int MARKS = -1;
+
+    static void mark(ServerPlayer player, String name, java.util.List<Mark> marks, int ticks) {
+        show(player, MARKS, Mark.write(name, marks, ticks));
+    }
+
+    static void ctrl() {
+        act(MARKS, "", 0);
+    }
+
     static void add(ScreenSpec spec) {
         SCREENS.put(spec.id(), spec);
     }
@@ -64,10 +76,10 @@ final class ModernScreens {
         *///?}
     }
 
-    private record Opening(ScreenSpec spec, MachineEntity machine) implements MenuProvider {
+    private record Opening(ScreenSpec spec, Standing machine) implements MenuProvider {
         @Override
         public Component getDisplayName() {
-            return machine.getBlockState().getBlock().getName();
+            return machine.title();
         }
 
         @Override
@@ -83,7 +95,7 @@ final class ModernScreens {
         //?}
     }
 
-    static void open(ServerPlayer player, ScreenSpec spec, MachineEntity machine) {
+    static void open(ServerPlayer player, ScreenSpec spec, Standing machine) {
         //? if >=1.21 {
         player.openMenu(new Opening(spec, machine));
         //?} else {
@@ -111,6 +123,10 @@ final class ModernScreens {
 
         /** On the player's computer. */
         void arrived(Player player) {
+            if (menu == MARKS) {
+                Mark.read(data);
+                return;
+            }
             if (player.containerMenu instanceof Talks open && player.containerMenu.containerId == menu)
                 open.shown(data);
         }
@@ -142,6 +158,10 @@ final class ModernScreens {
         }
 
         void arrived(ServerPlayer player) {
+            if (menu == MARKS) {
+                ToolItem.ctrl(player);
+                return;
+            }
             if (player.containerMenu instanceof Talks open && player.containerMenu.containerId == menu)
                 open.act(player, what, value);
         }

@@ -18,7 +18,7 @@ public final class MachineMenu extends AbstractContainerMenu implements Talks {
     final ScreenSpec spec;
     private final Player player;
     /** On the server only, as is the machine. */
-    private final @Nullable MachineEntity machine;
+    private final @Nullable Standing machine;
     private final @Nullable Panel panel;
     private final int own;
     /** What the panel said last. */
@@ -29,7 +29,7 @@ public final class MachineMenu extends AbstractContainerMenu implements Talks {
         this(id, inventory, spec, null);
     }
 
-    MachineMenu(int id, Inventory inventory, ScreenSpec spec, @Nullable MachineEntity machine) {
+    MachineMenu(int id, Inventory inventory, ScreenSpec spec, @Nullable Standing machine) {
         super(ModernScreens.type, id);
         this.spec = spec;
         this.player = inventory.player;
@@ -51,7 +51,7 @@ public final class MachineMenu extends AbstractContainerMenu implements Talks {
 
     @Override
     public boolean stillValid(Player player) {
-        return machine == null || !machine.isRemoved() && machine.getBlockPos().distToCenterSqr(player.position()) <= 64;
+        return machine == null || machine.isNear(player);
     }
 
     /** What moves is worked out on the server alone. */

@@ -282,13 +282,18 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
-    public void terminal(Pos cable) {
-        ItemStack item = GameCheck.stack("ae2_gvt:twin_star_pattern_terminal", 0);
+    public void part(Pos cable, com.lumina.bridge.Face side, String id) {
+        ItemStack item = GameCheck.stack(id, 0);
         //? if >=1.8 {
-        ((appeng.api.parts.IPartHost) tile(cable)).addPart(item, AEPartLocation.SOUTH, player(), net.minecraft.util.EnumHand.MAIN_HAND);
+        ((appeng.api.parts.IPartHost) tile(cable)).addPart(item, AEPartLocation.fromOrdinal(side.ordinal()), player(), net.minecraft.util.EnumHand.MAIN_HAND);
         //?} else {
-        /*((appeng.api.parts.IPartHost) tile(cable)).addPart(item, ForgeDirection.SOUTH, player());
+        /*((appeng.api.parts.IPartHost) tile(cable)).addPart(item, ForgeDirection.getOrientation(side.ordinal()), player());
         *///?}
+    }
+
+    @Override
+    public Key water() {
+        return Keys.of(new net.minecraftforge.fluids.FluidStack(net.minecraftforge.fluids.FluidRegistry.WATER, 1));
     }
 
     private appeng.container.implementations.ContainerPatternTerm open(Pos cable) {

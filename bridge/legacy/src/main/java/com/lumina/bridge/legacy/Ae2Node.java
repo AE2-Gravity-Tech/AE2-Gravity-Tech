@@ -65,6 +65,14 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
         *///?}
     }
 
+    /** For a part of a cable, whose place in the network AE2 makes and takes away itself. */
+    Ae2Node(WorldServer world, Pos pos, Spec spec, IGridNode node) {
+        this.world = world;
+        this.pos = pos;
+        this.spec = spec;
+        this.node = node;
+    }
+
     /** @param owner AE2's number for the player whose it is, -1 for none */
     void join(int owner) {
         node.setPlayerID(owner);

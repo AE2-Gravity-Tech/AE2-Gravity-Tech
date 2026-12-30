@@ -51,6 +51,14 @@ class Ae2Node implements NetworkNode, IActionHost {
         node = GridHelper.createManagedNode(this, LISTENER).setInWorldNode(spec.cables()).setFlags(flags.toArray(new GridFlags[0])).setIdlePowerUsage(1);
     }
 
+    /** For a part of a cable, whose place in the network AE2 makes and takes away itself. */
+    Ae2Node(ServerLevel level, Pos pos, Spec spec, IManagedGridNode node) {
+        this.level = level;
+        this.pos = pos;
+        this.spec = spec;
+        this.node = node;
+    }
+
     void join() {
         node.create(level, Positions.toMc(pos));
     }

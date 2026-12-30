@@ -27,7 +27,7 @@ public final class HubCheck {
     /** Away from the other checks: it is 235 blocks wide. */
     private static final Pos HUB = Pos.of(400, 10, 400), PORT = HUB.offset(0, 1, 0), ENERGY = HUB.offset(1, 0, 0), CABLE = HUB.offset(1, 1, 0),
             TERMINAL = HUB.offset(1, 0, 1), DRIVE = HUB.offset(2, 0, 0), PROVIDER = HUB.offset(3, 0, 0), ASSEMBLER = HUB.offset(4, 0, 0),
-            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0), ACCESS = HUB.offset(1, 2, 0), FURNACE = HUB.offset(4, 2, 0);
+            FOR_MACHINE = HUB.offset(2, 1, 0), CHEST = HUB.offset(2, 2, 0), ACCESS = HUB.offset(1, 2, 0), FURNACE = HUB.offset(4, 2, 0), KEPT = HUB.offset(1, 1, -1);
 
     private final World world;
     private final OrderCheck.Stage stage;
@@ -73,6 +73,10 @@ public final class HubCheck {
     /** Glass by the furnace: a pattern in the hub, which says no machine itself. */
     private Key glassPattern() {
         return stage.forMachine("sand", 1, "glass", 1);
+    }
+
+    private MachineAccess onCable() {
+        return (MachineAccess) world.machine(CABLE, Face.NORTH);
     }
 
     private MachineAccess access() {
@@ -124,7 +128,7 @@ public final class HubCheck {
     }
 
     private static final String CRYSTAL = "ae2_gvt:paradox_block", SLAB = "ae2:smooth_quartz_slab";
-    private long built;
+    private long built, sandBefore, glassBefore;
     private boolean loaded;
 
     /** Null while it goes on; what it found when it is done. */
@@ -248,7 +252,7 @@ public final class HubCheck {
                 Key picked = world.actions().click(ACCESS, Face.UP, linker, false, true, (k, n) -> { });
                 same(picked != null && !picked.equals(linker), true, "the linker remembers the interface: " + world.actions().lastClick());
                 same(world.actions().click(FURNACE, Face.UP, picked, false, false, (k, n) -> { }), picked, "and stays as it is");
-                same(access().linked().size(), 1, "the furnace is linked: " + world.actions().lastClick());
+                same(access().machines().size(), 1, "the furnace is linked: " + world.actions().lastClick());
                 attach(GraphNode.of(NodeKind.MAX_RUNS).with("n", 1));
                 next();
                 break;
@@ -279,13 +283,13 @@ public final class HubCheck {
                 same(stage.stored(DRIVE, glass), 2L, "glass in the network");
                 same(stage.stored(DRIVE, sand), 3L, "sand left");
                 // it burns still, which in the oldest version is a block of its own
-                same(engine().look(access().linked().get(0)).state().name(), "IDLE", "the furnace is known while it burns: " + stage.block(FURNACE));
+                same(engine().look(access().machines().get(0)).state().name(), "IDLE", "the furnace is known while it burns: " + stage.block(FURNACE));
                 next();
                 step = 70;
                 break;
             // our own pattern terminal, on the cable
             case 70:
-                stage.terminal(CABLE);
+                stage.part(CABLE, Face.SOUTH, "ae2_gvt:twin_star_pattern_terminal");
                 next();
                 break;
             case 71:
@@ -314,6 +318,54 @@ public final class HubCheck {
                 same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("anvil"), "a pattern put in brings its machine");
                 stage.look(CABLE, sticks());
                 same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), table, "and a recipe the crafting table");
+                next();
+                step = 80;
+                break;
+            // the interface on the cable: it works the block it sits on, here as an ME interface
+            case 80:
+                same(HubShape.cell(KEPT.x() - HUB.x(), KEPT.y() - HUB.y(), KEPT.z() - HUB.z()), 0, "not a place of the hub");
+                same(world.actions().place(KEPT, stage.item("furnace")), 1L, "a furnace beside the cable");
+                stage.part(CABLE, Face.NORTH, "ae2_gvt:machine_access_interface");
+                next();
+                break;
+            case 81:
+                if (waited() < 20 || !isUp() || onCable() == null || !onCable().isAccessActive())
+                    break;
+                same(onCable().machines().size(), 1, "it has the block it sits on");
+                same(onCable().machines().get(0).getMachinePos(), KEPT, "the furnace");
+                same(stage.store(DRIVE, coal, 9), 9L, "coal into the network");
+                same(world.storage().insert(KEPT, Collections.singletonList(Face.UP), sand, 2), 2L, "something it is not to keep");
+                sandBefore = stage.stored(DRIVE, sand);
+                glassBefore = stage.stored(DRIVE, glass);
+                same(onCable().stocks(true), true, "as an ME interface");
+                onCable().machines().get(0).stock(0, coal, 5);
+                same(world.storage().insert(CABLE, Collections.singletonList(Face.NORTH), glass, 3), 3L, "a pipe puts glass into it");
+                same(world.storage().insert(CABLE, Collections.singletonList(Face.NORTH), stage.water(), 1000), 1000L, "and water");
+                same(engine().patterns().isEmpty(), false, "the hub goes on");
+                next();
+                break;
+            case 82:
+                if (waited() < 70)
+                    break;
+                same(world.storage().count(KEPT, coal::equals), 5L, "it keeps 5 coal in the furnace");
+                same(stage.stored(DRIVE, coal), 4L, "from the network");
+                same(stage.stored(DRIVE, sand), sandBefore + 2, "and the rest is taken back");
+                same(stage.stored(DRIVE, glass), glassBefore + 3, "what is put into it goes into the network");
+                same(world.storage().count(CABLE, stage.water()::equals) + engine().stored().extract(stage.water(), 1_000_000, true), 1000L, "water stays while nothing stores it; in the network "
+                        + engine().stored().extract(stage.water(), 1_000_000, true));
+                same(onCable().accessPoints().size(), 0, "the hub leaves its machine alone");
+                // all furnaces round it at once; then the linker on the part itself
+                access().linkSame(world, FURNACE, Face.UP);
+                same(access().machines().size(), 2, "the other furnace is linked too");
+                access().linkSame(world, FURNACE, Face.UP);
+                same(access().machines().size(), 2, "and only once");
+                access().toggle(world, KEPT, Face.UP);
+                Key onPart = world.actions().click(CABLE, Face.NORTH, linker, false, true, (k, n) -> { });
+                same(onPart != null && !onPart.equals(linker), true, "the linker remembers the part: " + world.actions().lastClick());
+                same(world.actions().click(FURNACE, Face.UP, onPart, false, false, (k, n) -> { }), onPart, "and links to it");
+                same(onCable().machines().get(0).getMachinePos(), FURNACE, "that one instead of its own");
+                onCable().toggle(world, FURNACE, Face.UP);
+                same(onCable().machines().get(0).getMachinePos(), KEPT, "let go of, its own again");
                 next();
                 step = 6;
                 break;
@@ -348,8 +400,10 @@ public final class HubCheck {
                 same(hub().patterns().size(), 3, "with the one from the terminal");
                 same(engine().patternBook().of(hub().patterns().get(2)).size(), 1, "which is for its machine still");
                 same(Hub.items.read(stage.terminalData(CABLE).getData("machine")), stage.item("crafting_table"), "the terminal remembers its own");
+                same(onCable().stocks(), true, "the interface on the cable is an ME interface still");
+                same(world.storage().count(CABLE, stage.water()::equals) + engine().stored().extract(stage.water(), 1_000_000, true), 1000L, "with the water in it");
                 same(engine().patternBook().of(glassPattern()).size(), 1, "with what is attached to one");
-                same(access().linked().size(), 1, "and the furnace is linked still");
+                same(access().machines().size(), 1, "and the furnace is linked still");
                 same(stage.stored(DRIVE, ingot), 0L, "no ingot yet");
                 same(stage.store(DRIVE, ingot, 3), 3L, "the machine is done");
                 next();

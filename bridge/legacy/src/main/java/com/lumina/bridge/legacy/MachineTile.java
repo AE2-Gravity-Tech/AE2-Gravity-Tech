@@ -57,9 +57,9 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 /** Where a {@link Machine} stands: passes on what the game asks of its block. On the player's computer there is no machine. */
 //? if >=1.8 {
-public final class MachineTile extends TileEntity implements Site, IGridHost, ITickable {
+public final class MachineTile extends TileEntity implements Standing, IGridHost, ITickable {
 //?} else {
-/*public final class MachineTile extends TileEntity implements Site, IGridHost, ISidedInventory {
+/*public final class MachineTile extends TileEntity implements Standing, IGridHost, ISidedInventory, net.minecraftforge.fluids.IFluidHandler {
 *///?}
     private static final String TAG = "machine", OWNER = "owner";
     private static final int MOST_STACKS = 4096;
@@ -125,7 +125,8 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
     }
 
     /** On the server only. */
-    Machine machine() {
+    @Override
+    public Machine machine() {
         if (machine == null) {
             machine = spec().machine().apply(this);
             machine.load(saved);
@@ -245,13 +246,21 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
         return level() instanceof WorldServer ? machine().slots(side == null ? null : Positions.of(side)) : null;
     }
 
+    private static final Capability<net.minecraftforge.fluids.capability.IFluidHandler> FLUIDS = net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY;
+
+    private com.lumina.bridge.port.@Nullable FluidTanks tanks(@Nullable EnumFacing side) {
+        return level() instanceof WorldServer ? machine().tanks(side == null ? null : Positions.of(side)) : null;
+    }
+
     @Override
     public boolean hasCapability(Capability<?> what, @Nullable EnumFacing side) {
-        return what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && slots(side) != null || super.hasCapability(what, side);
+        return what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && slots(side) != null || what == FLUIDS && tanks(side) != null || super.hasCapability(what, side);
     }
 
     @Override
     public <T> @Nullable T getCapability(Capability<T> what, @Nullable EnumFacing side) {
+        if (what == FLUIDS && tanks(side) != null)
+            return FLUIDS.cast(new TankHandler(tanks(side)));
         ItemSlots slots = what == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? slots(side) : null;
         return slots == null ? super.getCapability(what, side) : CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(new SlotHandler(slots));
     }
@@ -300,6 +309,41 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
             slot -= slots.size();
         }
         return none;
+    }
+
+    private @Nullable TankHandler tanks(ForgeDirection side) {
+        com.lumina.bridge.port.FluidTanks tanks = level() instanceof WorldServer ? machine().tanks(side == ForgeDirection.UNKNOWN ? null : Face.values()[side.ordinal()]) : null;
+        return tanks == null ? null : new TankHandler(tanks);
+    }
+
+    @Override
+    public int fill(ForgeDirection from, net.minecraftforge.fluids.FluidStack stack, boolean really) {
+        return tanks(from) == null ? 0 : tanks(from).fill(stack, really);
+    }
+
+    @Override
+    public net.minecraftforge.fluids.FluidStack drain(ForgeDirection from, net.minecraftforge.fluids.FluidStack stack, boolean really) {
+        return tanks(from) == null ? null : tanks(from).drain(stack, really);
+    }
+
+    @Override
+    public net.minecraftforge.fluids.FluidStack drain(ForgeDirection from, int most, boolean really) {
+        return tanks(from) == null ? null : tanks(from).drain(most, really);
+    }
+
+    @Override
+    public boolean canFill(ForgeDirection from, net.minecraftforge.fluids.Fluid fluid) {
+        return tanks(from) != null;
+    }
+
+    @Override
+    public boolean canDrain(ForgeDirection from, net.minecraftforge.fluids.Fluid fluid) {
+        return tanks(from) != null;
+    }
+
+    @Override
+    public net.minecraftforge.fluids.FluidTankInfo[] getTankInfo(ForgeDirection from) {
+        return tanks(from) == null ? new net.minecraftforge.fluids.FluidTankInfo[0] : tanks(from).info();
     }
 
     @Override
@@ -484,5 +528,15 @@ public final class MachineTile extends TileEntity implements Site, IGridHost, IT
     @Override
     public void changed() {
         markDirty();
+    }
+
+    @Override
+    public boolean isNear(EntityPlayer player) {
+        return !player.isDead && !isInvalid() && level() == player.getEntityWorld() && player.getDistanceSq(pos().x() + 0.5, pos().y() + 0.5, pos().z() + 0.5) <= 64;
+    }
+
+    @Override
+    public void open(net.minecraft.entity.player.EntityPlayerMP player, com.lumina.bridge.screen.ScreenSpec screen) {
+        LegacyScreens.open(player, screen, this, 0);
     }
 }

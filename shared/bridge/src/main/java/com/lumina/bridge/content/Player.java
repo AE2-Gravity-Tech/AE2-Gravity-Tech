@@ -1,11 +1,14 @@
 package com.lumina.bridge.content;
 
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Who uses a block. */
@@ -22,6 +25,15 @@ public interface Player {
 
     /** What hangs on the mouse in an open screen; null for nothing. */
     @Nullable Key holding();
+
+    /** How many of it. */
+    int holdingCount();
+
+    /** What is in the thing on the mouse: a bucket's fluid; null for nothing. */
+    NetworkPattern.@Nullable Stack holdingInside();
+
+    /** Points them out in the world for a while, in the place of those before with the same name; none takes them away. */
+    void mark(String name, List<Mark> marks, int ticks);
 
     /** Opens a screen of ours on a machine. */
     void open(ScreenSpec screen, Site machine);

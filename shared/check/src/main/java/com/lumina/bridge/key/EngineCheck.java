@@ -243,6 +243,10 @@ public final class EngineCheck {
             }
 
             @Override
+            public void part(com.lumina.bridge.content.PartSpec spec) {
+            }
+
+            @Override
             public void screen(com.lumina.bridge.screen.ScreenSpec spec) {
             }
 

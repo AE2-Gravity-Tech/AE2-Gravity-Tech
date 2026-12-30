@@ -86,7 +86,9 @@ public final class Terminals {
     }
 
     public static Item[] parts() {
-        return PARTS.toArray(new Item[0]);
+        List<Item> all = new ArrayList<>(PARTS);
+        all.addAll(Blocks.PART_ITEMS);
+        return all.toArray(new Item[0]);
     }
 
     //? if <26.1 {
@@ -97,6 +99,8 @@ public final class Terminals {
             if (!spec.wireless())
                 for (String state : new String[]{"off", "on"})
                     out.add(TerminalPart.picture(spec, state));
+        for (com.lumina.bridge.content.PartSpec spec : Blocks.parts())
+            out.add(MachinePart.picture(spec));
         return out;
     }
     //?}

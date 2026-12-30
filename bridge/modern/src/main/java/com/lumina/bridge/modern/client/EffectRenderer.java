@@ -228,7 +228,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         *///?}
 
         static void draw(RenderLevelStageEvent event) {
-            if (QUEUED.isEmpty())
+            if (QUEUED.isEmpty() && !Marks.areLate())
                 return;
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
                 keepDepth();
@@ -306,6 +306,8 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
                         stack.popPose();
                         BUFFERS.endBatch();
                     }
+                if (Marks.areLate())
+                    Marks.draw(stack, eye);
             } finally {
                 RenderSystem.depthMask(deep);
                 RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);

@@ -13,5 +13,11 @@
   "gui.ae2_gvt.pattern_terminal.machine.empty": "還沒有指定這張樣板給哪種機器",
   "gui.ae2_gvt.pattern_terminal.machine.how": "拿著機器點一下。放工作台時，寫的是合成配方",
   "gui.ae2_gvt.pattern_terminal.machine.is": "送到：%s",
-  "gui.ae2_gvt.pattern_terminal.machine.clear": "拿別的機器點一下可以更換；空手點或右鍵清除"
+  "gui.ae2_gvt.pattern_terminal.machine.clear": "拿別的機器點一下可以更換；空手點或右鍵清除",
+  "gui.ae2_gvt.machine_access.stock_empty": "拿著東西點一下：讓機器裡一直維持這個數量",
+  "gui.ae2_gvt.machine_access.stock_fluid": "拿著裝有流體的容器按右鍵：維持裡面的流體",
+  "gui.ae2_gvt.machine_access.stock_change": "左鍵加一，右鍵減一；拿著別的東西點可以更換",
+  "gui.ae2_gvt.machine_access.stock_double": "Shift + 左鍵加倍，Shift + 右鍵減半",
+  "message.ae2_gvt.link_tool.added_some": "已連接 %s 台 %s，還有 %s 台相同的機器沒連上（一次最多 64 台，ME 接口模式最多 9 台），這個接口共連 %s 台",
+  "tooltip.ae2_gvt.link_tool.ctrl": "Ctrl + 右鍵機器：一次連接周圍 16 格內所有相同的機器（最多 64 台）。只會增加；要解除請單獨右鍵那一台"
 }

@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 9)
+    inputs.property("rules", 10)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -188,8 +188,35 @@ val convert = tasks.register("contentResources") {
             }
         }
 
+        /** What sits on a cable and looks as AE2's interface there, with a front and a back of ours. */
+        fun interfaceLike(id: String) {
+            for (side in listOf(id, "${id}_back")) {
+                texture("$ns:part/$side")
+                if (number == 710)
+                    to.resolve("assets/$ns/textures/part/$side.png").copyTo(to.resolve("assets/$ns/textures/blocks/part/$side.png"), overwrite = true)
+            }
+            if (number == 710)
+                return
+            val old = number < 1300
+            val of = mapOf("sides" to if (old) "appliedenergistics2:parts/interface_sides" else "ae2:part/interface_sides", "back" to "$ns:part/${id}_back",
+                "front" to "$ns:part/$id", "particle" to "$ns:part/${id}_back")
+            write("assets/$ns/models/part/${id}_base.json", JsonOutput.toJson(mapOf("parent" to if (old) "appliedenergistics2:part/interface_base" else "ae2:part/interface_base", "textures" to of)))
+            write("assets/$ns/models/item/$id.json", JsonOutput.toJson(mapOf("parent" to if (old) "appliedenergistics2:item/part/interface" else "ae2:item/cable_interface", "textures" to of) +
+                (if (number == 2001 || number == 2101) mapOf("render_type" to "minecraft:cutout") else mapOf())))
+            if (number >= 260100) {
+                write("assets/$ns/items/$id.json", source("assets/$ns/items/$id.json").readText())
+                write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
+                    mapOf("type" to "ae2:model", "model" to "$ns:part/${id}_base"),
+                    mapOf("type" to "ae2:status_indicator", "active" to "ae2:part/interface_has_channel", "powered" to "ae2:part/interface_on", "unpowered" to "ae2:part/interface_off"))))))
+            }
+        }
+
         val items = content.resolve("items.txt").readLines().filter { it.isNotBlank() }
         for (item in items) {
+            if (newest.resolve("assets/$ns/models/part/${item}_base.json").exists()) {
+                interfaceLike(item)
+                continue
+            }
             if (newest.resolve("assets/$ns/models/part/${item}_on.json").exists()) {
                 part(item)
                 continue

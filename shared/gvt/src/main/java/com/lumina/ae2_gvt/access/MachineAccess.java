@@ -9,8 +9,12 @@ import com.lumina.bridge.content.Site;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.DataList;
+import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkNode;
+import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.port.FluidTanks;
+import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
 import com.lumina.twinstar.api.IMachineAccess;
 import com.lumina.twinstar.network.NetworkEngine;
@@ -20,19 +24,31 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The machine access interface as a block: the hub works the machines that are linked to it from afar ({@link LinkTool}), each with settings of
- * its own. A linked block may also be a hatch of the machine before it in the list: an input, an output.
+ * The machine access interface, as a block or on a cable: the hub works the machines that are linked to it from afar ({@link LinkTool}), each with
+ * settings of its own; one on a cable with none linked, the block it sits on. A linked block may also be a hatch of the machine before it in the
+ * list: an input, an output. Or it keeps a stock in its machines, as an ME interface does, and the hub leaves them alone. Either way what is
+ * put into the interface goes to the jobs that wait for it, or into the network.
  */
 public final class MachineAccess implements Machine, IMachineAccess {
     /** How far a linked machine may stand, in blocks, in the same dimension. */
     static final int RANGE = 64;
     static final int MOST_SUB_RANGE = 8, MOST_SLOT = 9999, MOST_GROUP = 16;
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, true, false);
-    private static final int PULSE_TICKS = 2, MOST_PULSES = 4;
+    /** Machines it keeps a stock in, at most. */
+    static final int MOST_STOCKED = 9;
+    /** Around the machine clicked with Ctrl. */
+    private static final int SAME_RADIUS = 16, MOST_AT_ONCE = 64;
+    private static final int PULSE_TICKS = 2, MOST_PULSES = 4, STOCK_TICKS = 10, IDLE_TICKS = 40, EVERY_FACE = 0x3F, GLOW = 0x9ED1FF, SOUGHT = 0xFF9E1F, MOST_MARKED = 256;
     private static final String SAID = "message.ae2_gvt.link_tool.";
 
     private final Site site;
     private final List<Linked> linked = new ArrayList<>();
+    /** The block it sits on, on a cable; null for a block. */
+    private final @Nullable Linked own;
+    private final Received received;
+    /** ticks since a job last took what was put into it */
+    private int idle;
+    private boolean stocks;
     private @Nullable NetworkNode node;
     /** a setting changed for one machine goes to all of the same kind */
     private boolean together;
@@ -41,6 +57,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
 
     MachineAccess(Site site) {
         this.site = site;
+        received = new Received(site::changed);
+        own = site.side() == null ? null : new Linked(site.pos().offset(site.side().dx, site.side().dy, site.side().dz), Face.values()[site.side().ordinal() ^ 1]);
     }
 
     /** One block it is linked to, with its settings. */
@@ -55,6 +73,10 @@ public final class MachineAccess implements Machine, IMachineAccess {
         private boolean pulse;
         private int pulses;
         private long pulseAt;
+        final Stock stock = new Stock();
+        private boolean recover = true;
+        /** the faces it takes from, by their number */
+        private int from = EVERY_FACE;
 
         private Linked(Pos pos, Face face) {
             this.pos = pos;
@@ -117,7 +139,60 @@ public final class MachineAccess implements Machine, IMachineAccess {
             site.changed();
         }
 
+        public void stock(int slot, @Nullable Key key, long amount) {
+            stock.set(slot, key, amount);
+            site.changed();
+        }
+
+        /** Takes back what the machine gives out, but for its stock. */
+        void recover(boolean on) {
+            recover = on;
+            site.changed();
+        }
+
+        boolean recovers() {
+            return recover;
+        }
+
+        void from(Face face, boolean on) {
+            from = on ? from | 1 << face.ordinal() : from & ~(1 << face.ordinal());
+            site.changed();
+        }
+
+        int from() {
+            return from;
+        }
+
+        private void work(Contents network) {
+            World world = getMachineWorld();
+            if (world == null)
+                return;
+            if (recover) {
+                List<Face> faces = new ArrayList<>();
+                for (Face f : Face.values())
+                    if ((from & 1 << f.ordinal()) != 0)
+                        faces.add(f);
+                java.util.Set<Key> keep = stock.keys();
+                world.storage().empty(pos, faces, key -> !keep.contains(key), network);
+            }
+            if (role != PortRole.OUTPUT)
+                stock.topUp(world.storage(), pos, face, network);
+        }
+
         // ── as the engine sees it ──
+
+        /** The interface has them once, whatever it is linked to: the first machine brings them. */
+        @Override
+        public void takeReceived(java.util.function.BiConsumer<Key, Long> taken) {
+            for (Linked l : machines())
+                if (l.role == PortRole.MACHINE) {
+                    if (l == this) {
+                        idle = 0;
+                        received.take(taken);
+                    }
+                    return;
+                }
+        }
 
         @Override
         public @Nullable Key getMachine() {
@@ -199,7 +274,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
         private Data save() {
             Data out = new Data().putInt("x", pos.x()).putInt("y", pos.y()).putInt("z", pos.z()).putInt("face", face.ordinal())
                     .putString("blockMode", blockMode.name()).putString("insertMode", insertMode.name()).putString("role", role.name())
-                    .putInt("group", group).putInt("slot", slot).putInt("subRange", subRange).putBoolean("redstonePulse", pulse);
+                    .putInt("group", group).putInt("slot", slot).putInt("subRange", subRange).putBoolean("redstonePulse", pulse)
+                    .put("stock", stock.save()).putBoolean("recover", recover).putInt("recoverFaces", from);
             if (also != null)
                 out.put("machine", Access.items.write(also));
             return out;
@@ -214,7 +290,10 @@ public final class MachineAccess implements Machine, IMachineAccess {
     }
 
     private Linked read(Data in) {
-        Linked l = new Linked(Pos.of(in.getInt("x"), in.getInt("y"), in.getInt("z")), Face.values()[Math.floorMod(in.getInt("face"), 6)]);
+        return read(new Linked(Pos.of(in.getInt("x"), in.getInt("y"), in.getInt("z")), Face.values()[Math.floorMod(in.getInt("face"), 6)]), in);
+    }
+
+    private static Linked read(Linked l, Data in) {
         l.blockMode = named(BlockMode.values(), in.getString("blockMode"));
         l.insertMode = named(InsertMode.values(), in.getString("insertMode"));
         l.role = named(PortRole.values(), in.getString("role"));
@@ -223,21 +302,70 @@ public final class MachineAccess implements Machine, IMachineAccess {
         l.subRange = Math.max(1, Math.min(MOST_SUB_RANGE, in.getInt("subRange")));
         l.pulse = in.getBoolean("redstonePulse");
         l.also = in.contains("machine") ? Access.items.read(in.getData("machine")) : null;
+        l.stock.load(in.getList("stock"));
+        l.recover = !in.contains("recover") || in.getBoolean("recover");
+        l.from = in.contains("recoverFaces") ? in.getInt("recoverFaces") & EVERY_FACE : EVERY_FACE;
         return l;
     }
 
     // ── its machines ──
 
-    /** In the order they were linked. */
-    public List<Linked> linked() {
-        return List.copyOf(linked);
+    /** In the order they were linked; without any, the block it sits on. */
+    public List<Linked> machines() {
+        return linked.isEmpty() && own != null ? List.of(own) : List.copyOf(linked);
+    }
+
+    /** False while it only has the block it sits on. */
+    boolean isLinked() {
+        return !linked.isEmpty();
+    }
+
+    /** Whether it keeps a stock in its machines instead of the hub working them. */
+    public boolean stocks() {
+        return stocks;
+    }
+
+    /** False when it has too many machines for that. */
+    public boolean stocks(boolean on) {
+        if (on && linked.size() > MOST_STOCKED)
+            return false;
+        stocks = on;
+        site.changed();
+        return true;
+    }
+
+    @Nullable Contents network() {
+        return joined == null ? null : joined.stored();
+    }
+
+    /** Where it is and what it works, to be seen in the world. */
+    List<Mark> marks(List<Linked> some) {
+        List<Mark> out = new ArrayList<>();
+        out.add(site.side() == null ? Mark.block(site.pos(), GLOW) : Mark.side(site.pos(), site.side(), 2 / 16.0, 4 / 16.0, GLOW));
+        for (Linked l : some.subList(0, Math.min(some.size(), MOST_MARKED))) {
+            out.add(Mark.side(l.pos, l.face, 0, 1 / 16.0, GLOW));
+            out.add(Mark.line(site.pos(), site.side(), l.pos, l.face, GLOW));
+        }
+        return out;
+    }
+
+    /** The same with the whole block, for one that is looked for. */
+    List<Mark> pointer(Linked l) {
+        List<Mark> out = new ArrayList<>(marks(List.of(l)));
+        out.add(Mark.block(l.pos, SOUGHT));
+        return out;
+    }
+
+    private List<Linked> after(Linked machine) {
+        List<Linked> all = machines();
+        return all.subList(all.indexOf(machine) + 1, all.size());
     }
 
     /** The blocks after a machine up to the next one, an input numbered by what is set or by its place among those of its kind. */
     private List<Port> hatches(Linked machine) {
         List<Port> out = new ArrayList<>();
         int items = 0, fluids = 0;
-        for (Linked l : linked.subList(linked.indexOf(machine) + 1, linked.size())) {
+        for (Linked l : after(machine)) {
             if (l.role == PortRole.MACHINE)
                 break;
             int number = l.role == PortRole.ITEM_IN ? l.slot > 0 ? l.slot : ++items : l.role == PortRole.FLUID_IN ? l.slot > 0 ? l.slot : ++fluids : 0;
@@ -249,7 +377,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     /** The number an input hatch goes by; 0 for anything else, and for one no machine stands before. */
     int number(Linked hatch) {
         Linked machine = null;
-        for (Linked l : linked) {
+        for (Linked l : machines()) {
             if (l.role == PortRole.MACHINE)
                 machine = l;
             if (l == hatch)
@@ -272,7 +400,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     List<Linked> same(Linked as) {
         String kind = as.getMachineWorld() == null ? null : site.world().blockVariety(as.pos);
         List<Linked> out = new ArrayList<>();
-        for (Linked l : linked)
+        for (Linked l : machines())
             if (l == as || kind != null && l.role == PortRole.MACHINE && as.role == PortRole.MACHINE && l.getMachineWorld() != null
                     && kind.equals(site.world().blockVariety(l.pos)))
                 out.add(l);
@@ -283,7 +411,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     List<Linked> withHatches(List<Linked> some) {
         List<Linked> out = new ArrayList<>();
         boolean goes = false;
-        for (Linked l : linked) {
+        for (Linked l : machines()) {
             if (l.role == PortRole.MACHINE)
                 goes = some.contains(l);
             if (goes || some.contains(l))
@@ -334,10 +462,49 @@ public final class MachineAccess implements Machine, IMachineAccess {
         if (!isNear(pos))
             return Text.of(SAID + "too_far", RANGE);
         boolean had = linked.removeIf(l -> l.pos.equals(pos));
+        if (!had && stocks && linked.size() >= MOST_STOCKED)
+            return Text.of(SAID + "limit", MOST_STOCKED);
         if (!had)
             linked.add(new Linked(pos, face));
         site.changed();
         return Text.of(SAID + (had ? "removed" : "added"), pos.x(), pos.y(), pos.z(), linked.size());
+    }
+
+    /** Links it and all of its kind round it, the nearest first; lets go of none. */
+    public Text linkSame(World world, Pos pos, Face face) {
+        if (!world.equals(site.world()))
+            return Text.of(SAID + "other_dimension");
+        if (!isNear(pos))
+            return Text.of(SAID + "too_far", RANGE);
+        Key kind = world.blockItem(pos);
+        String variety = world.blockVariety(pos);
+        if (variety == null)
+            return Text.of(SAID + "nothing_there");
+        int room = stocks ? MOST_STOCKED - linked.size() : MOST_AT_ONCE;
+        if (room <= 0)
+            return Text.of(SAID + "limit", MOST_STOCKED);
+        java.util.Set<Pos> had = new java.util.HashSet<>();
+        linked.forEach(l -> had.add(l.pos));
+        List<Pos> found = new ArrayList<>();
+        for (int y = -SAME_RADIUS; y <= SAME_RADIUS; y++)
+            for (int x = -SAME_RADIUS; x <= SAME_RADIUS; x++)
+                for (int z = -SAME_RADIUS; z <= SAME_RADIUS; z++) {
+                    Pos at = pos.offset(x, y, z);
+                    if (x * x + y * y + z * z <= SAME_RADIUS * SAME_RADIUS && isNear(at) && world.isLoaded(at) && !had.contains(at)
+                            && variety.equals(world.blockVariety(at)))
+                        found.add(at);
+                }
+        Object name = kind == null ? variety : kind;
+        if (found.isEmpty())
+            return Text.of(SAID + "all_already", name, SAME_RADIUS);
+        found.sort(java.util.Comparator.<Pos>comparingDouble(pos::distSqr).thenComparingInt(Pos::y).thenComparingInt(Pos::x).thenComparingInt(Pos::z));
+        List<Pos> now = found.subList(0, Math.min(found.size(), Math.min(room, MOST_AT_ONCE)));
+        for (Pos at : now)
+            linked.add(new Linked(at, face));
+        site.changed();
+        if (now.size() < found.size())
+            return Text.of(SAID + "added_some", now.size(), name, found.size() - now.size(), linked.size());
+        return Text.of(SAID + "added_all", now.size(), name, SAME_RADIUS, linked.size());
     }
 
     // ── in the network ──
@@ -362,8 +529,38 @@ public final class MachineAccess implements Machine, IMachineAccess {
     @Override
     public void tick() {
         join(node != null && node.service() instanceof NetworkEngine engine ? engine : null);
-        for (Linked l : linked)
+        for (Linked l : machines())
             l.sendPulse();
+        if (joined == null || !isAccessActive())
+            return;
+        Contents network = joined.stored();
+        if (received.isEmpty()) {
+            idle = 0;
+        } else if (++idle >= IDLE_TICKS) {       // no job wants it
+            idle = 0;
+            received.moveTo(network);
+        }
+        if (stocks && now() % STOCK_TICKS == 0)
+            for (Linked l : machines())
+                l.work(network);
+    }
+
+    @Override
+    public ItemSlots slots(@Nullable Face side) {
+        return received;
+    }
+
+    @Override
+    public FluidTanks tanks(@Nullable Face side) {
+        return received.tanks;
+    }
+
+    @Override
+    public void broken(java.util.function.BiConsumer<Key, Long> drops) {
+        received.take((key, n) -> {
+            if (key.kind() == Key.Kind.ITEM)
+                drops.accept(key, n);
+        });
     }
 
     private void join(@Nullable NetworkEngine engine) {
@@ -380,6 +577,10 @@ public final class MachineAccess implements Machine, IMachineAccess {
     public void load(Data saved) {
         linked.clear();
         together = saved.getBoolean("editSame");
+        stocks = saved.getBoolean("stocks");
+        received.load(saved.getList("received"));
+        if (own != null)
+            read(own, saved.getData("own"));
         for (Data each : saved.getList("machines"))
             linked.add(read(each));
     }
@@ -389,7 +590,9 @@ public final class MachineAccess implements Machine, IMachineAccess {
         DataList all = new DataList();
         for (Linked l : linked)
             all.add(l.save());
-        out.put("machines", all).putBoolean("editSame", together);
+        out.put("machines", all).putBoolean("editSame", together).putBoolean("stocks", stocks).put("received", received.save());
+        if (own != null)
+            out.put("own", own.save());
     }
 
     // ── as the engine sees it: only its machines ──
@@ -397,7 +600,9 @@ public final class MachineAccess implements Machine, IMachineAccess {
     @Override
     public List<IMachineAccess> accessPoints() {
         List<IMachineAccess> out = new ArrayList<>();
-        for (Linked l : linked)
+        if (stocks)
+            return out;
+        for (Linked l : machines())
             if (l.role == PortRole.MACHINE)
                 out.add(l);
         return out;

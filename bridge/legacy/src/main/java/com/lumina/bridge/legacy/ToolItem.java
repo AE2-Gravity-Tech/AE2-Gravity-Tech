@@ -54,12 +54,46 @@ final class ToolItem extends Item {
         }
     }
 
-    private boolean used(ItemStack stack, EntityPlayer player, World world, Pos pos, int side) {
-        if (!(player instanceof EntityPlayerMP who) || !(world instanceof WorldServer server)
-                || !tool.usedOn(new LegacyPlayer(who), new Stack(stack), Worlds.of(server), pos, Face.values()[side]))
+    /** Who said that Ctrl is down, and when: the click comes right after. */
+    private static final Map<EntityPlayer, Long> CTRL = new WeakHashMap<>();
+    private static final int HELD_TICKS = 10;
+
+    static void ctrl(EntityPlayerMP player) {
+        CTRL.put(player, player.getEntityWorld().getTotalWorldTime());
+    }
+
+    private static boolean wasCtrl(EntityPlayer player) {
+        Long at = CTRL.remove(player);
+        return at != null && Math.abs(player.getEntityWorld().getTotalWorldTime() - at) <= SAME_CLICK_TICKS + 3;
+    }
+
+    @Override
+    public void onUpdate(ItemStack stack, World world, net.minecraft.entity.Entity by, int slot, boolean inHand) {
+        if (inHand && by instanceof EntityPlayerMP player && world instanceof WorldServer server && player.ticksExisted % HELD_TICKS == 0)
+            tool.held(new LegacyPlayer(player), new Stack(stack), Worlds.of(server));
+    }
+
+    private boolean used(ItemStack stack, EntityPlayer player, World world, Pos pos, int side, float x, float y, float z) {
+        if (!(player instanceof EntityPlayerMP who) || !(world instanceof WorldServer server))
+            return false;
+        //? if >=1.8 {
+        appeng.api.parts.IPartHost cable = world.getTileEntity(new BlockPos(pos.x(), pos.y(), pos.z())) instanceof appeng.api.parts.IPartHost host ? host : null;
+        appeng.api.parts.SelectedPart hit = cable == null ? null : cable.selectPart(new net.minecraft.util.math.Vec3d(x, y, z));
+        //?} else {
+        /*appeng.api.parts.IPartHost cable = world.getTileEntity(pos.x(), pos.y(), pos.z()) instanceof appeng.api.parts.IPartHost host ? host : null;
+        appeng.api.parts.SelectedPart hit = cable == null ? null : cable.selectPart(net.minecraft.util.Vec3.createVectorHelper(x, y, z));
+        *///?}
+        Face part = hit == null || hit.part == null || hit.side == null || hit.side.ordinal() >= Face.values().length ? null : Face.values()[hit.side.ordinal()];
+        if (!tool.usedOn(new LegacyPlayer(who), new Stack(stack), Worlds.of(server), new Tool.Click(pos, Face.values()[side], cable != null, part, wasCtrl(player))))
             return false;
         usedOn.put(player, world.getTotalWorldTime());
         return true;
+    }
+
+    /** On the player's computer. */
+    private static void sayCtrl() {
+        if (MachineGui.isCtrlKeyDown())
+            LegacyScreens.ctrl();
     }
 
     private void inAir(ItemStack stack, EntityPlayer player) {
@@ -72,7 +106,9 @@ final class ToolItem extends Item {
     /** The player's computer always says yes: the server is asked before the block is, and decides. */
     @Override
     public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos, EnumFacing side, float x, float y, float z, EnumHand hand) {
-        return world.isRemote || used(player.getHeldItem(hand), player, world, Pos.of(pos.getX(), pos.getY(), pos.getZ()), side.ordinal())
+        if (world.isRemote)
+            sayCtrl();
+        return world.isRemote || used(player.getHeldItem(hand), player, world, Pos.of(pos.getX(), pos.getY(), pos.getZ()), side.ordinal(), x, y, z)
                 ? EnumActionResult.SUCCESS : EnumActionResult.PASS;
     }
 
@@ -92,7 +128,9 @@ final class ToolItem extends Item {
     /*// a player's computer that says yes here does not tell the server
     @Override
     public boolean onItemUseFirst(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
-        return !world.isRemote && used(stack, player, world, Pos.of(x, y, z), side);
+        if (world.isRemote)
+            sayCtrl();
+        return !world.isRemote && used(stack, player, world, Pos.of(x, y, z), side, hitX, hitY, hitZ);
     }
 
     @Override

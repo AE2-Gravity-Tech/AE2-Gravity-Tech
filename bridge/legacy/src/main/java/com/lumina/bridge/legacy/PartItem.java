@@ -1,8 +1,9 @@
 package com.lumina.bridge.legacy;
 
-import com.lumina.bridge.content.TerminalSpec;
+import java.util.function.Function;
 
 import appeng.api.AEApi;
+import appeng.api.parts.IPart;
 import appeng.api.parts.IPartItem;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,21 +20,30 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.IIcon;
 *///?}
 
-/** A {@link TerminalPart} in the hand. */
+/** A part of AE2's cables in the hand. */
 //? if >=1.8 {
-final class TerminalPartItem extends Item implements IPartItem<TerminalPart> {
+final class PartItem extends Item implements IPartItem<IPart> {
 //?} else {
-/*final class TerminalPartItem extends Item implements IPartItem {
+/*final class PartItem extends Item implements IPartItem {
 *///?}
-    private final TerminalSpec spec;
+    private final Function<ItemStack, IPart> make;
+    //? if <1.8 {
+    /*private final IIcon[] pictures;
 
-    TerminalPartItem(TerminalSpec spec) {
-        this.spec = spec;
+    // the first is its picture; filled in when the blocks' pictures are put together
+    PartItem(Function<ItemStack, IPart> make, IIcon[] pictures) {
+        this.make = make;
+        this.pictures = pictures;
     }
+    *///?} else {
+    PartItem(Function<ItemStack, IPart> make) {
+        this.make = make;
+    }
+    //?}
 
     @Override
-    public TerminalPart createPartFromItemStack(ItemStack stack) {
-        return new TerminalPart(stack, spec);
+    public IPart createPartFromItemStack(ItemStack stack) {
+        return make.apply(stack);
     }
 
     //? if >=1.8 {
@@ -59,7 +69,7 @@ final class TerminalPartItem extends Item implements IPartItem<TerminalPart> {
 
     @Override
     public IIcon getIconFromDamage(int number) {
-        return TerminalPart.SHADES[0];
+        return pictures[0];
     }
     *///?}
 }

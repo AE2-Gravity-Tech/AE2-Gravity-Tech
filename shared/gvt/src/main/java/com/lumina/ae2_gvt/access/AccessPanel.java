@@ -1,11 +1,14 @@
 package com.lumina.ae2_gvt.access;
 
+import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.DataList;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.NetworkPattern;
+import com.lumina.bridge.port.Contents;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.screen.Panel;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -26,10 +29,14 @@ final class AccessPanel implements Panel {
     static final int PER_PAGE = 9;
     /** What it tells. */
     static final String MACHINES = "machines", FIRST = "first", ALL = "all", SELECTED = "selected", TOGETHER = "together", ARMED = "armed", STATE = "state",
-            OUTPUT = "output", FED = "fed", TOTAL = "total", RUNS = "runs";
+            OUTPUT = "output", LINKED = "linked", KEPT = "kept", FROM = "from", FED = "fed", TOTAL = "total", RUNS = "runs";
     /** What it is asked, with a number. */
     static final String PAGE = "page", SELECT = "select", MARK = "mark", REMOVE = "remove", ALSO = "also", BLOCK = "block", INSERT = "insert", ROLE = "role",
-            SLOT = "slot", GROUP = "group", RANGE = "range", PULSE = "pulse", SAME = "same";
+            SLOT = "slot", GROUP = "group", RANGE = "range", PULSE = "pulse", SAME = "same", MODE = "mode", STOCK = "stock", RECOVER = "recover",
+            FACE = "face", POINT = "point";
+    /** Of {@link #STOCK}, to four times the slot: with what the mouse holds, or more, less, twice, half of what is there. */
+    static final int LEFT = 0, RIGHT = 1, SHIFT_LEFT = 2, SHIFT_RIGHT = 3, WAYS = 4;
+    private static final int POINT_TICKS = 160, BUCKET = 1000;
     /** Of {@link #REMOVE}: the marked ones, or the selected one when none is; those of its kind; all. */
     static final int MARKED_ONES = 0, SAME_ONES = 1, ALL_ONES = 2;
     private static final int ARMED_TICKS = 100;
@@ -54,14 +61,14 @@ final class AccessPanel implements Panel {
     }
 
     private @Nullable MachineAccess.Linked selected() {
-        List<MachineAccess.Linked> all = access.linked();
+        List<MachineAccess.Linked> all = access.machines();
         selected = Math.max(0, Math.min(selected, all.size() - 1));
         return all.isEmpty() ? null : all.get(selected);
     }
 
     @Override
     public void show(Data out) {
-        List<MachineAccess.Linked> all = access.linked();
+        List<MachineAccess.Linked> all = access.machines();
         page = Math.max(0, Math.min(page, (all.size() - 1) / PER_PAGE));
         MachineAccess.Linked now = selected();
         DataList machines = new DataList();
@@ -75,11 +82,25 @@ final class AccessPanel implements Panel {
             machines.add(each);
         }
         out.put(MACHINES, machines).putInt(FIRST, page * PER_PAGE).putInt(ALL, all.size()).putInt(SELECTED, selected).putBoolean(TOGETHER, access.isTogether())
-                .putInt(ARMED, access.now() < armedUntil ? armed : -1);
+                .putBoolean(MODE, access.stocks()).putBoolean(LINKED, access.isLinked()).putInt(ARMED, access.now() < armedUntil ? armed : -1);
         if (now == null)
             return;
         out.putInt(BLOCK, now.getBlockMode().ordinal()).putInt(INSERT, now.getInsertMode().ordinal()).putInt(GROUP, now.getGroup()).putInt(RANGE, now.getSubRange())
                 .putBoolean(PULSE, now.isPulse()).putInt(SLOT, now.slot());
+        if (access.stocks()) {
+            Contents network = access.network();
+            DataList kept = new DataList();
+            for (int i = 0; i < Stock.SLOTS; i++) {
+                Data each = new Data();
+                Key key = now.stock.key(i);
+                put(each, "is", key);
+                if (key != null)
+                    each.putLong("amount", now.stock.amount(i)).putLong("network", network == null ? 0 : network.extract(key, Long.MAX_VALUE, true));
+                kept.add(each);
+            }
+            out.put(KEPT, kept).putBoolean(RECOVER, now.recovers()).putInt(FROM, now.from());
+            return;
+        }
         MachineView view = access.look(now);
         out.putString(STATE, view.state().name().toLowerCase(java.util.Locale.ROOT)).putLong(FED, view.fed()).putLong(TOTAL, view.total()).putLong(RUNS, view.runs());
         put(out, OUTPUT, view.output());
@@ -103,11 +124,31 @@ final class AccessPanel implements Panel {
             case PAGE -> page = Math.max(0, page + Integer.signum(value));
             case SELECT -> selected = value;
             case MARK -> {
-                List<MachineAccess.Linked> all = access.linked();
+                List<MachineAccess.Linked> all = access.machines();
                 if (value >= 0 && value < all.size() && !marked.remove(all.get(value).getMachinePos()))
                     marked.add(all.get(value).getMachinePos());
             }
             case REMOVE -> remove(player, value);
+            case MODE -> {
+                if (!access.stocks(!access.stocks()))
+                    player.hint(Text.of("message.ae2_gvt.link_tool.limit", MachineAccess.MOST_STOCKED));
+            }
+            case STOCK -> stock(player, now, value);
+            case RECOVER -> {
+                boolean on = now != null && !now.recovers();
+                set(now, l -> l.recover(on));
+            }
+            case FACE -> {
+                Face face = value < 0 || value >= Face.values().length ? null : Face.values()[value];
+                boolean on = now != null && face != null && (now.from() & 1 << value) == 0;
+                if (face != null)
+                    set(now, l -> l.from(face, on));
+            }
+            case POINT -> {
+                List<MachineAccess.Linked> all = access.machines();
+                if (value >= 0 && value < all.size())
+                    player.mark("sought", access.pointer(all.get(value)), POINT_TICKS);
+            }
             case SAME -> access.together(!access.isTogether());
             case ALSO -> {
                 Key held = player.holding();
@@ -132,6 +173,29 @@ final class AccessPanel implements Panel {
         }
     }
 
+    private void stock(Player player, @Nullable MachineAccess.Linked now, int value) {
+        int slot = value / WAYS, way = value % WAYS;
+        if (now == null || value < 0 || slot >= Stock.SLOTS)
+            return;
+        Key held = player.holding();
+        if (held != null) {     // with the right button what is in it
+            NetworkPattern.Stack inside = way == RIGHT || way == SHIFT_RIGHT ? player.holdingInside() : null;
+            set(now, l -> l.stock(slot, inside == null ? held : inside.key(), inside == null ? player.holdingCount() : inside.amount()));
+            return;
+        }
+        Key key = now.stock.key(slot);
+        if (key == null)
+            return;
+        long was = now.stock.amount(slot), one = key.kind() == Key.Kind.FLUID ? BUCKET : 1;
+        long amount = switch (way) {
+            case LEFT -> was + one;
+            case RIGHT -> was - one;
+            case SHIFT_LEFT -> was * 2;
+            default -> was / 2;
+        };
+        set(now, l -> l.stock(slot, key, amount));
+    }
+
     /** All that a change works out is from the selected one, before any of them is changed. */
     private void set(@Nullable MachineAccess.Linked now, Consumer<MachineAccess.Linked> change) {
         if (now == null)
@@ -150,7 +214,7 @@ final class AccessPanel implements Panel {
             return;
         }
         List<MachineAccess.Linked> gone = new ArrayList<>();
-        for (MachineAccess.Linked l : access.linked())
+        for (MachineAccess.Linked l : access.machines())
             if (which == ALL_ONES || which == SAME_ONES && access.same(now).contains(l)
                     || which == MARKED_ONES && (marked.isEmpty() ? l == now : marked.contains(l.getMachinePos())))
                 gone.add(l);

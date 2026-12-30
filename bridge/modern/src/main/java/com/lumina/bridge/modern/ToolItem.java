@@ -54,14 +54,50 @@ final class ToolItem extends Item {
         }
     }
 
+    /** Who said that Ctrl is down, and when: the click comes right after. */
+    private static final java.util.Map<java.util.UUID, Long> CTRL = new java.util.HashMap<>();
+    private static final int SAME_CLICK_TICKS = 5, HELD_TICKS = 10;
+
+    static void ctrl(ServerPlayer player) {
+        CTRL.put(player.getUUID(), player.level().getGameTime());
+    }
+
+    private static boolean wasCtrl(ServerPlayer player) {
+        Long at = CTRL.remove(player.getUUID());
+        return at != null && Math.abs(player.level().getGameTime() - at) <= SAME_CLICK_TICKS;
+    }
+
     /** The player's computer always says yes: the server is asked before the block is, and decides. */
     @Override
     public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext on) {
-        if (!(on.getPlayer() instanceof ServerPlayer player) || !(on.getLevel() instanceof ServerLevel level))
+        if (!(on.getPlayer() instanceof ServerPlayer player) || !(on.getLevel() instanceof ServerLevel level)) {
+            if (com.lumina.bridge.modern.client.ClientEntry.isCtrlDown())
+                ModernScreens.ctrl();
             return InteractionResult.SUCCESS;
-        return tool.usedOn(new ModernPlayer(player), new Stack(stack), Worlds.of(level), Positions.of(on.getClickedPos()), Positions.of(on.getClickedFace()))
-                ? InteractionResult.CONSUME : InteractionResult.PASS;
+        }
+        boolean cable = level.getBlockEntity(on.getClickedPos()) instanceof appeng.api.parts.IPartHost;
+        appeng.api.parts.SelectedPart hit = cable ? ((appeng.api.parts.IPartHost) level.getBlockEntity(on.getClickedPos())).selectPartWorld(on.getClickLocation()) : null;
+        Tool.Click click = new Tool.Click(Positions.of(on.getClickedPos()), Positions.of(on.getClickedFace()), cable,
+                hit == null || hit.part == null || hit.side == null ? null : Positions.of(hit.side), wasCtrl(player));
+        return tool.usedOn(new ModernPlayer(player), new Stack(stack), Worlds.of(level), click) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
+
+    private void held(ItemStack stack, net.minecraft.world.entity.Entity by) {
+        if (by instanceof ServerPlayer player && player.tickCount % HELD_TICKS == 0 && (player.getMainHandItem() == stack || player.getOffhandItem() == stack))
+            tool.held(new ModernPlayer(player), new Stack(stack), Worlds.of((ServerLevel) player.level()));
+    }
+
+    //? if >=26.1 {
+    /*@Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, net.minecraft.world.entity.Entity by, net.minecraft.world.entity.@org.jetbrains.annotations.Nullable EquipmentSlot slot) {
+        held(stack, by);
+    }
+    *///?} else {
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity by, int slot, boolean selected) {
+        held(stack, by);
+    }
+    //?}
 
     //? if >=26.1 {
     /*@Override

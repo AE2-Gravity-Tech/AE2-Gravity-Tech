@@ -226,7 +226,7 @@ public final class Look {
     private static String access(Minecraft mc) {
         com.lumina.ae2_gvt.access.MachineAccess access = (com.lumina.ae2_gvt.access.MachineAccess) world(mc).machine(Pos.of(401, 12, 400));
         StringBuilder out = new StringBuilder();
-        for (com.lumina.ae2_gvt.access.MachineAccess.Linked l : access.linked())
+        for (com.lumina.ae2_gvt.access.MachineAccess.Linked l : access.machines())
             out.append(world(mc).blockVariety(l.getMachinePos())).append(' ').append(engine(mc).look(l));
         for (com.lumina.twinstar.network.NetworkEngine.Seen p : engine(mc).patterns())
             out.append("; ").append(p.pattern().outputs()).append(p.inHub()).append(p.nodes());
@@ -331,7 +331,7 @@ public final class Look {
                 picture(mc, "terminal-part.png");
                 break;
             case 2541:
-                part(mc);
+                part(mc, 3, 400.95);
                 break;
             case 2560:
                 picture(mc, "terminal.png");
@@ -378,7 +378,42 @@ public final class Look {
             case 2650:
                 picture(mc, "terminal-carried.png");
                 break;
-            case 2670:
+            // the interface on the cable, what the linker in the hand shows, its screen as an ME interface, and a machine shown from there
+            case 2652:
+                close(mc);
+                break;
+            case 2655:
+                stand(mc, 402.9, 10.4, 397.9, 35, 5);
+                break;
+            case 2657:
+                linker(mc);
+                break;
+            case 2700:
+                picture(mc, "marks.png");
+                break;
+            case 2701:
+                part(mc, 2, 400.05);
+                break;
+            case 2718:
+                hold(mc, true);
+                break;
+            case 2731:
+                hold(mc, false);
+                break;
+            case 2730:
+                picture(mc, "access-stock.png");
+                break;
+            case 2734:
+            case 2736:
+                press(mc, 16, 38 - 222);
+                break;
+            case 2739:
+                close(mc);
+                break;
+            case 2760:
+                picture(mc, "point.png");
+                break;
+            case 2770:
                 mc.shutdown();
                 break;
             default:
@@ -460,13 +495,30 @@ public final class Look {
         *///?}
     }
 
-    private static void part(Minecraft mc) {
+    private static void linker(Minecraft mc) {
         //? if >=1.8 {
-        System.out.println("look: " + mc.playerController.processRightClickBlock(mc.player, mc.world, new BlockPos(401, 11, 400), EnumFacing.SOUTH,
-                new Vec3d(401.5, 11.5, 400.95), EnumHand.MAIN_HAND));
+        mc.getIntegratedServer().addScheduledTask(() -> linker(onServer(mc)));
         //?} else {
-        /*System.out.println("look: " + mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem(), 401, 11, 400, 3,
-                Vec3.createVectorHelper(401.5, 11.5, 400.95)));
+        /*linker(onServer(mc));
+        *///?}
+    }
+
+    private static void linker(EntityPlayerMP player) {
+        com.lumina.bridge.port.World world = com.lumina.bridge.legacy.Worlds.of((net.minecraft.world.WorldServer) player.getEntityWorld());
+        Key picked = world.actions().click(Pos.of(401, 12, 400), com.lumina.bridge.Face.UP, Hub.items.named("ae2_gvt:machine_link_tool"), false, true, (k, n) -> { });
+        player.inventory.setInventorySlotContents(0, picked.handle(Keys.ItemHandle.class).toStack(1));
+        player.inventory.setInventorySlotContents(1, Hub.items.named("ae2_gvt:machine_access_interface").handle(Keys.ItemHandle.class).toStack(1));
+        player.inventory.setInventorySlotContents(2, Hub.items.named("ae2_gvt:twin_star_pattern_terminal").handle(Keys.ItemHandle.class).toStack(1));
+        player.inventoryContainer.detectAndSendChanges();
+    }
+
+    private static void part(Minecraft mc, int side, double z) {
+        //? if >=1.8 {
+        System.out.println("look: " + mc.playerController.processRightClickBlock(mc.player, mc.world, new BlockPos(401, 11, 400), EnumFacing.values()[side],
+                new Vec3d(401.5, 11.5, z), EnumHand.MAIN_HAND));
+        //?} else {
+        /*System.out.println("look: " + mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem(), 401, 11, 400, side,
+                Vec3.createVectorHelper(401.5, 11.5, z)));
         *///?}
     }
 
