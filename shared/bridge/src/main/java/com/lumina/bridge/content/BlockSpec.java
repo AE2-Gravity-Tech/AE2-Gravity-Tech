@@ -10,7 +10,8 @@ import java.util.function.Function;
  * A block as data: {@code BlockSpec.of(…)}, then what it has beyond that. Its item, its drop and its place in the creative tab come with it.
  *
  * @param id        its name in the mod
- * @param tab       the creative tab, by the end of its lang key ("ae2_gvt" for itemGroup.ae2_gvt); the first block in a tab is its picture
+ * @param tab       the creative tab, by the end of its lang key ("ae2_gvt" for itemGroup.ae2_gvt); the first block in a tab is its picture. Null for one
+ *                  that has no item
  * @param needsTool gives nothing when it is mined without a pickaxe
  * @param light     0 to 15
  * @param band      of a band along its axis: its look says whether one like it is before it, behind it, both or neither
@@ -21,7 +22,7 @@ import java.util.function.Function;
  * @param machine   what stands in each placed one; null for plain blocks
  * @param nature    its shape, what it gives, whether it grows
  */
-public record BlockSpec(String id, String tab, Material material, float hardness, float resistance, boolean needsTool, int light, Turn turn, boolean band,
+public record BlockSpec(String id, @Nullable String tab, Material material, float hardness, float resistance, boolean needsTool, int light, Turn turn, boolean band,
                         boolean formed, @Nullable Joined joined, @Nullable String over, @Nullable EffectSpec effect,
                         @Nullable Function<Site, Machine> machine, Nature nature) {
     public enum Material {
@@ -35,7 +36,7 @@ public record BlockSpec(String id, String tab, Material material, float hardness
         NONE, FRONT, AXIS
     }
 
-    public static BlockSpec of(String id, String tab, Material material, float hardness, float resistance) {
+    public static BlockSpec of(String id, @Nullable String tab, Material material, float hardness, float resistance) {
         return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null, null, null, null, Nature.PLAIN);
     }
 
@@ -88,28 +89,53 @@ public record BlockSpec(String id, String tab, Material material, float hardness
 
     /** What stands behind it is seen, and two of the same have no faces between them. */
     public BlockSpec seeThrough() {
-        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth));
+        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
     }
 
     public BlockSpec shaped(Shape shape) {
-        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth));
+        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse));
     }
 
     /** A crystal on a side of another block: so many sixteenths high, and so far in from that block's edges. */
     public BlockSpec asBud(int height, int margin) {
-        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth));
+        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
     }
 
     public BlockSpec giving(Loot loot) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse));
     }
 
     public BlockSpec growing(Growth growth) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse));
+    }
+
+    /** Nothing of it is drawn; so far in from its place's edges it is solid, but others may stand on all its sides as on a whole block. Cannot be mined nor pushed. */
+    public BlockSpec asCore(int margin) {
+        return with(new Nature(Shape.CORE, 16 - 2 * margin, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+    }
+
+    /** Nothing of it is drawn but its effect, it stands in nobody's way, and it can neither be pointed at nor broken. With no tab it has no item either. */
+    public BlockSpec asGhost() {
+        return with(new Nature(Shape.GHOST, 0, 0, true, nature.loot, nature.growth, nature.blown, nature.fuse));
+    }
+
+    /** What an explosion that takes it sets off. */
+    public BlockSpec whenBlown(Blown blown) {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, blown, nature.fuse));
+    }
+
+    /** Lit as TNT is, and burns as long; then this happens and no explosion. */
+    public BlockSpec withFuse(Blown fuse) {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, fuse));
+    }
+
+    /** Something that happens at a place, once. */
+    public interface Blown {
+        void blown(com.lumina.bridge.port.World world, com.lumina.bridge.Pos pos);
     }
 
     public enum Shape {
-        CUBE, STAIRS, SLAB, BUD
+        CUBE, STAIRS, SLAB, BUD, CORE, GHOST
     }
 
     /**
@@ -117,9 +143,12 @@ public record BlockSpec(String id, String tab, Material material, float hardness
      * @param clear  see {@link #seeThrough}
      * @param loot   null: it gives itself
      * @param growth null: nothing happens to it by itself
+     * @param blown  see {@link #whenBlown}
+     * @param fuse   see {@link #withFuse}
      */
-    public record Nature(Shape shape, int height, int margin, boolean clear, @Nullable Loot loot, @Nullable Growth growth) {
-        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null);
+    public record Nature(Shape shape, int height, int margin, boolean clear, @Nullable Loot loot, @Nullable Growth growth,
+                         @Nullable Blown blown, @Nullable Blown fuse) {
+        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null, null, null);
     }
 
     /**

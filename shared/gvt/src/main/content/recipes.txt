@@ -44,3 +44,4 @@ paradox/paradox_crystal_seed
 paradox/paradox_dust
 paradox/paradox_processor
 twin_star_hub
+annihilation_tnt

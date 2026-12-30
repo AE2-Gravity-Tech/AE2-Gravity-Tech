@@ -106,19 +106,24 @@ val worldCheckFolder = layout.projectDirectory.dir("run/worldcheck")
 val prepareWorldCheck = tasks.register("prepareWorldCheck") {
     val folder = worldCheckFolder.asFile
     val again = project.hasProperty("again")
+    val land = project.hasProperty("land")      // only whether our things lie in usual land, in a world of its own
     doLast {
         if (!again) {       // -Pagain: the second run, in the world the first one saved
-            folder.resolve("world").deleteRecursively()
+            folder.resolve(if (land) "land" else "world").deleteRecursively()
             folder.resolve("again.txt").delete()
         }
         folder.resolve("result.txt").delete()
+        folder.resolve("land.txt").delete()
         folder.mkdirs()
         // only whoever runs it can accept it, once for each version: https://aka.ms/MinecraftEULA
         if (project.hasProperty("eula"))
             folder.resolve("eula.txt").writeText("eula=true\n")
         check(folder.resolve("eula.txt").let { it.exists() && "eula=true" in it.readText() }) { "read https://aka.ms/MinecraftEULA; if you accept it, run this again with -Peula" }
-        folder.resolve("server.properties").writeText(listOf("level-type=minecraft\\:flat", "online-mode=false", "server-ip=127.0.0.1", "server-port=${25600 + rootProject.allprojects.indexOf(project)}",
-            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=false").joinToString("\n"))
+        if (land)
+            folder.resolve("land.txt").writeText("")
+        folder.resolve("server.properties").writeText(listOf("level-type=${if (land) "minecraft\\:normal" else "minecraft\\:flat"}", "level-name=${if (land) "land" else "world"}", "level-seed=4", "online-mode=false", "server-ip=127.0.0.1", "server-port=${25600 + rootProject.allprojects.indexOf(project)}",
+            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=$land",
+            "pause-when-empty-seconds=0").joinToString("\n"))
     }
 }
 

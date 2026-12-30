@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** AE2's keys saved and named without a network. */
 final class ModernItems implements Items {
-    private static MinecraftServer server() {
+    static MinecraftServer server() {
         return ServerLifecycleHooks.getCurrentServer();
     }
 
@@ -57,6 +57,21 @@ final class ModernItems implements Items {
     public @Nullable Key read(Data data) {
         AEKey key = key(data);
         return key == null ? null : Keys.of(key);
+    }
+
+    @Override
+    public boolean matches(Key key, String name) {
+        AEItemKey item = key.handle(AEItemKey.class);
+        if (item == null)
+            return false;
+        if (!name.startsWith("#"))
+            return BuiltInRegistries.ITEM.getKey(item.getItem()).toString().equals(name);
+        //? if >=26.1 {
+        /*Identifier tag = Identifier.tryParse(name.substring(1));
+        *///?} else {
+        ResourceLocation tag = ResourceLocation.tryParse(name.substring(1));
+        //?}
+        return tag != null && item.toStack(1).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, tag));
     }
 
     @Override

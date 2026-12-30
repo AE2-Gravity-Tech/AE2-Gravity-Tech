@@ -28,6 +28,9 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 /** How our blocks look while their structure is formed: what the server tells of it, and what the pictures ask. */
 public final class LegacyLooks {
     static final Dress.Room ROOM = new Dress.Room();
+    static final java.util.List<com.lumina.bridge.effect.SceneSpec> SCENES = new java.util.ArrayList<>();
+    /** What {@link #SCENES} are told, in the way of how a structure looks. */
+    static final String SCENE = "scene";
 
     private LegacyLooks() {
     }
@@ -102,6 +105,15 @@ public final class LegacyLooks {
         @Override
         public @Nullable IMessage onMessage(Told packet, MessageContext context) {
             MachineGui.onThread(player -> {
+                if (packet.shown != null && packet.shown.contains(SCENE)) {
+                    //? if >=1.8 {
+                    long time = player.world.getTotalWorldTime();
+                    //?} else {
+                    /*long time = player.worldObj.getTotalWorldTime();
+                    *///?}
+                    SCENES.forEach(spec -> spec.scene().told(packet.at, packet.shown.getData(SCENE), time));
+                    return;
+                }
                 Looks looks = ROOM.looks();
                 if (looks == null)
                     return;

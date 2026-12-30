@@ -88,6 +88,30 @@ public final class ModernLooks {
         return out;
     }
 
+    // ── for the scenes ──
+
+    /** No lines round it when it is pointed at: what bends the picture would bend them. */
+    public static boolean isUnmarked(BlockState state) {
+        BlockSpec spec = Ours.of(state.getBlock());
+        return spec != null && spec.nature().shape() == BlockSpec.Shape.CORE;
+    }
+
+    /** The mod's scenes, and its worlds with a sky of their own. */
+    public static final List<com.lumina.bridge.effect.SceneSpec> SCENES = new ArrayList<>();
+    public static final Map<String, com.lumina.bridge.effect.SceneSpec> SKIES = new LinkedHashMap<>();
+    /** On the player's computer: our machines there are, by the names of their blocks. */
+    static final Map<String, java.util.Set<MachineEntity>> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What {@link #SCENES} are told, in the way of how a structure looks. */
+    static final String SCENE = "scene";
+
+    public static List<Pos> seen(net.minecraft.world.level.Level level, String id) {
+        List<Pos> out = new ArrayList<>();
+        for (MachineEntity each : SEEN.getOrDefault(id, java.util.Set.of()))
+            if (each.getLevel() == level && !each.isRemoved())
+                out.add(each.pos());
+        return out;
+    }
+
     /** From the server: how a structure looks from now on, or, without a place, that there is none yet in this world. */
     record Told(@Nullable Pos at, @Nullable Data shown)
             //? if >=1.21
@@ -111,6 +135,10 @@ public final class ModernLooks {
 
         /** On the player's computer. */
         void arrived() {
+            if (shown != null && shown.contains(SCENE)) {
+                ClientEntry.told(at, shown.getData(SCENE));
+                return;
+            }
             Looks looks = ROOM.looks();
             if (looks == null)
                 return;

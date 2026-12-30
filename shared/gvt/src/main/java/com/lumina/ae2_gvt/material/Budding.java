@@ -3,7 +3,6 @@ package com.lumina.ae2_gvt.material;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.BlockSpec;
-import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.content.Structures.Block;
 import com.lumina.bridge.content.Structures.Half;
 import com.lumina.bridge.port.World;
@@ -32,21 +31,9 @@ enum Budding implements BlockSpec.Growth {
     public void grow(World world, Pos pos, IntUnaryOperator below) {
         if (below.applyAsInt(GROWS) != 0)
             return;
-        Structures blocks = Multiblocks.game();
-        Face side = Face.values()[below.applyAsInt(6)];
-        Pos at = pos.offset(side.dx, side.dy, side.dz);
-        int next = -1;
-        if (blocks.isOpen(world, at)) {
-            next = 0;
-        } else {
-            Block there = blocks.at(world, at);
-            for (int age = 0; age < 3 && there != null && there.front() == side; age++)
-                if (there.id().equals(Materials.full(Materials.bud(CRYSTAL, age))))
-                    next = age + 1;
-        }
-        if (next < 0 || !blocks.place(world, at, new Block(Materials.full(Materials.bud(CRYSTAL, next)), side, Half.WHOLE)))
+        if (!Buds.grow(world, pos, Face.values()[below.applyAsInt(6)], CRYSTAL))
             return;
         if (below.applyAsInt(DECAYS) == 0)
-            blocks.place(world, pos, new Block(this == DAMAGED ? FLUIX : Materials.full(values()[ordinal() + 1].id()), null, Half.WHOLE));
+            Multiblocks.game().place(world, pos, new Block(this == DAMAGED ? FLUIX : Materials.full(values()[ordinal() + 1].id()), null, Half.WHOLE));
     }
 }

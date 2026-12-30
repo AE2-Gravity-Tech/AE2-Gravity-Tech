@@ -178,7 +178,16 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     }
 
     /** @param was the block it stood in, which is not in the world any more */
+    private boolean vanishes;
+
+    /** It goes with all that is in it. */
+    void vanish() {
+        vanishes = true;
+    }
+
     void broken(MachineBlock was) {
+        if (vanishes)
+            return;
         block = was;
         Pos at = pos();
         machine().broken((key, amount) -> {

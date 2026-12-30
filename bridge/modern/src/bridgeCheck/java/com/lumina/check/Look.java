@@ -28,7 +28,7 @@ import java.util.List;
 final class Look {
     private static final BlockPos HUB = new BlockPos(8, 101, 12), BESIDE = new BlockPos(4, 101, 12), CONTROLLER = new BlockPos(400, 10, 400);
 
-    private int ticks, waited;
+    private int ticks, waited, waiting;
 
     static void start() {
         Look look = new Look();
@@ -43,6 +43,26 @@ final class Look {
     }
 
     private void tick(Minecraft mc) {
+        if (mc.level == null && ++waiting % 200 == 0)
+            System.out.println("look: waits at " + (screen(mc) instanceof net.minecraft.client.gui.screens.Screen s ? s.getClass().getSimpleName() + " " + s.getTitle() + s.getNarrationMessage() : null));
+        // a world of our own makes the game ask first, as it does with any mod's: yes, and no copy of it
+        if (mc.level == null && (screen(mc) instanceof net.minecraft.client.gui.screens.BackupConfirmScreen || screen(mc) instanceof net.minecraft.client.gui.screens.ConfirmScreen)
+                && waiting > 200) {
+            var asks = (net.minecraft.client.gui.screens.Screen) screen(mc);
+            int yes = asks instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ? 1 : 0;
+            List<net.minecraft.client.gui.components.Button> buttons = new ArrayList<>();
+            for (Object each : asks.children())
+                if (each instanceof net.minecraft.client.gui.components.Button button)
+                    buttons.add(button);
+            //? if >=26.4 {
+            /*buttons.get(yes).onPress(new net.minecraft.client.input.KeyEvent(0, 0, 0, false));
+            *///?} elif >=26.1 {
+            /*buttons.get(yes).onPress(new net.minecraft.client.input.KeyEvent(0, 0, 0));
+            *///?} else {
+            buttons.get(yes).onPress();
+            //?}
+            return;
+        }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null)
             return;
         mc.mouseHandler.releaseMouse();
@@ -58,6 +78,13 @@ final class Look {
         // LOOK=materials: the crystals, casings, frames and glass, and what there is of items
         if ("materials".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 3000;
+        // LOOK=holes: a black and a white hole, their waves, the tear in space and where it leads
+        if ("holes".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 4000;
+        if (ticks >= 4000) {
+            holes(mc);
+            return;
+        }
         if (ticks >= 3000) {
             materials(mc);
             return;
@@ -139,6 +166,33 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void holes(Minecraft mc) {
+        switch (++ticks) {
+            case 4001 -> stand(mc, 60.5, 104, 80.5, 0, 0);
+            case 4040 -> mc.getSingleplayerServer().execute(() -> ShownHoles.holes(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 4120 -> picture(mc, "holes.png");
+            case 4121 -> stand(mc, 63.5, 104, 83.5, 0, 0);
+            case 4150 -> picture(mc, "holes-near.png");
+            case 4151 -> stand(mc, 60.5, 104, 80.5, 0, 0);
+            case 4170 -> mc.getSingleplayerServer().execute(() -> ShownHoles.bang(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), 48));
+            case 4173 -> picture(mc, "holes-wave.png");
+            case 4240 -> mc.getSingleplayerServer().execute(() -> ShownHoles.bang(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), 160));
+            case 4248 -> picture(mc, "holes-flash.png");
+            case 4300 -> mc.getSingleplayerServer().execute(() -> ShownHoles.tear(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 4360 -> picture(mc, "tear.png");
+            case 4361 -> stand(mc, 60.5, 104, 90.5, 0, 0);
+            case 4600 -> picture(mc, "starfield.png");
+            case 4601 -> {
+                mc.player.setYRot(135);
+                mc.player.setXRot(-35);
+            }
+            case 4640 -> picture(mc, "starfield-up.png");
+            case 4650 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void materials(Minecraft mc) {

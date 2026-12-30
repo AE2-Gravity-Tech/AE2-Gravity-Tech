@@ -38,12 +38,23 @@ final class LegacyWorld implements World {
     final WorldServer world;
     private final MachineStorage storage;
     private final WorldActions actions;
+    private final LegacyLife life;
 
     LegacyWorld(WorldServer world) {
         this.world = world;
+        this.life = new LegacyLife(world);
         this.storage = new ContainerStorage(new LegacyContainers(world));
         LegacyHands hands = new LegacyHands(world);
         this.actions = new PlayerActions(this, hands, new LegacyCells(this, hands));
+    }
+
+    @Override
+    public String name() {
+        //? if >=1.8 {
+        return LegacyLand.name(world.provider.getDimension());
+        //?} else {
+        /*return LegacyLand.name(world.provider.dimensionId);
+        *///?}
     }
 
     @Override
@@ -54,6 +65,11 @@ final class LegacyWorld implements World {
     @Override
     public WorldActions actions() {
         return actions;
+    }
+
+    @Override
+    public com.lumina.bridge.content.Life life() {
+        return life;
     }
 
     @Override

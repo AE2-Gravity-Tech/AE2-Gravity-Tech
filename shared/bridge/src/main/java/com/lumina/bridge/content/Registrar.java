@@ -1,5 +1,7 @@
 package com.lumina.bridge.content;
 
+import com.lumina.bridge.effect.SceneSpec;
+
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -18,6 +20,18 @@ public interface Registrar {
 
     default void page(PageSpec spec) {
         PageLine.add(spec);
+    }
+
+    default void explosions(ExplosionWatch watch) {
+    }
+
+    default void scene(SceneSpec spec) {
+    }
+
+    default void natural(NaturalSpec spec) {
+    }
+
+    default void world(OwnWorldSpec spec) {
     }
 
     /** {@code words} as typed after the slash, "gvt hub build"; for operators. */

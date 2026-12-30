@@ -63,9 +63,11 @@ public final class LegacyStructures implements Structures {
         //? if >=1.8 {
         for (String slab : new String[]{"sky_stone_brick_slab", "quartz_slab", "smooth_sky_stone_slab", "fluix_slab"})
             HERE.put("ae2:" + slab, "appliedenergistics2:" + slab);
-        HERE.put("ae2:fluix_block", "appliedenergistics2:fluix_block");
+        for (String block : new String[]{"fluix_block", "sky_stone_block", "smooth_sky_stone_block"})
+            HERE.put("ae2:" + block, "appliedenergistics2:" + block);
         //?} else {
-        /*HERE.put("ae2:fluix_block", "appliedenergistics2:tile.BlockFluix");
+        /*HERE.put("ae2:sky_stone_block", "appliedenergistics2:tile.BlockSkyStone");
+        HERE.put("ae2:fluix_block", "appliedenergistics2:tile.BlockFluix");
         HERE.put("ae2:sky_stone_brick_slab", "appliedenergistics2:tile.SkyStoneBrickSlabBlock");
         HERE.put(PLAIN, "appliedenergistics2:tile.QuartzSlabBlock");
         HERE.put("ae2:smooth_sky_stone_slab", "appliedenergistics2:tile.SkyStoneBlockSlabBlock");
@@ -221,6 +223,11 @@ public final class LegacyStructures implements Structures {
     }
 
     @Override
+    public void tell(World world, Pos at, Data what) {
+        show(world, at, new Data().put(LegacyLooks.SCENE, what));
+    }
+
+    @Override
     public void looks(Looks looks) {
         LegacyLooks.ROOM.set(looks);
     }
@@ -245,9 +252,74 @@ public final class LegacyStructures implements Structures {
         return NAMES.getOrDefault(here, here);
     }
 
+    /** By the newest version's name. */
+    static net.minecraft.block.Block block(String newest) {
+        //? if >=1.8 {
+        return net.minecraft.block.Block.REGISTRY.getObject(new ResourceLocation(HERE.getOrDefault(newest, newest)));
+        //?} else {
+        /*return (net.minecraft.block.Block) net.minecraft.block.Block.blockRegistry.getObject(newest.equals(SMOOTH_STONE) ? HERE.get(STONE) : HERE.getOrDefault(newest, newest));
+        *///?}
+    }
+
+    //? if <1.8 {
+    /*private static final String STONE = "ae2:sky_stone_block", SMOOTH_STONE = "ae2:smooth_sky_stone_block";
+
+    // there both are one block
+    static int number(String newest) {
+        return newest.equals(SMOOTH_STONE) ? 1 : 0;
+    }
+    *///?}
+
+    @Override
+    public void load(World world, int chunkX, int chunkZ) {
+        //? if >=1.8 {
+        world(world).getChunkProvider().provideChunk(chunkX, chunkZ);
+        //?} else {
+        /*world(world).theChunkProviderServer.loadChunk(chunkX, chunkZ);
+        *///?}
+    }
+
     @Override
     public @Nullable Block at(World world, Pos pos) {
         return at(world(world), pos);
+    }
+
+    @Override
+    public boolean isSolid(World in, Pos pos) {
+        //? if >=1.8 {
+        IBlockState state = world(in).getBlockState(Positions.toMc(pos));
+        return state.isOpaqueCube();
+        //?} else {
+        /*return world(in).getBlock(pos.x(), pos.y(), pos.z()).isOpaqueCube();
+        *///?}
+    }
+
+    @Override
+    public @Nullable String erase(World in, Pos pos) {
+        WorldServer world = world(in);
+        if (!isLoaded(world, pos.x() >> 4, pos.z() >> 4))
+            load(in, pos.x() >> 4, pos.z() >> 4);
+        Block was = at(world, pos);
+        //? if >=1.8 {
+        net.minecraft.tileentity.TileEntity tile = world.getTileEntity(Positions.toMc(pos));
+        if (was == null || world.isAirBlock(Positions.toMc(pos)))
+            return null;
+        //?} else {
+        /*net.minecraft.tileentity.TileEntity tile = world.getTileEntity(pos.x(), pos.y(), pos.z());
+        if (was == null || world.isAirBlock(pos.x(), pos.y(), pos.z()))
+            return null;
+        *///?}
+        if (tile instanceof net.minecraft.inventory.IInventory inventory)
+            for (int i = 0; i < inventory.getSizeInventory(); i++)
+                inventory.setInventorySlotContents(i, Stacks.EMPTY);
+        if (tile instanceof MachineTile machine)
+            machine.vanish();
+        //? if >=1.8 {
+        world.setBlockState(Positions.toMc(pos), net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
+        //?} else {
+        /*world.setBlock(pos.x(), pos.y(), pos.z(), net.minecraft.init.Blocks.air, 0, 2);
+        *///?}
+        return was.id();
     }
 
     @Override

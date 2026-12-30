@@ -53,10 +53,12 @@ public final class LegacyEntry implements Platform {
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         ModContent.startAll(this);
+        Recipes.tags();
         //? if <1.8
         /*Recipes.crafting((name, recipe) -> cpw.mods.fml.common.registry.GameRegistry.addRecipe(recipe));*/
         Recipes.inscriber();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Dismantle());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new LegacyLife.Events());
         LegacyStructures.INSTANCE.start();
     }
 
@@ -83,6 +85,15 @@ public final class LegacyEntry implements Platform {
             part.show(player);
     }
     //?}
+
+    private java.util.Map<String, java.util.List<com.lumina.bridge.data.Data>> recipes;
+
+    @Override
+    public java.util.List<com.lumina.bridge.data.Data> recipes(String kind) {
+        if (recipes == null)
+            recipes = Recipes.own();
+        return recipes.getOrDefault(kind, java.util.Collections.emptyList());
+    }
 
     @Override
     public String minecraft() {
@@ -117,6 +128,11 @@ public final class LegacyEntry implements Platform {
     @Override
     public Items items() {
         return LegacyItems.INSTANCE;
+    }
+
+    @Override
+    public @Nullable World world(String name) {
+        return Worlds.of(LegacyLand.world(name));
     }
 
     @Override

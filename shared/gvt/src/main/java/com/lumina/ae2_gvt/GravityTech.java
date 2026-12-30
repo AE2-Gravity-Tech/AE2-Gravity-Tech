@@ -1,9 +1,14 @@
 package com.lumina.ae2_gvt;
 
 import com.lumina.ae2_gvt.access.Access;
+import com.lumina.ae2_gvt.annihilation.Aftermath;
+import com.lumina.ae2_gvt.annihilation.Blast;
+import com.lumina.ae2_gvt.hole.Hole;
+import com.lumina.ae2_gvt.hole.HoleRecipes;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.ae2_gvt.material.Materials;
+import com.lumina.ae2_gvt.rift.Rift;
 import com.lumina.ae2_gvt.terminal.PatternTerminal;
 import com.lumina.bridge.ModContent;
 import com.lumina.bridge.Platform;
@@ -20,6 +25,9 @@ public final class GravityTech implements ModContent {
     public void register(Registrar registrar) {
         Hub.register(registrar);
         Materials.register(registrar);
+        Hole.register(registrar);
+        Blast.register(registrar);
+        Rift.register(registrar);
         Access.register(registrar);
         PatternTerminal.register(registrar);
     }
@@ -31,6 +39,9 @@ public final class GravityTech implements ModContent {
         Access.items = platform.items();
         Multiblocks.start(platform.structures());
         HubStructure.register();
+        HoleRecipes.start(platform);
+        Rift.start(platform);
+        Aftermath.start(platform.structures());
         Twinstar.start(platform);
         platform.log("Minecraft " + platform.minecraft() + ", AE2 " + platform.ae2() + ": the engine counts to "
                 + Amount.of(Long.MAX_VALUE).add(Amount.ONE));

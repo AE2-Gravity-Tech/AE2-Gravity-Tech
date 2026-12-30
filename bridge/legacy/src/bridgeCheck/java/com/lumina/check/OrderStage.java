@@ -102,6 +102,8 @@ final class OrderStage implements OrderCheck.Stage {
 
     @Override
     public Key item(String name) {
+        if (name.equals("singularity"))
+            return Keys.of(appeng.api.AEApi.instance().definitions().materials().singularity().maybeStack(1).get());
         return Keys.of(stack(name, 1));
     }
 
@@ -397,6 +399,30 @@ final class OrderStage implements OrderCheck.Stage {
         //?} else {
         /*world.getBlock(pos.x(), pos.y(), pos.z()).updateTick(world, pos.x(), pos.y(), pos.z(), world.rand);
         *///?}
+    }
+
+    @Override
+    public void explode(Pos pos, float power) {
+        world.createExplosion(null, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, power, true);
+    }
+
+    @Override
+    public com.lumina.bridge.port.World other(String name, Pos pos) {
+        com.lumina.bridge.port.World other = com.lumina.bridge.legacy.Worlds.of(com.lumina.bridge.legacy.LegacyLand.world(name));
+        if (other == null)
+            throw new AssertionError("no world " + name);
+        net.minecraftforge.common.ForgeChunkManager.Ticket ticket = ForgeChunkManager.requestTicket(GameCheck.self, com.lumina.bridge.legacy.LegacyLand.world(name), ForgeChunkManager.Type.NORMAL);
+        //? if >=1.8 {
+        ForgeChunkManager.forceChunk(ticket, new net.minecraft.util.math.ChunkPos(pos.x() >> 4, pos.z() >> 4));
+        //?} else {
+        /*ForgeChunkManager.forceChunk(ticket, new net.minecraft.world.ChunkCoordIntPair(pos.x() >> 4, pos.z() >> 4));
+        *///?}
+        return other;
+    }
+
+    @Override
+    public void natural(String id, Pos pos) {
+        com.lumina.bridge.legacy.LegacyLand.make(id, world, pos.x(), pos.z());
     }
 
     @Override

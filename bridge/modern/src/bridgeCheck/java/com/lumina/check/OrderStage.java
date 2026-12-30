@@ -47,7 +47,7 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     private static final Map<String, String> AE2 = Map.of("energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
-            "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage", "wrench", "ae2:certus_quartz_wrench",
+            "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage", "wrench", "ae2:certus_quartz_wrench", "singularity", "ae2:singularity",
             //? if >=26.1 {
             /*"terminal", "ae2:me_chest");
             *///?} else {
@@ -248,6 +248,27 @@ final class OrderStage implements OrderCheck.Stage {
     @Override
     public void randomTick(Pos pos) {
         level.getBlockState(Positions.toMc(pos)).randomTick(level, Positions.toMc(pos), level.getRandom());
+    }
+
+    @Override
+    public void explode(Pos pos, float power) {
+        level.explode(null, pos.x() + 0.5, pos.y() + 0.5, pos.z() + 0.5, power, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+    }
+
+    @Override
+    public com.lumina.bridge.port.World other(String name, Pos pos) {
+        for (ServerLevel each : level.getServer().getAllLevels())
+            if (com.lumina.bridge.modern.Worlds.of(each).name().equals(name)) {
+                each.setChunkForced(pos.x() >> 4, pos.z() >> 4, true);
+                each.getChunk(pos.x() >> 4, pos.z() >> 4);
+                return com.lumina.bridge.modern.Worlds.of(each);
+            }
+        throw new AssertionError("no world " + name);
+    }
+
+    @Override
+    public void natural(String id, Pos pos) {
+        command("place structure " + id + " " + pos.x() + " " + pos.y() + " " + pos.z(), pos);
     }
 
     @Override

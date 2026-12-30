@@ -183,6 +183,11 @@ public final class ModernStructures implements Structures {
     }
 
     @Override
+    public void tell(World world, Pos at, Data what) {
+        show(world, at, new Data().put(ModernLooks.SCENE, what));
+    }
+
+    @Override
     public void looks(Looks looks) {
         ModernLooks.ROOM.set(looks);
     }
@@ -215,6 +220,28 @@ public final class ModernStructures implements Structures {
     }
 
     @Override
+    public boolean isSolid(World world, Pos pos) {
+        BlockState state = level(world).getBlockState(Positions.toMc(pos));
+        return state.isSolid() && state.getFluidState().isEmpty();
+    }
+
+    @Override
+    public @Nullable String erase(World world, Pos pos) {
+        ServerLevel level = level(world);
+        BlockPos at = Positions.toMc(pos);
+        BlockState was = level.getBlockState(at);
+        if (was.isAir())
+            return null;
+        if (was.hasBlockEntity() && level.getBlockEntity(at) instanceof net.minecraft.world.Clearable contents)
+            contents.clearContent();
+        if (level.getBlockEntity(at) instanceof MachineEntity machine)
+            machine.vanish();
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        return BuiltInRegistries.BLOCK.getKey(was.getBlock()).toString();
+    }
+
+    @Override
     public boolean isOpen(World world, Pos pos) {
         return net.minecraft.world.level.block.BuddingAmethystBlock.canClusterGrowAtState(level(world).getBlockState(Positions.toMc(pos)));
     }
@@ -231,6 +258,11 @@ public final class ModernStructures implements Structures {
     @Override
     public boolean isLoaded(World world, int chunkX, int chunkZ) {
         return level(world).getChunkSource().getChunkNow(chunkX, chunkZ) != null;
+    }
+
+    @Override
+    public void load(World world, int chunkX, int chunkZ) {
+        level(world).getChunk(chunkX, chunkZ);
     }
 
     @Override

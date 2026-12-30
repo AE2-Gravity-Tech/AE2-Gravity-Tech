@@ -93,6 +93,15 @@ public final class OrderCheck {
 
         void randomTick(Pos pos);
 
+        /** As TNT does, whose power is 4. */
+        void explode(Pos pos, float power);
+
+        /** Another world, loaded there for good. */
+        World other(String name, Pos pos);
+
+        /** One of the mod's natural things in the middle of its chunk, as the game would make it. */
+        void natural(String id, Pos pos);
+
         /** A sneaking player clicks it with AE2's wrench. */
         void wrench(Pos pos);
 

@@ -76,10 +76,14 @@ final class Blocks implements Registrar {
             //?}
         });
         bus.addListener(ModernScreens::packets);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::exploded);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::explodes);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
         /*ModernScreens.packets();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::exploded);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::explodes);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
@@ -118,8 +122,32 @@ final class Blocks implements Registrar {
         return here.parts;
     }
 
+    private final List<ModernLand.Kind> natural = new ArrayList<>();
+    private final List<ModernLand.Own> worlds = new ArrayList<>();
+
+    @Override
+    public void natural(com.lumina.bridge.content.NaturalSpec spec) {
+        natural.add(new ModernLand.Kind(spec));
+    }
+
+    @Override
+    public void world(com.lumina.bridge.content.OwnWorldSpec spec) {
+        worlds.add(new ModernLand.Own(spec));
+        ModernLooks.SKIES.put(ModId.ID + ":" + spec.id(), spec.sky());
+    }
+
+    @Override
+    public void scene(com.lumina.bridge.effect.SceneSpec spec) {
+        ModernLooks.SCENES.add(spec);
+    }
+
     /** They are coloured as AE2's cables are. */
     static final List<Item> PART_ITEMS = new ArrayList<>();
+
+    @Override
+    public void explosions(com.lumina.bridge.content.ExplosionWatch watch) {
+        ModernLife.watch(watch);
+    }
 
     @Override
     public void command(String words, Command run) {
@@ -159,7 +187,12 @@ final class Blocks implements Registrar {
             to.register(id(spec.id()), block);
             return block;
         }));
+        event.register(Registries.STRUCTURE_TYPE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.type)));
+        event.register(Registries.STRUCTURE_PIECE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.piece)));
+        event.register(Registries.CHUNK_GENERATOR, to -> worlds.forEach(own -> to.register(id(own.spec.id()), own.codec)));
         event.register(Registries.ITEM, to -> blocks.forEach((spec, block) -> {
+            if (spec.tab() == null)
+                return;
             Item.Properties of = new Item.Properties();
             //? if >=26.1
             /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id()))).useBlockDescriptionPrefix();*/
@@ -226,6 +259,21 @@ final class Blocks implements Registrar {
         boolean bud = spec.nature().shape() == BlockSpec.Shape.BUD;
         if (spec.nature().clear())
             of.noOcclusion();
+        if (spec.nature().shape() == BlockSpec.Shape.GHOST)
+            //? if >=26.1 {
+            /*of.noCollision();
+            *///?} else {
+            of.noCollission();
+            //?}
+        if (spec.nature().shape() == BlockSpec.Shape.CORE || spec.nature().shape() == BlockSpec.Shape.GHOST)      // too small to count as solid by itself, and water washes the others away
+            of.forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction
+                    //? if >=26.4 {
+                    /*.IMMOVEABLE);
+                    *///?} else {
+                    .BLOCK);
+                    //?}
+        if (spec.nature().fuse() != null)
+            of.ignitedByLava();
         if (spec.nature().clear() && !bud)
             of.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
                     //? if >=26.4 {

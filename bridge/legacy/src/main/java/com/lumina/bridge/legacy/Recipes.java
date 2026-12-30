@@ -47,6 +47,43 @@ public final class Recipes {
         }
     }
 
+    /** What newer versions' tags are. */
+    static void tags() {
+        try (Reader in = new InputStreamReader(Recipes.class.getResourceAsStream("/" + ModId.ID + "/tags.json"), StandardCharsets.UTF_8)) {
+            for (Map.Entry<String, JsonElement> tag : new JsonParser().parse(in).getAsJsonObject().entrySet())
+                for (JsonElement each : tag.getValue().getAsJsonArray())
+                    OreDictionary.registerOre(tag.getKey(), stack(each.getAsString(), 1));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The mod's own kinds, by kind. */
+    static Map<String, List<com.lumina.bridge.data.Data>> own() {
+        try (Reader in = new InputStreamReader(Recipes.class.getResourceAsStream("/" + ModId.ID + "/gvt_recipe.json"), StandardCharsets.UTF_8)) {
+            Map<String, List<com.lumina.bridge.data.Data>> out = new java.util.HashMap<>();
+            for (JsonElement each : new JsonParser().parse(in).getAsJsonArray())
+                out.computeIfAbsent(each.getAsJsonObject().get("kind").getAsString(), k -> new ArrayList<>()).add(com.lumina.bridge.data.Json.read(each.getAsJsonObject()));
+            return out;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final Map<String, ItemStack> PARTS = new java.util.HashMap<>();
+
+    /** Whether it is what a recipe calls so. */
+    static boolean is(ItemStack stack, String name) {
+        if (name.startsWith("ore:")) {
+            for (int id : OreDictionary.getOreIDs(stack))
+                if (OreDictionary.getOreName(id).equals(name.substring(4)))
+                    return true;
+            return false;
+        }
+        ItemStack is = PARTS.computeIfAbsent(name, n -> (ItemStack) part(n));
+        return stack.getItem() == is.getItem() && (is.getItemDamage() == OreDictionary.WILDCARD_VALUE || is.getItemDamage() == stack.getItemDamage());
+    }
+
     private static String type(JsonObject recipe) {
         return recipe.get("type").getAsString();
     }

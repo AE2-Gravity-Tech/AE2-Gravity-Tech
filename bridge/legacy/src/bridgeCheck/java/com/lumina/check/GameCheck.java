@@ -90,6 +90,8 @@ public final class GameCheck {
         int code = 0;
         try {
             boolean again = new File("again.txt").exists();
+            if (new File("land.txt").exists())
+                throw new LandCheck.Done(LandCheck.run(Worlds.of(world)));
             if (ticks == 40 && again)
                 blocks = new BlockCheck(Worlds.of(world), new OrderStage(world), true);
             else if (ticks == 40) {
@@ -123,6 +125,8 @@ public final class GameCheck {
                 server.initiateShutdown();
                 return;
             }
+        } catch (LandCheck.Done done) {
+            said = done.getMessage();
         } catch (Throwable t) {
             StringWriter w = new StringWriter();
             t.printStackTrace(new PrintWriter(w));

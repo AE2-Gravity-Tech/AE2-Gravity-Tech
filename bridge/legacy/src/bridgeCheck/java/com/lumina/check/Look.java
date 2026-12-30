@@ -82,6 +82,13 @@ public final class Look {
         // LOOK=materials: the crystals, casings, frames and glass, and what there is of items
         if ("materials".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 3000;
+        // LOOK=holes: a black and a white hole, their waves, the tear in space and where it leads
+        if ("holes".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 4000;
+        if (ticks >= 4000) {
+            holes(mc);
+            return;
+        }
         if (ticks >= 3000) {
             materials(mc);
             return;
@@ -212,6 +219,69 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private void holes(Minecraft mc) {
+        switch (++ticks) {
+            case 4001:
+                stand(mc, 60.5, 104, 80.5, 0, 0);
+                break;
+            case 4060:
+                onServer(mc, () -> ShownHoles.holes(world(mc)));
+                break;
+            case 4180:
+                picture(mc, "holes.png");
+                break;
+            case 4181:
+                stand(mc, 63.5, 104, 83.5, 0, 0);
+                break;
+            case 4210:
+                picture(mc, "holes-near.png");
+                break;
+            case 4211:
+                stand(mc, 60.5, 104, 80.5, 0, 0);
+                break;
+            case 4230:
+                onServer(mc, () -> ShownHoles.bang(world(mc), 48));
+                break;
+            case 4233:
+                picture(mc, "holes-wave.png");
+                break;
+            case 4300:
+                onServer(mc, () -> ShownHoles.bang(world(mc), 160));
+                break;
+            case 4308:
+                picture(mc, "holes-flash.png");
+                break;
+            case 4360:
+                onServer(mc, () -> ShownHoles.tear(world(mc)));
+                break;
+            case 4420:
+                picture(mc, "tear.png");
+                break;
+            case 4421:
+                stand(mc, 60.5, 104, 90.5, 0, 0);
+                break;
+            case 4700:
+                picture(mc, "starfield.png");
+                break;
+            case 4701:
+                //? if >=1.8 {
+                mc.player.rotationYaw = 135;
+                mc.player.rotationPitch = -35;
+                //?} else {
+                /*mc.thePlayer.rotationYaw = 135;
+                mc.thePlayer.rotationPitch = -35;
+                *///?}
+                break;
+            case 4740:
+                picture(mc, "starfield-up.png");
+                break;
+            case 4750:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
 
     private void materials(Minecraft mc) {
         switch (++ticks) {

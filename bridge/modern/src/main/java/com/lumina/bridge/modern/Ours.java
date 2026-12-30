@@ -34,11 +34,13 @@ interface Ours {
     BlockSpec spec();
 
     static Block make(BlockSpec spec, BlockBehaviour.Properties of) {
+        if (spec.nature().fuse() != null)
+            return new Fused(spec, of);
         return switch (spec.nature().shape()) {
             case STAIRS -> new Stairs(spec, of);
             case SLAB -> new Slab(spec, of);
             case BUD -> new Bud(spec, of);
-            case CUBE -> SpecBlock.of(spec, of);
+            case CUBE, CORE, GHOST -> SpecBlock.of(spec, of);
         };
     }
 
@@ -126,6 +128,85 @@ interface Ours {
         @Override
         public List<ItemStack> getDrops(BlockState state, LootParams.Builder with) {
             return drops(spec, this, state.getValue(TYPE) == SlabType.DOUBLE ? 2 : 1, with);
+        }
+    }
+
+    /** Burns as the game's TNT does, and is marked so that {@link ModernLife#explodes} knows it. */
+    final class Fused extends net.minecraft.world.level.block.TntBlock implements Ours {
+        private static final String MARK = "ae2_gvt_fuse";
+        private final BlockSpec spec;
+
+        Fused(BlockSpec spec, BlockBehaviour.Properties of) {
+            super(of);
+            this.spec = spec;
+        }
+
+        @Override
+        public BlockSpec spec() {
+            return spec;
+        }
+
+        @Override
+        public List<ItemStack> getDrops(BlockState state, LootParams.Builder with) {
+            return drops(spec, this, 1, with);
+        }
+
+        static @Nullable Block of(net.minecraft.world.entity.item.PrimedTnt tnt) {
+            //? if >=26.1 {
+            /*String name = tnt.getPersistentData().getStringOr(MARK, "");
+            *///?} else {
+            String name = tnt.getPersistentData().getString(MARK);
+            //?}
+            for (Block each : Blocks.all())
+                if (each instanceof Fused ours && ours.spec.id().equals(name))
+                    return each;
+            return null;
+        }
+
+        private net.minecraft.world.entity.item.PrimedTnt light(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.@Nullable LivingEntity by) {
+            var tnt = new net.minecraft.world.entity.item.PrimedTnt(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, by);
+            tnt.getPersistentData().putString(MARK, spec.id());
+            //? if >=1.21
+            tnt.setBlockState(defaultBlockState());
+            return tnt;
+        }
+
+        // whatever lights it, flint and steel, fire, redstone, comes here
+        //? if >=26.4 {
+        /*@Override
+        public boolean onCaughtFire(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.@Nullable Direction face,
+                                    net.minecraft.world.entity.@Nullable LivingEntity by, @Nullable ItemStack with) {
+        *///?} elif >=26.1 {
+        /*@Override
+        public boolean onCaughtFire(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.@Nullable Direction face,
+                                    net.minecraft.world.entity.@Nullable LivingEntity by) {
+        *///?} else {
+        @Override
+        public void onCaughtFire(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.core.@Nullable Direction face,
+                                 net.minecraft.world.entity.@Nullable LivingEntity by) {
+        //?}
+            if (!level.isClientSide()) {
+                var tnt = light(level, pos, by);
+                level.addFreshEntity(tnt);
+                level.playSound(null, tnt.getX(), tnt.getY(), tnt.getZ(), net.minecraft.sounds.SoundEvents.TNT_PRIMED, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+                level.gameEvent(by, net.minecraft.world.level.gameevent.GameEvent.PRIME_FUSE, pos);
+            }
+            //? if >=26.1
+            /*return true;*/
+        }
+
+        @Override
+        //? if >=26.1 {
+        /*public void wasExploded(ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        *///?} else {
+        public void wasExploded(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        //?}
+            if (level.isClientSide())
+                return;
+            var tnt = light(level, pos, explosion.getIndirectSourceEntity());
+            int fuse = tnt.getFuse();
+            tnt.setFuse((short) (level.getRandom().nextInt(fuse / 4) + fuse / 8));
+            level.addFreshEntity(tnt);
         }
     }
 

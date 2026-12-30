@@ -48,3 +48,7 @@ paradox_frame
 paradox_window
 antigravity_machine_casing_stairs
 antigravity_machine_casing_slab
+black_hole
+white_hole
+annihilation_tnt
+space_rift

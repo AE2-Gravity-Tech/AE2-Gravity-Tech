@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 14)
+    inputs.property("rules", 18)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -138,8 +138,14 @@ val convert = tasks.register("contentResources") {
         }
 
         val blocks = content.resolve("blocks.txt").readLines().filter { it.isNotBlank() }
+        val ghosts = setOf("space_rift")     // no items
         for (block in blocks) {
             val path = "assets/$ns/blockstates/$block.json"
+            if (block in ghosts) {      // nothing is drawn, but the game wants to know what
+                write(path, JsonOutput.toJson(mapOf("variants" to mapOf((if (number == 1202) "normal" else "") to mapOf("model" to if (number == 1202) "$ns:$block" else "$ns:block/$block")))))
+                write("assets/$ns/models/block/$block.json", "{}")
+                continue
+            }
             val json = read(source(path))
             fun looks(v: Any?) = (v as? List<*> ?: listOf(v)).map { it as Map<*, *> }     // one, or some to pick from by the place
             // a look that code draws, here the bridge's: it never asks for a model, but its state has to name one
@@ -263,13 +269,15 @@ val convert = tasks.register("contentResources") {
         // effects: the 1.21.1 shader's own part, below what it is given, with this version's head
         val heads = rootProject.file("bridge/shaders/${if (number < 1300) "legacy" else if (number >= 260100) minecraft.substringBeforeLast(".") else minecraft}")
         val given = "out vec4 fragColor;\n"
-        for (effect in content.resolve("effects.txt").readLines().filter { it.isNotBlank() }) {
+        for (line in content.resolve("effects.txt").readLines().filter { it.isNotBlank() }) {
+            val effect = line.substringBefore(" ")
+            val reads = line.substringAfter(" ", "")        // the picture up to now, or one of its own
             val whole = source("assets/$ns/shaders/core/$effect.fsh").readText().replace("\r\n", "\n")
             check(whole.split(given).size == 2) { "$effect.fsh: where does its own part begin?" }
             val at = "assets/$ns/shaders/${if (number < 1300) "" else "core/"}$effect"
-            write("$at.fsh", heads.resolve("head.fsh").readText() + whole.substringAfter(given) + (heads.resolve("tail.fsh").takeIf { it.exists() }?.readText() ?: ""))
+            write("$at.fsh", heads.resolve("head.fsh").readText() + (if (reads.isEmpty()) "" else heads.resolve("$reads.fsh").readText()) + whole.substringAfter(given) + (heads.resolve("tail.fsh").takeIf { it.exists() }?.readText() ?: ""))
             write("$at.vsh", heads.resolve("effect.vsh").readText())
-            heads.resolve("effect.json").takeIf { it.exists() }?.let { write("$at.json", it.readText().replace("EFFECT", effect)) }
+            heads.resolve("effect.json").takeIf { it.exists() }?.let { write("$at.json", it.readText().replace("EFFECT", effect).replace("\"samplers\": []", "\"samplers\": [" + (if (reads == "bent") listOf(0, 1) else if (reads == "sky") listOf(0) else listOf()).joinToString { n -> "{\"name\": \"Sampler$n\"}" } + "]")) }
         }
 
         // names: of the blocks and items that are here, and all that is written here
@@ -294,6 +302,8 @@ val convert = tasks.register("contentResources") {
             write("pack.mcmeta", """{"pack": {"description": "AE2 Gravity Tech", "pack_format": ${if (number == 710) 4 else 3}}}""")     // GTNHLib reads models from 4 on
         else
             content.resolve("data").copyRecursively(to.resolve("data"))
+        if (number >= 260100)       // worlds and biomes are written another way there
+            content.resolve("data-26").copyRecursively(to.resolve("data"), overwrite = true)
 
         // recipes: the 1.21.1 branch's; how things are written differs a little in each version
         val recipes = content.resolve("recipes.txt").readLines().filter { it.isNotBlank() }
@@ -314,9 +324,33 @@ val convert = tasks.register("contentResources") {
         fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
         fun old(of: Any?) = name(of).let { oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
         fun part(of: Any?): Any = name(of).let { if (number >= 260100) it else if (it.startsWith("#")) mapOf("tag" to if (number == 2001) forge[it.drop(1)] ?: it.drop(1) else it.drop(1)) else mapOf("item" to it) }
+        // the mod's own kinds, read by the bridge: the same everywhere but for the names of what goes in
+        val own = mutableListOf<Any>()
+        for (path in content.resolve("own_recipes.txt").readLines().filter { it.isNotBlank() }) {
+            val json = read(source("data/$ns/recipe/$path.json"))
+            val kind = (json.remove("type") as String).substringAfter(":")
+            fun named(of: Any?): Any? = when {
+                of is List<*> -> of.map(::named)
+                of is Map<*, *> && ("item" in of || "tag" in of) -> if (number < 1300) mapOf("item" to old(of), "count" to (of["count"] ?: 1))
+                    else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
+                else -> of
+            }
+            val out = json.mapValues { named(it.value) }
+            if (number < 1300)
+                own += out + ("kind" to kind)
+            else
+                write("data/$ns/gvt_recipe/$kind/${path.substringAfterLast("/")}.json", JsonOutput.toJson(out))
+        }
+        if (number < 1300)
+            write("$ns/gvt_recipe.json", JsonOutput.toJson(own))
+        if (number < 1300)      // our tags are names of the ore dictionary
+            content.resolve("data/$ns/worldgen/structure_set").listFiles()!!.forEach { write("$ns/structure_set/${it.name}", it.readText()) }
+        if (number < 1300)
+            write("$ns/tags.json", JsonOutput.toJson(content.resolve("data/$ns/tags/item").listFiles()!!.sorted().associate { "$ns:${it.nameWithoutExtension}" to read(it)["values"] }))
         val listedOld = mutableListOf<Any>()
         for (path in recipes) {
             val json = read(source("data/$ns/recipe/$path.json"))
+            json.remove("neoforge:conditions")
             val result = json["result"] as Map<*, *>
             fun parts(each: (Any?) -> Any) {
                 (json["key"] as Map<*, *>?)?.let { json["key"] = it.mapValues { (_, v) -> each(v) } }

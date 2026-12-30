@@ -177,6 +177,14 @@ public class SpecBlock extends Block implements Ours {
         return (spec == null ? making : spec).nature().clear();
     }
 
+    private boolean isCore() {
+        return spec.nature().shape() == BlockSpec.Shape.CORE;
+    }
+
+    private boolean isGhost() {
+        return spec.nature().shape() == BlockSpec.Shape.GHOST;
+    }
+
     final boolean isBud() {
         return spec.nature().shape() == BlockSpec.Shape.BUD;
     }
@@ -284,10 +292,53 @@ public class SpecBlock extends Block implements Ours {
         return isSilky();
     }
 
+    // ── one that is drawn by nothing but its effect ──
+
+    @Override
+    public net.minecraft.util.EnumBlockRenderType getRenderType(IBlockState state) {
+        return isCore() || isGhost() ? net.minecraft.util.EnumBlockRenderType.INVISIBLE : super.getRenderType(state);
+    }
+
+    @Override
+    public boolean isSideSolid(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return isCore() || !isGhost() && super.isSideSolid(state, world, pos, side);
+    }
+
+    @Override
+    public boolean canCollideCheck(IBlockState state, boolean liquids) {
+        return !isGhost();
+    }
+
+    @Override
+    public net.minecraft.util.math.AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        return isGhost() ? NULL_AABB : super.getCollisionBoundingBox(state, world, pos);
+    }
+
+    @Override
+    public boolean isPassable(IBlockAccess world, BlockPos pos) {
+        return isGhost() || super.isPassable(world, pos);
+    }
+
+    @Override
+    public void onExplosionDestroy(World world, BlockPos pos, net.minecraft.world.Explosion explosion) {
+        if (spec.nature().blown() != null && world instanceof net.minecraft.world.WorldServer server)
+            spec.nature().blown().blown(Worlds.of(server), Positions.of(pos));
+    }
+
+    /** An explosion takes most of what it breaks; not what only it can bring. */
+    @Override
+    public void dropBlockAsItemWithChance(World world, BlockPos pos, IBlockState state, float chance, int fortune) {
+        super.dropBlockAsItemWithChance(world, pos, state, isCore() ? 1 : chance, fortune);
+    }
+
     // ── a crystal on the side of another block ──
 
     @Override
     public net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+        if (isCore()) {
+            double from = spec.nature().margin() / 16.0;
+            return new net.minecraft.util.math.AxisAlignedBB(from, from, from, 1 - from, 1 - from, 1 - from);
+        }
         if (!isBud())
             return FULL_BLOCK_AABB;
         double[] r = reach(Positions.of(state.getValue(POINTS)));
@@ -415,10 +466,48 @@ public class SpecBlock extends Block implements Ours {
         return 0;
     }
 
+    // ── one that is drawn by nothing but its effect ──
+
+    @Override
+    public int getRenderType() {
+        return isCore() || isGhost() ? -1 : super.getRenderType();
+    }
+
+    @Override
+    public boolean isSideSolid(net.minecraft.world.IBlockAccess world, int x, int y, int z, net.minecraftforge.common.util.ForgeDirection side) {
+        return isCore() || !isGhost() && super.isSideSolid(world, x, y, z, side);
+    }
+
+    @Override
+    public boolean canCollideCheck(int number, boolean liquids) {
+        return !isGhost();
+    }
+
+    @Override
+    public boolean getBlocksMovement(net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return isGhost() || super.getBlocksMovement(world, x, y, z);
+    }
+
+    @Override
+    public void onBlockDestroyedByExplosion(World world, int x, int y, int z, net.minecraft.world.Explosion explosion) {
+        if (spec.nature().blown() != null && world instanceof net.minecraft.world.WorldServer server)
+            spec.nature().blown().blown(Worlds.of(server), com.lumina.bridge.Pos.of(x, y, z));
+    }
+
+    // an explosion takes most of what it breaks; not what only it can bring
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int number, float chance, int fortune) {
+        super.dropBlockAsItemWithChance(world, x, y, z, number, isCore() ? 1 : chance, fortune);
+    }
+
     // ── a crystal on the side of another block ──
 
     @Override
     public void setBlockBoundsBasedOnState(net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (isCore()) {
+            float from = spec.nature().margin() / 16f;
+            setBlockBounds(from, from, from, 1 - from, 1 - from, 1 - from);
+        }
         if (!isBud())
             return;
         double[] r = reach(Face.values()[world.getBlockMetadata(x, y, z) % 6]);
@@ -428,7 +517,7 @@ public class SpecBlock extends Block implements Ours {
     @Override
     public net.minecraft.util.AxisAlignedBB getCollisionBoundingBoxFromPool(World world, int x, int y, int z) {
         setBlockBoundsBasedOnState(world, x, y, z);
-        return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+        return isGhost() ? null : super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
     private static boolean holds(World world, int x, int y, int z, int points) {

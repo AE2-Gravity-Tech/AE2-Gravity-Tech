@@ -40,13 +40,15 @@ public final class BlockPictures {
     static void start(Blocks blocks) {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
 
     @SubscribeEvent
     public void models(ModelRegistryEvent event) {
         for (net.minecraft.block.Block block : blocks.blocks) {
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+            if (Ours.of(block).tab() != null)
+                ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
             if (block instanceof SpecBlock)
                 continue;
             // stairs and slabs have one look for all their ways to stand: what they are drawn as is worked out
@@ -97,6 +99,7 @@ public final class BlockPictures {
     static void start(Blocks blocks) {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         ModelRegistry.registerModid(ModId.ID);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
         blocks.parts.forEach(appeng.api.AEApi.instance().partHelper()::setItemBusRenderer);

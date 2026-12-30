@@ -104,6 +104,43 @@ public final class ModernEntry implements Platform {
         return new ModernItems();
     }
 
+    private net.minecraft.server.packs.resources.ResourceManager readFrom;
+    private final java.util.Map<String, java.util.List<com.lumina.bridge.data.Data>> recipes = new java.util.HashMap<>();
+
+    /** Loading data anew gives the server another manager. */
+    @Override
+    public java.util.List<com.lumina.bridge.data.Data> recipes(String kind) {
+        var server = ModernItems.server();
+        if (server == null)
+            return java.util.List.of();
+        if (readFrom != server.getResourceManager()) {
+            readFrom = server.getResourceManager();
+            recipes.clear();
+        }
+        return recipes.computeIfAbsent(kind, k -> {
+            java.util.List<com.lumina.bridge.data.Data> out = new java.util.ArrayList<>();
+            readFrom.listResources("gvt_recipe/" + k, name -> name.getPath().endsWith(".json")).forEach((name, resource) -> {
+                try (var in = resource.openAsReader()) {
+                    out.add(com.lumina.bridge.data.Json.read(com.google.gson.JsonParser.parseReader(in).getAsJsonObject()));
+                } catch (java.io.IOException | RuntimeException e) {
+                    LOG.warn("Cannot read the recipe {}", name, e);
+                }
+            });
+            return out;
+        });
+    }
+
+    @Override
+    public @Nullable World world(String name) {
+        var server = ModernItems.server();
+        //? if >=26.1 {
+        /*var id = net.minecraft.resources.Identifier.tryParse(name);
+        *///?} else {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(name);
+        //?}
+        return server == null || id == null ? null : Worlds.of(server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id)));
+    }
+
     @Override
     public Structures structures() {
         return ModernStructures.INSTANCE;

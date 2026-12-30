@@ -15,6 +15,16 @@ public interface World {
     /** What a player would do in this world (right click, GUI, placing). */
     WorldActions actions();
 
+    /** What lies and lives in it. */
+    default com.lumina.bridge.content.Life life() {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Its full name, as "minecraft:overworld", for {@link com.lumina.bridge.Platform#world}. */
+    default String name() {
+        throw new UnsupportedOperationException();
+    }
+
     boolean isLoaded(Pos pos);
 
     long getGameTime();

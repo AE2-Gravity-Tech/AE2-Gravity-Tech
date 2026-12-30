@@ -23,7 +23,7 @@ public final class Materials {
     private Materials() {
     }
 
-    static String full(String id) {
+    public static String full(String id) {
         return GravityTech.ID + ":" + id;
     }
 

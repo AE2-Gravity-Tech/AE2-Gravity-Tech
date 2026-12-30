@@ -10,6 +10,9 @@ public interface Items {
     /** An item by its full name; null when there is none. */
     @Nullable Key named(String id);
 
+    /** Whether a recipe means it: an item by its name, or with a "#" before it all of a group. */
+    boolean matches(Key key, String name);
+
     Data write(Key key);
 
     /** Null when what it was is not in the game any more. */

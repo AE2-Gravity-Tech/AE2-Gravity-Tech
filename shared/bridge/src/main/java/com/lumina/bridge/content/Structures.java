@@ -32,8 +32,17 @@ public interface Structures {
 
     boolean isLoaded(World world, int chunkX, int chunkZ);
 
+    /** Loads it, and makes it if it is new. */
+    void load(World world, int chunkX, int chunkZ);
+
     /** Puts it there, and loads the chunk for it; false when this version has no such block or there is no such height. */
     boolean place(World world, Pos pos, Block block);
+
+    /** A whole block that is no liquid. */
+    boolean isSolid(World world, Pos pos);
+
+    /** Takes it away without a trace: nothing falls out, and the blocks beside it are not told. Its name; null where there was none. */
+    @Nullable String erase(World world, Pos pos);
 
     /** Air, or still water that something may stand in. */
     boolean isOpen(World world, Pos pos);
@@ -56,6 +65,9 @@ public interface Structures {
 
     /** Tells all players in a world how a structure looks from now on; null: as its blocks are. */
     void show(World world, Pos structure, @Nullable Data shown);
+
+    /** Tells all players in a world something once, for their {@link com.lumina.bridge.effect.Scene}s. */
+    void tell(World world, Pos at, Data what);
 
     /** What becomes of {@link #show} on a player's computer. Once, while the game starts. */
     void looks(Looks looks);

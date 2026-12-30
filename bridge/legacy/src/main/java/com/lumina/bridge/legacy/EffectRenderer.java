@@ -43,13 +43,13 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
     private static final long LONGEST = 1_728_000;
     private static final float TICKS = 20;
     /** The shaders count time as newer games do, in parts of a day of 24,000 ticks. */
-    private static final float DAY = 1200;
+    static final float DAY = 1200;
     /** Of a corner, in fours of bytes: place 3, colour 1, coordinates 2, mode, value, normal 3. */
     private static final int WORDS = 11, COLOUR = 3, OWN = 4, NORMAL = 8, BYTES = 4;
 
-    private static final class Program {
+    static final class Program {
         int id;
-        int time, eye;
+        int time, eye, size;
     }
 
     private final Map<String, Program> programs = new HashMap<>();
@@ -92,13 +92,7 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
         if (program.id == 0)
             return;
         float seconds = (machine.level().getTotalWorldTime() % LONGEST + partial) / TICKS;
-        // the matrix turns, and moves from the player's feet to the eye: where is that?
-        matrix.clear();
-        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, matrix);
-        float[] eye = new float[3];
-        for (int i = 0; i < 3; i++)
-            for (int k = 0; k < 3; k++)
-                eye[i] -= matrix.get(i * 4 + k) * matrix.get(12 + k);
+        float[] eye = eye(matrix(GL11.GL_MODELVIEW_MATRIX));
         float mx = (float) x + 0.5f, my = (float) y + 0.5f, mz = (float) z + 0.5f;
 
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -113,7 +107,6 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             for (Effect.Layer layer : Effect.Layer.values()) {
-                used = 0;
                 spec.draw(layer, machine.front(), seconds, eye[0] - mx, eye[1] - my, eye[2] - mz, brush(mx, my, mz));
                 boolean solid = layer == Effect.Layer.SOLID;
                 GL11.glDepthMask(solid);
@@ -132,7 +125,26 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
         }
     }
 
-    private Brush brush(float mx, float my, float mz) {
+    /** Column by column. */
+    float[] matrix(int which) {
+        matrix.clear();
+        GL11.glGetFloat(which, matrix);
+        float[] out = new float[16];
+        matrix.get(out);
+        return out;
+    }
+
+    /** The matrix turns, and moves from the player's feet to the eye: where is that? */
+    static float[] eye(float[] matrix) {
+        float[] eye = new float[3];
+        for (int i = 0; i < 3; i++)
+            for (int k = 0; k < 3; k++)
+                eye[i] -= matrix[i * 4 + k] * matrix[12 + k];
+        return eye;
+    }
+
+    /** The next to {@link #send}, so far from the matrix's zero. */
+    Brush brush(float mx, float my, float mz) {
         return (x, y, z, rgb, alpha, u, v, mode, value, nx, ny, nz) -> {
             if (used + WORDS > corners.length)
                 corners = Arrays.copyOf(corners, corners.length * 2);
@@ -153,7 +165,7 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
         };
     }
 
-    private void send() {
+    void send() {
         if (sent.capacity() < used * BYTES)
             sent = direct(corners.length);
         sent.clear();
@@ -173,6 +185,7 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
         GL11.glTexCoordPointer(4, stride, from(OWN).asFloatBuffer());
         GL11.glNormalPointer(stride, from(NORMAL).asFloatBuffer());
         GL11.glDrawArrays(GL11.GL_QUADS, 0, used / WORDS);
+        used = 0;
     }
 
     private ByteBuffer from(int word) {
@@ -184,7 +197,7 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
     // ── its program ──
 
     /** One without a number when this computer cannot make it: the hub has no holes then, and the log says why. */
-    private static Program program(String shader) {
+    static Program program(String shader) {
         Program out = new Program();
         try {
             int program = GL20.glCreateProgram();
@@ -196,6 +209,12 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
             out.id = program;
             out.time = GL20.glGetUniformLocation(program, "GameTime");
             out.eye = GL20.glGetUniformLocation(program, "Eye");
+            out.size = GL20.glGetUniformLocation(program, "Size");
+            int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+            GL20.glUseProgram(program);
+            GL20.glUniform1i(GL20.glGetUniformLocation(program, "Sampler0"), 0);
+            GL20.glUniform1i(GL20.glGetUniformLocation(program, "Sampler1"), 1);
+            GL20.glUseProgram(before);
         } catch (IOException | RuntimeException e) {
             LogManager.getLogger(ModId.ID).warn("the effect " + shader + " cannot be drawn", e);
         }

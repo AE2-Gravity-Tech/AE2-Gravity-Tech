@@ -53,6 +53,12 @@ final class LegacyItems implements Items {
     }
 
     @Override
+    public boolean matches(Key key, String name) {
+        Keys.ItemHandle item = key.handle(Keys.ItemHandle.class);
+        return item != null && Recipes.is(item.toStack(1), name);
+    }
+
+    @Override
     public Key mark(String id, Key origin) {
         return Keys.of(((MarkItem) named(id).handle(Keys.ItemHandle.class).item()).of(origin));
     }

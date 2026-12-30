@@ -73,6 +73,8 @@ public final class GameCheck {
         int code = 0;
         try {
             boolean again = Files.exists(Path.of("again.txt"));
+            if (Files.exists(Path.of("land.txt")))
+                throw new LandCheck.Done(LandCheck.run(Worlds.of(level)));
             if (ticks == 80 && again)
                 blocks = new BlockCheck(Worlds.of(level), new OrderStage(level), true);
             else if (ticks == 80) {
@@ -106,6 +108,8 @@ public final class GameCheck {
                 level.getServer().halt(false);
                 return;
             }
+        } catch (LandCheck.Done done) {
+            said = done.getMessage();
         } catch (Throwable t) {
             java.io.StringWriter w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));

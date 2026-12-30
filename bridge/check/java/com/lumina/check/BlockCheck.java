@@ -28,6 +28,7 @@ public final class BlockCheck {
     /** in the world's own ticks: some versions ask twice in one */
     private long since = -1;
     private Probe.Told gone;
+    private HoleCheck holes;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -66,7 +67,7 @@ public final class BlockCheck {
             if (world.getGameTime() - since < 20)
                 return null;
             after();
-            passed += MaterialCheck.after(world, stage);
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -76,8 +77,15 @@ public final class BlockCheck {
         // a hopper takes 8 ticks for one thing
         if (world.getGameTime() - since < 60)
             return null;
-        later();
-        passed += MaterialCheck.run(world, stage);
+        if (holes == null) {
+            later();
+            passed += MaterialCheck.run(world, stage);
+            holes = new HoleCheck(world, stage);
+        }
+        int more = holes.tick();
+        if (more == 0)
+            return null;
+        passed += more;
         return "blocks passed: " + passed + " answers";
     }
 

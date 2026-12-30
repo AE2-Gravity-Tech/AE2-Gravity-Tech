@@ -1,0 +1,4 @@
+world/anti_singularity
+world/black_hole
+world/white_hole
+world/entangled_singularity

@@ -45,6 +45,12 @@ public final class ClientEntry {
         //?}
     }
 
+    public static void told(com.lumina.bridge.Pos at, com.lumina.bridge.data.Data what) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level != null)
+            com.lumina.bridge.modern.ModernLooks.SCENES.forEach(spec -> spec.scene().told(at, what, level.getGameTime()));
+    }
+
     /** Draws the chunks between two corners anew. */
     public static void redraw(int[] c) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
@@ -70,6 +76,7 @@ public final class ClientEntry {
         bus.addListener(DressedModel::wrap);
         EffectRenderer.start(bus);
         Marks.start();
+        SceneRenderer.start(bus);
         //? if >=26.4 {
         /*// by the name of its menu
         MenuScreens.ScreenConstructor<com.lumina.bridge.modern.MachineMenu, MachineScreen> screen = MachineScreen::new;

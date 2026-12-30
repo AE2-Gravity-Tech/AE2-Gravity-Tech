@@ -82,6 +82,42 @@ class SpecBlock extends Block implements Ours {
         return spec;
     }
 
+    // ── one that is drawn by nothing but its effect ──
+
+    private boolean isCore() {
+        return spec.nature().shape() == BlockSpec.Shape.CORE;
+    }
+
+    private boolean isGhost() {
+        return spec.nature().shape() == BlockSpec.Shape.GHOST;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return isCore() || isGhost() ? net.minecraft.world.level.block.RenderShape.INVISIBLE : super.getRenderShape(state);
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        double from = spec.nature().margin(), to = 16 - from;
+        return isGhost() ? net.minecraft.world.phys.shapes.Shapes.empty() : isCore() ? box(from, from, from, to, to, to) : super.getShape(state, level, pos, context);
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return isCore() ? net.minecraft.world.phys.shapes.Shapes.block() : super.getBlockSupportShape(state, level, pos);
+    }
+
+    @Override
+    //? if >=26.1 {
+    /*public void wasExploded(net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+    *///?} else {
+    public void wasExploded(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+    //?}
+        if (spec.nature().blown() != null && level instanceof net.minecraft.server.level.ServerLevel server)
+            spec.nature().blown().blown(Worlds.of(server), com.lumina.bridge.Positions.of(pos));
+    }
+
     // ── one that is seen through, as glass is ──
 
     @Override

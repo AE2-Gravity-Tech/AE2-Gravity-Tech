@@ -41,6 +41,8 @@ interface Ours {
     BlockSpec spec();
 
     static Block make(BlockSpec spec) {
+        if (spec.nature().fuse() != null)
+            return new Fused(spec);
         return switch (spec.nature().shape()) {
             case STAIRS -> new Stairs(spec);
             case SLAB -> new Slab(spec);
@@ -86,6 +88,101 @@ interface Ours {
         if (loot == null)
             return null;
         return LegacyItems.INSTANCE.named(loot.item()).handle(Keys.ItemHandle.class).toStack(1 + (loot.fortune() && fortune > 0 ? random.nextInt(fortune + 1) : 0));
+    }
+
+    /** Burns as the game's TNT does, and is marked so that {@link LegacyLife.Events#explodes} knows it. */
+    //? if >=1.8 {
+    final class Fused extends net.minecraft.block.BlockTNT implements Ours {
+    //?} else {
+    /*final class Fused extends net.minecraft.block.BlockTNT implements Ours, com.gtnewhorizon.gtnhlib.api.IBlockModelProvider {
+    *///?}
+        private static final String MARK = "ae2_gvt_fuse";
+        private final BlockSpec spec;
+
+        Fused(BlockSpec spec) {
+            this.spec = spec;
+            set(this, spec);
+        }
+
+        @Override
+        public BlockSpec spec() {
+            return spec;
+        }
+
+        static @Nullable Block of(net.minecraft.entity.Entity lit) {
+            String name = lit.getEntityData().getString(MARK);
+            for (Block each : Blocks.all())
+                if (each instanceof Fused ours && ours.spec.id().equals(name))
+                    return each;
+            return null;
+        }
+
+        private net.minecraft.entity.item.EntityTNTPrimed light(World world, int x, int y, int z, net.minecraft.entity.@Nullable EntityLivingBase by) {
+            //? if >=1.8 {
+            net.minecraft.entity.item.EntityTNTPrimed lit = new net.minecraft.entity.item.EntityTNTPrimed(world, x + 0.5, y, z + 0.5, by);
+            //?} else {
+            /*// there its place is its middle: lower, and it falls through the ground
+            net.minecraft.entity.item.EntityTNTPrimed lit = new net.minecraft.entity.item.EntityTNTPrimed(world, x + 0.5, y + 0.5, z + 0.5, by);
+            *///?}
+            lit.getEntityData().setString(MARK, spec.id());
+            return lit;
+        }
+
+        //? if >=1.8 {
+        @Override
+        public void explode(World world, BlockPos pos, IBlockState state, net.minecraft.entity.@Nullable EntityLivingBase by) {
+            if (world.isRemote || !state.getValue(EXPLODE))
+                return;
+            net.minecraft.entity.item.EntityTNTPrimed lit = light(world, pos.getX(), pos.getY(), pos.getZ(), by);
+            world.spawnEntity(lit);
+            world.playSound(null, lit.posX, lit.posY, lit.posZ, net.minecraft.init.SoundEvents.ENTITY_TNT_PRIMED, net.minecraft.util.SoundCategory.BLOCKS, 1, 1);
+        }
+
+        @Override
+        public void onExplosionDestroy(World world, BlockPos pos, net.minecraft.world.Explosion explosion) {
+            if (world.isRemote)
+                return;
+            net.minecraft.entity.item.EntityTNTPrimed lit = light(world, pos.getX(), pos.getY(), pos.getZ(), explosion.getExplosivePlacedBy());
+            lit.setFuse((short) (world.rand.nextInt(lit.getFuse() / 4) + lit.getFuse() / 8));
+            world.spawnEntity(lit);
+        }
+        //?} else {
+        /*@Override
+        public void func_150114_a(World world, int x, int y, int z, int number, net.minecraft.entity.EntityLivingBase by) {
+            if (world.isRemote || (number & 1) == 0)
+                return;
+            net.minecraft.entity.item.EntityTNTPrimed lit = light(world, x, y, z, by);
+            world.spawnEntityInWorld(lit);
+            world.playSoundAtEntity(lit, "game.tnt.primed", 1, 1);
+        }
+
+        @Override
+        public void onBlockDestroyedByExplosion(World world, int x, int y, int z, net.minecraft.world.Explosion explosion) {
+            if (world.isRemote)
+                return;
+            net.minecraft.entity.item.EntityTNTPrimed lit = light(world, x, y, z, explosion.getExplosivePlacedBy());
+            lit.fuse = world.rand.nextInt(lit.fuse / 4) + lit.fuse / 8;
+            world.spawnEntityInWorld(lit);
+        }
+
+        @Override
+        @SideOnly(Side.CLIENT)
+        public com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel getModel(com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext context) {
+            return DressedModel.of(this, context);
+        }
+
+        @Override
+        @SideOnly(Side.CLIENT)
+        public void registerBlockIcons(IIconRegister register) {
+            blockIcon = register.registerIcon("tnt_side");
+        }
+
+        @Override
+        @SideOnly(Side.CLIENT)
+        public net.minecraft.util.IIcon getIcon(int side, int number) {
+            return blockIcon;
+        }
+        *///?}
     }
 
     //? if >=1.8 {

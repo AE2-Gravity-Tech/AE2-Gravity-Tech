@@ -28,5 +28,18 @@ public interface Platform {
 
     Items items();
 
+    /**
+     * The mod's own kinds of recipes, as the newest version writes them: data/…/gvt_recipe/(kind)/….json. The same list each time until
+     * something was loaded anew.
+     */
+    default java.util.List<com.lumina.bridge.data.Data> recipes(String kind) {
+        return java.util.List.of();
+    }
+
     Structures structures();
+
+    /** By its {@link World#name name}; null when there is none. */
+    default @Nullable World world(String name) {
+        return null;
+    }
 }

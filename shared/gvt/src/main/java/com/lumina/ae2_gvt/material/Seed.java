@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.material;
 
 import com.lumina.bridge.Pos;
+import com.lumina.bridge.content.Life;
 import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Structures;
 import com.lumina.bridge.content.Text;
@@ -21,8 +22,10 @@ final class Seed implements Tool {
             player.hint(Text.of("message.ae2_gvt.paradox_seed.needs_holes"));
             return true;
         }
-        if (blocks.place(world, click.pos(), new Structures.Block(Materials.full(Budding.ALMOST_FLAWLESS.id()), null, Structures.Half.WHOLE)))
+        if (blocks.place(world, click.pos(), new Structures.Block(Materials.full(Budding.ALMOST_FLAWLESS.id()), null, Structures.Half.WHOLE))) {
+            world.life().sound(click.pos(), Life.Sound.RESONATE, 1, 1);
             held.useUp();
+        }
         return true;
     }
 

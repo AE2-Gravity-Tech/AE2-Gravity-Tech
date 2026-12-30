@@ -40,6 +40,10 @@ public final class Blocks implements Registrar {
     private final Map<String, CreativeTabs> tabs = new HashMap<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
 
+    static java.util.Collection<Block> all() {
+        return BY_SPEC.values();
+    }
+
     static Block named(BlockSpec spec) {
         return BY_SPEC.get(spec);
     }
@@ -48,14 +52,17 @@ public final class Blocks implements Registrar {
     public void block(BlockSpec spec) {
         Block block = Ours.make(spec);
         BY_SPEC.put(spec, block);
-        block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
+        if (spec.tab() != null)
+            block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
         blocks.add(block);
         LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
         //? if <1.8
         /*if (block instanceof Ours.Slab slab) {
             GameRegistry.registerBlock(slab, SlabItem.class, spec.id());
             GameRegistry.registerBlock(slab.other, SlabItem.class, spec.id() + "_double");
-        } else
+        } else if (spec.tab() == null)
+            GameRegistry.registerBlock(block, null, spec.id());
+        else
             GameRegistry.registerBlock(block, spec.id());*/
     }
 
@@ -120,6 +127,26 @@ public final class Blocks implements Registrar {
     }
 
     @Override
+    public void explosions(com.lumina.bridge.content.ExplosionWatch watch) {
+        LegacyLife.watch(watch);
+    }
+
+    @Override
+    public void scene(com.lumina.bridge.effect.SceneSpec spec) {
+        LegacyLooks.SCENES.add(spec);
+    }
+
+    @Override
+    public void natural(com.lumina.bridge.content.NaturalSpec spec) {
+        LegacyLand.add(spec);
+    }
+
+    @Override
+    public void world(com.lumina.bridge.content.OwnWorldSpec spec) {
+        LegacyLand.add(spec);
+    }
+
+    @Override
     public void command(String words, Command run) {
         commands.put(words, run);
     }
@@ -147,7 +174,8 @@ public final class Blocks implements Registrar {
     @SubscribeEvent
     public void items(RegistryEvent.Register<Item> event) {
         for (Block block : blocks)
-            event.getRegistry().register((block instanceof Ours.Slab slab ? new net.minecraft.item.ItemSlab(slab, slab, slab.other) : new ItemBlock(block))
+            if (Ours.of(block).tab() != null)
+                event.getRegistry().register((block instanceof Ours.Slab slab ? new net.minecraft.item.ItemSlab(slab, slab, slab.other) : new ItemBlock(block))
                     .setRegistryName(block.getRegistryName()));
         items.forEach((id, item) -> event.getRegistry().register(item.setRegistryName(ModId.ID, id)));
     }

@@ -108,6 +108,8 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
         // the blocks round it may not be there yet, and a node looks at them
         if (level instanceof ServerLevel)
             GridHelper.onFirstTick(this, MachineEntity::start);
+        else
+            ModernLooks.SEEN.computeIfAbsent(ModId.ID + ":" + block.spec.id(), id -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(this);
     }
 
     private void start() {
@@ -117,9 +119,22 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
         }
     }
 
+    private void unseen() {
+        java.util.Set<MachineEntity> seen = ModernLooks.SEEN.get(ModId.ID + ":" + block.spec.id());
+        if (seen != null)
+            seen.remove(this);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unseen();
+    }
+
     @Override
     public void setRemoved() {
         super.setRemoved();
+        unseen();
         if (running) {
             running = false;
             machine().stopped();
@@ -134,7 +149,16 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
             machine().tick();
     }
 
+    private boolean vanishes;
+
+    /** It goes with all that is in it. */
+    void vanish() {
+        vanishes = true;
+    }
+
     void broken() {
+        if (vanishes)
+            return;
         BlockPos at = getBlockPos();
         machine().broken((key, amount) -> {
             AEItemKey item = key.handle(AEItemKey.class);

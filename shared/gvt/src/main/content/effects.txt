@@ -1,1 +1,9 @@
 voxel_core_fx
+plain
+hole_body
+hole_rings
+hole_lens bent
+hole_ripple bent
+space_rift bent
+starfield_bake
+starfield_sky sky
