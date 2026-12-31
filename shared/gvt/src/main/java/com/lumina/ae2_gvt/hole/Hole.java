@@ -60,6 +60,8 @@ public final class Hole implements Machine {
         registrar.block(spec("white_hole", true));
         registrar.explosions(Collapses::exploded);
         registrar.scene(HoleScene.SPEC);
+        com.lumina.bridge.look.Stills.ALL.put("black_hole", to -> HoleStill.draw(to, (float) RADIUS, false));
+        com.lumina.bridge.look.Stills.ALL.put("white_hole", to -> HoleStill.draw(to, (float) RADIUS, true));
         registrar.natural(Crater.SPEC);
     }
 

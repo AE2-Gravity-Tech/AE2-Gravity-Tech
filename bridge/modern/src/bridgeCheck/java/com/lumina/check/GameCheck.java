@@ -189,6 +189,26 @@ public final class GameCheck {
         takes[0] = false;
         long[] amounts = {5, 2};
         expect(!site.pushFixed(pattern, new Key[]{ore, coal}, amounts, 1) && amounts[0] == 2 && amounts[1] == 2, "3 ore were kept: " + amounts[0] + ", " + amounts[1]);
-        return "AE2 check passed";
+        return "AE2 check passed" + fe(level);
+    }
+
+    /** FE has one name in a network: Applied Flux's where that is there, also for what was stored under ours before. */
+    private static String fe(ServerLevel level) {
+        Key fe = com.lumina.ae2_gvt.storage.Fe.key();
+        boolean flux = false;
+        for (var type : appeng.api.stacks.AEKeyTypes.getAll())
+            flux |= type.getId().getNamespace().equals("appflux");
+        expect(fe.id().startsWith("appflux:") == flux, "FE goes by " + fe.id());
+        //? if <26.1 {
+        for (com.lumina.bridge.modern.Matter each : com.lumina.bridge.modern.Matter.all()) {
+            //? if >=1.21 {
+            Object read = appeng.api.stacks.AEKey.fromTagGeneric(level.registryAccess(), each.toTagGeneric(level.registryAccess()));
+            //?} else {
+            /*Object read = appeng.api.stacks.AEKey.fromTagGeneric(each.toTagGeneric());
+            *///?}
+            expect(each.key().equals(read), each + " is read as " + read);
+        }
+        //?}
+        return ", FE is " + fe.id();
     }
 }

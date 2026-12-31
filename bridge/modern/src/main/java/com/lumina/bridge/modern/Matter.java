@@ -96,7 +96,13 @@ public final class Matter extends AEKey {
         fe.addProperty("type", "FE");
         return type.codec().decoder().parse(com.mojang.serialization.JsonOps.INSTANCE, fe).result().orElse(null);
         //?} else {
-        /*return type.loadKeyFromTag(new CompoundTag());
+        /*CompoundTag fe = new CompoundTag();
+        fe.putString("t", "FE");      // as Applied Flux writes it; it throws at anything else
+        try {
+            return type.loadKeyFromTag(fe);
+        } catch (IllegalArgumentException unknown) {
+            return null;
+        }
         *///?}
     }
 

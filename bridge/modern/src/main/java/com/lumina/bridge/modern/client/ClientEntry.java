@@ -116,6 +116,7 @@ public final class ClientEntry {
     public static void start(IEventBus bus) {
         bus.addListener(DressedModel::wrap);
         EffectRenderer.start(bus);
+        StillRenderer.start(bus);
         Marks.start();
         Keys.start(bus);
         //? if >=26.4 {

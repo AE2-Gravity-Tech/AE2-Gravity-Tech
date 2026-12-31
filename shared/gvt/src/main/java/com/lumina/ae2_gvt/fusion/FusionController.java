@@ -351,11 +351,15 @@ public final class FusionController implements Machine {
     public List<Text> about() {
         if (!formed)
             return List.of();
-        List<Text> out = new ArrayList<>(List.of(Text.of("ae2_gvt.tooltip.fusion.temperature", Amounts.exact(Math.round(temperature))), Text.of("ae2_gvt.tooltip.fusion.in", Amounts.brief(burning), Amounts.brief(brought)),
-                Text.of("ae2_gvt.tooltip.fusion.out", Amounts.brief(giving), Amounts.brief(toDraw))));
+        List<Text> out = new ArrayList<>(List.of(Text.of("ae2_gvt.tooltip.fusion.temperature", Amounts.exact(Math.round(temperature)))));
+        out.addAll(aboutEnergy());
         if (giving > 0 && reaction != null)
             reaction.outputs().forEach(each -> out.add(Text.of("ae2_gvt.tooltip.making", each.key(), Amounts.exact(each.amount()))));
         return out;
+    }
+
+    List<Text> aboutEnergy() {
+        return List.of(Text.of("ae2_gvt.tooltip.fusion.in", Amounts.brief(burning), Amounts.brief(brought)), Text.of("ae2_gvt.tooltip.fusion.out", Amounts.brief(giving), Amounts.brief(toDraw)));
     }
 
     double temperature() {

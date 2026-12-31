@@ -109,6 +109,13 @@ public final class Look {
         // LOOK=building: what is to be built, and the builder's modes
         if ("building".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 12000;
+        // LOOK=extras: the button in the video settings, and where it leads
+        if ("extras".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 14000;
+        if (ticks >= 14000) {
+            extras(mc);
+            return;
+        }
         if (ticks >= 12000) {
             building(mc);
             return;
@@ -488,6 +495,30 @@ public final class Look {
                 picture(mc, "network-requests.png");
                 break;
             case 11390:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private void extras(Minecraft mc) {
+        switch (++ticks) {
+            case 14001:
+                stand(mc, 60.5, 104.5, 51.5, 0, 24);
+                break;
+            case 14060:
+                mc.displayGuiScreen(new net.minecraft.client.gui.GuiVideoSettings(null, mc.gameSettings));
+                break;
+            case 14080:
+                picture(mc, "extras-video.png");
+                break;
+            case 14081:
+                com.lumina.bridge.legacy.VideoButton.press(mc.currentScreen);
+                break;
+            case 14100:
+                picture(mc, "extras-video-page.png");
+                break;
+            case 14110:
                 mc.shutdown();
                 break;
             default:
