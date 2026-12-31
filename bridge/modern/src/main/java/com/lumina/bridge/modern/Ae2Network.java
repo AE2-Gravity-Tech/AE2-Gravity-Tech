@@ -4,7 +4,7 @@ import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.crafting.ICraftingProvider;
-import appeng.api.networking.energy.IEnergySource;
+import appeng.api.networking.energy.IEnergyService;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
 import com.lumina.bridge.key.Key;
@@ -33,8 +33,23 @@ public final class Ae2Network {
     private Ae2Network() {
     }
 
-    public static Power power(IEnergySource source) {
-        return (amount, simulate) -> source.extractAEPower(amount, simulate ? Actionable.SIMULATE : Actionable.MODULATE, PowerMultiplier.CONFIG);
+    public static Power power(IEnergyService source) {
+        return new Power() {
+            @Override
+            public double extract(double amount, boolean simulate) {
+                return source.extractAEPower(amount, simulate ? Actionable.SIMULATE : Actionable.MODULATE, PowerMultiplier.CONFIG);
+            }
+
+            @Override
+            public double insert(double amount) {
+                return amount - source.injectPower(amount, Actionable.MODULATE);
+            }
+
+            @Override
+            public double room() {
+                return Math.max(0, source.getMaxStoredPower() - source.getStoredPower());
+            }
+        };
     }
 
     /** The crafting providers AE2 offers a pattern to, as sites. {@code isHub}: which of them are the engine's own. */

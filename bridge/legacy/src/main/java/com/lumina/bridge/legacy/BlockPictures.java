@@ -39,19 +39,59 @@ public final class BlockPictures {
     //? if >=1.8 {
     static void start(Blocks blocks) {
         EffectRenderer.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
 
     @SubscribeEvent
     public void models(ModelRegistryEvent event) {
-        for (SpecBlock block : blocks.blocks)
-            ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+        for (OwnController controller : blocks.controllers)
+            net.minecraftforge.client.model.ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(controller), 0, new ModelResourceLocation(controller.getRegistryName(), "inventory"));
+        for (net.minecraft.block.Block block : blocks.blocks) {
+            if (Ours.of(block).tab() != null)
+                ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
+            if (block instanceof SpecBlock)
+                continue;
+            // stairs and slabs have one look for all their ways to stand: what they are drawn as is worked out
+            net.minecraft.client.renderer.block.statemap.StateMapperBase one = new net.minecraft.client.renderer.block.statemap.StateMapperBase() {
+                @Override
+                protected ModelResourceLocation getModelResourceLocation(net.minecraft.block.state.IBlockState state) {
+                    return new ModelResourceLocation(block.getRegistryName(), "normal");
+                }
+            };
+            ModelLoader.setCustomStateMapper(block, one);
+            if (block instanceof Ours.Slab slab)
+                ModelLoader.setCustomStateMapper(slab.other, one);
+        }
+        for (Item item : blocks.items())
+            if (item instanceof ToolItem tool && tool.isNeedle())
+                item.addPropertyOverride(new net.minecraft.util.ResourceLocation(ModId.ID, "points"), (stack, world, by) -> tool.picture(stack, by) / 64f);
+        for (Item item : blocks.items()) {
+            ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
+            if (item instanceof MarkItem mark) {        // as the game draws that block
+                net.minecraft.item.ItemStack as = new net.minecraft.item.ItemStack(Item.REGISTRY.getObject(new ResourceLocation(mark.drawnAs)));
+                item.setTileEntityItemStackRenderer(new net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer() {
+                    @Override
+                    public void renderByItem(net.minecraft.item.ItemStack stack, float partial) {
+                        instance.renderByItem(as, partial);
+                    }
+                });
+            }
+        }
     }
 
     @SubscribeEvent
     public void pictures(TextureStitchEvent.Pre event) {
         for (String picture : LegacyLooks.ROOM.pictures())
             event.getMap().registerSprite(new ResourceLocation(ModId.ID, "block/" + picture));
+    }
+
+    /** AE2 colours its own the same way. */
+    @SubscribeEvent
+    public void colours(net.minecraftforge.client.event.ColorHandlerEvent.Item event) {
+        event.getItemColors().registerItemColorHandler(new appeng.client.render.StaticItemColor(appeng.api.util.AEColor.TRANSPARENT), blocks.parts.toArray(new Item[0]));
     }
 
     @SubscribeEvent
@@ -64,8 +104,39 @@ public final class BlockPictures {
     /*// 1.7.10 has no models: GTNHLib, which AE2 needs too, draws those of newer versions
     static void start(Blocks blocks) {
         EffectRenderer.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         ModelRegistry.registerModid(ModId.ID);
-        for (SpecBlock block : blocks.blocks) {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
+        blocks.parts.forEach(appeng.api.AEApi.instance().partHelper()::setItemBusRenderer);
+        for (Item item : blocks.items())
+            if (item instanceof MarkItem mark)
+                net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(item, new MarkPicture((Block) Block.blockRegistry.getObject(mark.drawnAs)));
+        for (OwnController controller : blocks.controllers) {
+            property(controller, new Named("state", "offline") {
+                @Override
+                public String getValue(IBlockAccess world, int x, int y, int z) {
+                    return new String[]{"offline", "online", "conflicted"}[world.getBlockMetadata(x, y, z) % 3];
+                }
+            });
+            property(controller, new Named("type", "block") {
+                @Override
+                public String getValue(IBlockAccess world, int x, int y, int z) {
+                    return controller.look(world, x, y, z);
+                }
+            });
+        }
+        for (Block each : blocks.blocks) {
+            if (!(each instanceof SpecBlock block))
+                continue;
+            if (block.points())
+                property(block, new Named("facing", "up") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return Face.values()[world.getBlockMetadata(x, y, z) % 6].getName();
+                    }
+                });
             if (block.spec.turn() == BlockSpec.Turn.FRONT)
                 property(block, new Named("facing", "north") {
                     @Override
@@ -94,13 +165,42 @@ public final class BlockPictures {
                         return world.getBlock(x, y, z) == block && world.getBlockMetadata(x, y, z) == number;
                     }
                 });
+            if (block.isTower())
+                property(block, new Named("part", "0") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return String.valueOf(block.part(world.getBlockMetadata(x, y, z)));
+                    }
+                });
+            if (block.spec.nature().works())
+                property(block, new Named("working", "false") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return String.valueOf((world.getBlockMetadata(x, y, z) & SpecBlock.WORKS) != 0);
+                    }
+                });
             if (block.spec.formed())
                 property(block, new Named("formed", "false"));      // only its picture is another one, never the world: see DressedModel
         }
     }
 
+    @cpw.mods.fml.common.eventhandler.SubscribeEvent
+    public void pictures(net.minecraftforge.client.event.TextureStitchEvent.Pre event) {
+        String[] shades = {"bright", "medium", "dark"};
+        if (event.map.getTextureType() != 0)
+            return;
+        LegacyLooks.ONLY.forEach(look -> DressedModel.pictures(look, event.map));
+        for (int i = 0; i < shades.length; i++)
+            TerminalPart.SHADES[i] = event.map.registerIcon(ModId.ID + ":part/twin_star_pattern_terminal_" + shades[i]);
+        MachinePart.PICTURES[0] = event.map.registerIcon(ModId.ID + ":part/machine_access_interface");
+        MachinePart.PICTURES[1] = event.map.registerIcon(ModId.ID + ":part/machine_access_interface_back");
+    }
+
     private static void property(Block block, Named property) {
-        BlockPropertyRegistry.registerBlockItemProperty(block, property);
+        if (Item.getItemFromBlock(block) == null)       // one that nobody holds
+            BlockPropertyRegistry.registerProperty(block, property);
+        else
+            BlockPropertyRegistry.registerBlockItemProperty(block, property);
     }
 
     // a value of a block's state, by the name the pictures' files use; an item shows the standard one

@@ -1,0 +1,6 @@
+{
+  "includes": [
+    "ae2_gvt_pattern_terminal.json",
+    "../wtlib/universal_terminal_with_viewcells.json"
+  ]
+}

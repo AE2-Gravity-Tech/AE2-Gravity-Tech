@@ -15,6 +15,16 @@ public interface World {
     /** What a player would do in this world (right click, GUI, placing). */
     WorldActions actions();
 
+    /** What lies and lives in it. */
+    default com.lumina.bridge.content.Life life() {
+        throw new UnsupportedOperationException();
+    }
+
+    /** Its full name, as "minecraft:overworld", for {@link com.lumina.bridge.Platform#world}. */
+    default String name() {
+        throw new UnsupportedOperationException();
+    }
+
     boolean isLoaded(Pos pos);
 
     long getGameTime();
@@ -30,11 +40,26 @@ public interface World {
     /** What kind of machine stands at the position: the {@link com.lumina.bridge.key.Key#variety() variety} of the block's item; null when there is no block. */
     @org.jetbrains.annotations.Nullable String blockVariety(Pos pos);
 
+    /** The block's item, to show it; null when it has none. */
+    default com.lumina.bridge.key.@org.jetbrains.annotations.Nullable Key blockItem(Pos pos) {
+        return null;
+    }
+
     /** The registry name of the block at the position, for the debug log. */
     String blockId(Pos pos);
 
     /** The machine of ours that stands there; null for anything else and in a chunk that is not loaded. */
     default @org.jetbrains.annotations.Nullable com.lumina.bridge.content.Machine machine(Pos pos) {
+        return null;
+    }
+
+    /** The same for a part on that side of a cable; null as the side for a block. */
+    default @org.jetbrains.annotations.Nullable com.lumina.bridge.content.Machine machine(Pos pos, com.lumina.bridge.@org.jetbrains.annotations.Nullable Face side) {
+        return side == null ? machine(pos) : null;
+    }
+
+    /** Of the network whose ME controller, or one of our blocks, stands there; null for no network. */
+    default com.lumina.bridge.network.@org.jetbrains.annotations.Nullable Channels channels(Pos pos) {
         return null;
     }
 

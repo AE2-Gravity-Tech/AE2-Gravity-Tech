@@ -51,6 +51,10 @@ final class Replan implements NetworkJob {
         running.setSuspended(suspended);
     }
 
+    @Nullable EngineJob running() {
+        return running;
+    }
+
     void discard() {
         future.cancel(false);
         future = null;

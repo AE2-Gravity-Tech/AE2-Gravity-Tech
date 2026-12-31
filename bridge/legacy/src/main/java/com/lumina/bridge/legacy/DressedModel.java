@@ -6,6 +6,7 @@ import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import com.lumina.bridge.ModId;
+import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.look.Dress;
 import com.lumina.bridge.look.Piece;
 
@@ -63,10 +64,9 @@ final class DressedModel extends BakedModelWrapper<IBakedModel> {
             IBlockState formed = (dress.own() ? ((IExtendedBlockState) state).getClean() : Blocks.named(dress.model()).getDefaultState()).withProperty(SpecBlock.FORMED, true);
             out.addAll(Minecraft.getMinecraft().getBlockRendererDispatcher().getModelForState(formed).getQuads(formed, side, random));
         }
-        if (side != null)
-            for (Dress.Layer layer : dress.layers())
-                for (Piece piece : layer.pieces().getOrDefault(Face.values()[side.ordinal()], List.of()))
-                    out.add(quad(piece, side, Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(ModId.ID + ":block/" + layer.picture()), LegacyLooks.width(layer)));
+        for (Dress.Layer layer : dress.layers())
+            for (Piece piece : side == null ? layer.inside() : layer.pieces().getOrDefault(Face.values()[side.ordinal()], List.of()))
+                    out.add(quad(piece, com.lumina.bridge.Positions.toMc(piece.face()), Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(ModId.ID + ":block/" + layer.picture()), LegacyLooks.width(layer)));
         return out;
     }
 
@@ -121,6 +121,9 @@ final class DressedModel extends BakedModelWrapper<IBakedModel> {
         this.formed = formed;
         for (Dress.Layer layer : dress.layers()) {
             IIcon picture = PICTURES.get(layer.picture());
+            for (Piece piece : layer.inside())
+                layers.computeIfAbsent(ModelQuadFacing.UNASSIGNED, s -> new ArrayList<>())
+                        .add(quad(piece, ModelQuadFacing.fromForgeDir(ForgeDirection.VALID_DIRECTIONS[piece.face().ordinal()]), picture, LegacyLooks.width(layer)));
             layer.pieces().forEach((face, pieces) -> {
                 ModelQuadFacing side = ModelQuadFacing.fromForgeDir(ForgeDirection.VALID_DIRECTIONS[face.ordinal()]);
                 for (Piece piece : pieces)
@@ -130,14 +133,14 @@ final class DressedModel extends BakedModelWrapper<IBakedModel> {
     }
 
     // with the blocks' own pictures, each time they are put together
-    static void pictures(SpecBlock block, IIconRegister register) {
-        if (block.spec.joined() != null)
-            PICTURES.put(block.spec.joined().picture(), register.registerIcon(ModId.ID + ":" + block.spec.joined().picture()));
-        if (block.spec.over() != null)
-            PICTURES.put(block.spec.over(), register.registerIcon(ModId.ID + ":" + block.spec.over()));
+    static void pictures(BlockSpec spec, IIconRegister register) {
+        if (spec.joined() != null)
+            PICTURES.put(spec.joined().picture(), register.registerIcon(ModId.ID + ":" + spec.joined().picture()));
+        if (spec.over() != null)
+            PICTURES.put(spec.over(), register.registerIcon(ModId.ID + ":" + spec.over()));
     }
 
-    static BakedModel of(SpecBlock block, BakedModelQuadContext context) {
+    static BakedModel of(net.minecraft.block.Block block, BakedModelQuadContext context) {
         BakedModel plain = ModelRegistry.getBakedModel(context.getBlockState());
         Dress dress = context instanceof BakedModelQuadContext.World in ? LegacyLooks.dress(in.getWorld(), in.getX(), in.getY(), in.getZ(), block) : null;
         if (dress == null)

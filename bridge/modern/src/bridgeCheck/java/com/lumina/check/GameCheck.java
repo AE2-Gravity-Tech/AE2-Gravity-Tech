@@ -73,6 +73,8 @@ public final class GameCheck {
         int code = 0;
         try {
             boolean again = Files.exists(Path.of("again.txt"));
+            if (Files.exists(Path.of("land.txt")))
+                throw new LandCheck.Done(LandCheck.run(Worlds.of(level)));
             if (ticks == 80 && again)
                 blocks = new BlockCheck(Worlds.of(level), new OrderStage(level), true);
             else if (ticks == 80) {
@@ -106,6 +108,8 @@ public final class GameCheck {
                 level.getServer().halt(false);
                 return;
             }
+        } catch (LandCheck.Done done) {
+            said = done.getMessage();
         } catch (Throwable t) {
             java.io.StringWriter w = new java.io.StringWriter();
             t.printStackTrace(new java.io.PrintWriter(w));
@@ -185,7 +189,6 @@ public final class GameCheck {
         takes[0] = false;
         long[] amounts = {5, 2};
         expect(!site.pushFixed(pattern, new Key[]{ore, coal}, amounts, 1) && amounts[0] == 2 && amounts[1] == 2, "3 ore were kept: " + amounts[0] + ", " + amounts[1]);
-        expect(Ae2Network.power((n, mode, by) -> n / 2).extract(10, true) == 5, "power");
         return "AE2 check passed";
     }
 }

@@ -98,6 +98,9 @@ public final class RouteCeiling {
         Snapshot snap = pass.snapshot();
         if (snap.unitLogCost(p, x) == LogMath.INF)
             return Amount.ZERO;
+        d = pass.withinRunLimit(p, x, d);
+        if (d.signum() <= 0)
+            return Amount.ZERO;
         Map<Integer, Amount> reserved = reserved(snap, x, prior);
         java.util.function.IntFunction<Amount> have = k -> {
             Amount r = reserved.get(k);

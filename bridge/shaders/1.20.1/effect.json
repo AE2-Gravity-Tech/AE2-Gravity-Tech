@@ -1,4 +1,5 @@
 {
+  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha"},
   "vertex": "ae2_gvt:EFFECT",
   "fragment": "ae2_gvt:EFFECT",
   "attributes": ["Position", "Color", "UV0", "UV1", "UV2", "Normal"],

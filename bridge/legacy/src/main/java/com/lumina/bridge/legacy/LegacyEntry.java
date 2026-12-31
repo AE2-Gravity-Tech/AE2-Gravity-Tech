@@ -49,9 +49,21 @@ public final class LegacyEntry implements Platform {
     public void init(FMLInitializationEvent event) {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(Ae2Engine.class, Ae2Grid.class);
+        blocks.carried.forEach(appeng.api.AEApi.instance().registries().wireless()::registerWirelessHandler);
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
+        CellItem.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Wearers());
+        if (event.getSide().isClient())
+            LegacyKeys.start();
         ModContent.startAll(this);
+        Recipes.tags();
+        //? if <1.8
+        /*Recipes.crafting((name, recipe) -> cpw.mods.fml.common.registry.GameRegistry.addRecipe(recipe));*/
+        Recipes.inscriber();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Cards());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Dismantle());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new LegacyLife.Events());
         LegacyStructures.INSTANCE.start();
     }
 
@@ -67,6 +79,35 @@ public final class LegacyEntry implements Platform {
         //?} else {
         /*Worlds.forget(event.world);
         *///?}
+    }
+
+    //? if >=1.8 {
+    /** AE2's screens for an order lead back to its own pattern terminal, on ours too: it is ours that was left. */
+    @SubscribeEvent
+    public void opened(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
+        if (event.getContainer() instanceof appeng.container.implementations.ContainerPatternTerm open && !(open instanceof TerminalContainer)
+                && open.getPart() instanceof TerminalPart part && event.getEntityPlayer() instanceof net.minecraft.entity.player.EntityPlayerMP player)
+            part.show(player);
+    }
+    //?}
+
+    private java.util.Map<String, java.util.List<com.lumina.bridge.data.Data>> recipes;
+
+    @Override
+    public java.util.List<com.google.gson.JsonObject> files(String kind) {
+        return kind.equals("factory_borrow") ? Recipes.borrowed() : java.util.Collections.emptyList();
+    }
+
+    @Override
+    public java.util.List<com.google.gson.JsonObject> others(String type) {
+        return type.equals("ae2:inscriber") ? Recipes.inscribed() : java.util.Collections.emptyList();
+    }
+
+    @Override
+    public java.util.List<com.lumina.bridge.data.Data> recipes(String kind) {
+        if (recipes == null)
+            recipes = Recipes.own();
+        return recipes.getOrDefault(kind, java.util.Collections.emptyList());
     }
 
     @Override
@@ -90,6 +131,27 @@ public final class LegacyEntry implements Platform {
     }
 
     @Override
+    public java.nio.file.Path worldFolder() {
+        return net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory().toPath();
+    }
+
+    @Override
+    public void write(java.nio.file.Path file, com.lumina.bridge.data.Data data) throws java.io.IOException {
+        java.nio.file.Path part = file.resolveSibling(file.getFileName() + ".part");
+        try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(part)) {
+            net.minecraft.nbt.CompressedStreamTools.writeCompressed(com.lumina.bridge.data.Nbt.toNbt(data), out);
+        }
+        java.nio.file.Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Override
+    public com.lumina.bridge.data.Data read(java.nio.file.Path file) throws java.io.IOException {
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(file)) {
+            return com.lumina.bridge.data.Nbt.fromNbt(net.minecraft.nbt.CompressedStreamTools.readCompressed(in));
+        }
+    }
+
+    @Override
     public java.nio.file.Path configFolder() {
         return Loader.instance().getConfigDir().toPath();
     }
@@ -102,6 +164,21 @@ public final class LegacyEntry implements Platform {
     @Override
     public Items items() {
         return LegacyItems.INSTANCE;
+    }
+
+    @Override
+    public java.util.List<Pos> natural(String id, World world, Pos from, int chunks) {
+        return LegacyLand.spots(id, ((LegacyWorld) world).world, from, chunks);
+    }
+
+    @Override
+    public @Nullable World world(String name) {
+        return Worlds.of(LegacyLand.world(name));
+    }
+
+    @Override
+    public java.util.List<com.lumina.bridge.content.Ore> ores(String extra, java.util.List<com.lumina.bridge.key.Key> more, java.util.function.Predicate<com.lumina.bridge.key.Key> without) {
+        return LegacyOres.find(extra, more, without);
     }
 
     @Override

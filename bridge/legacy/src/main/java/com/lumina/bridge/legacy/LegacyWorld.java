@@ -38,12 +38,23 @@ final class LegacyWorld implements World {
     final WorldServer world;
     private final MachineStorage storage;
     private final WorldActions actions;
+    private final LegacyLife life;
 
     LegacyWorld(WorldServer world) {
         this.world = world;
+        this.life = new LegacyLife(world);
         this.storage = new ContainerStorage(new LegacyContainers(world));
         LegacyHands hands = new LegacyHands(world);
         this.actions = new PlayerActions(this, hands, new LegacyCells(this, hands));
+    }
+
+    @Override
+    public String name() {
+        //? if >=1.8 {
+        return LegacyLand.name(world.provider.getDimension());
+        //?} else {
+        /*return LegacyLand.name(world.provider.dimensionId);
+        *///?}
     }
 
     @Override
@@ -57,12 +68,22 @@ final class LegacyWorld implements World {
     }
 
     @Override
+    public com.lumina.bridge.content.Life life() {
+        return life;
+    }
+
+    @Override
     public boolean isLoaded(Pos pos) {
         //? if >=1.8 {
         return world.isBlockLoaded(Positions.toMc(pos));
         //?} else {
         /*return world.blockExists(pos.x(), pos.y(), pos.z());
         *///?}
+    }
+
+    @Override
+    public com.lumina.bridge.network.@Nullable Channels channels(Pos pos) {
+        return OwnController.channels(world, pos);
     }
 
     @Override
@@ -88,7 +109,12 @@ final class LegacyWorld implements World {
         IBlockState state = world.getBlockState(Positions.toMc(pos));
         ItemStack stack = block.getItem(world, Positions.toMc(pos), state);
         //?} else {
-        /*ItemStack stack = new ItemStack(item, 1, block.getDamageValue(world, pos.x(), pos.y(), pos.z()));
+        /*// a furnace that burns is another block here, as is a lamp that shines: both drop the one they are made of
+        int number = world.getBlockMetadata(pos.x(), pos.y(), pos.z());
+        Block made = Block.getBlockFromItem(block.getItemDropped(number, world.rand, 0));
+        boolean other = made != block && made.getClass() == block.getClass() && Item.getItemFromBlock(made) != null;
+        ItemStack stack = other ? new ItemStack(made, 1, block.damageDropped(number))
+                : new ItemStack(item, 1, block.getDamageValue(world, pos.x(), pos.y(), pos.z()));
         *///?}
         return Stacks.isEmpty(stack) ? null : stack;
     }
@@ -141,6 +167,12 @@ final class LegacyWorld implements World {
     }
 
     @Override
+    public @Nullable Key blockItem(Pos pos) {
+        ItemStack item = item(pos);
+        return item == null ? null : Keys.of(item);
+    }
+
+    @Override
     public String blockId(Pos pos) {
         //? if >=1.8 {
         return String.valueOf(Block.REGISTRY.getNameForObject(block(pos)));
@@ -158,6 +190,12 @@ final class LegacyWorld implements World {
         //?} else {
         /*return world.getTileEntity(pos.x(), pos.y(), pos.z()) instanceof MachineTile tile ? tile.machine() : null;
         *///?}
+    }
+
+    @Override
+    public @Nullable Machine machine(Pos pos, com.lumina.bridge.@Nullable Face side) {
+        MachinePart part = side == null || !isLoaded(pos) ? null : MachinePart.at(world, pos.x(), pos.y(), pos.z(), side.ordinal());
+        return side == null ? machine(pos) : part == null ? null : part.machine();
     }
 
     @Override

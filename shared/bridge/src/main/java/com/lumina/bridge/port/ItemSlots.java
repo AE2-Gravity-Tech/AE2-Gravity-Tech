@@ -32,6 +32,13 @@ public interface ItemSlots {
     /** Takes from the slot what lies in it; returns how many came out. */
     int extract(int slot, int amount, boolean simulate);
 
+    /** This and nothing else lies in the slot now, null for nothing; whatever its rules for {@link #extract} are. Only Minecraft 1.7.10's pipes do this. */
+    default void set(int slot, @Nullable Key key, int count) {
+        extract(slot, count(slot), false);
+        if (key != null)
+            insert(slot, key, count, false);
+    }
+
     /** The container behind it: the same one seen from two sides counts once. */
     Object source();
 }

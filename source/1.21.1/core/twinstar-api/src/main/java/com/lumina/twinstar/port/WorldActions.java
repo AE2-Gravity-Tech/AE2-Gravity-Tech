@@ -43,6 +43,21 @@ public interface WorldActions {
 
     void pickUp(Pos cell, Predicate<Key> wanted, BiConsumer<Key, Long> taken);
 
+    /** Takes up to {@code limit} of the items lying at the cell or, with {@code block}, the block there as its item. */
+    void take(Pos cell, Predicate<Key> wanted, long limit, boolean block, BiConsumer<Key, Long> taken);
+
+    /** How much of what is {@code wanted} lies at the cell, as items or as the block there. */
+    long count(Pos cell, Predicate<Key> wanted);
+
+    /**
+     * Clicks the block with {@code tool} (null: an empty hand); returns the tool as it is after, null if it is gone.
+     * {@code left} and {@code sneak}: how. What the click gave goes to {@code given}.
+     */
+    @Nullable Key click(Pos pos, Face face, @Nullable Key tool, boolean left, boolean sneak, BiConsumer<Key, Long> given);
+
+    /** Powers the block for so many ticks, as if a wire of that strength led to it. */
+    void signal(Pos pos, int strength, int ticks);
+
     /** What the last click did, for the debug log. */
     String lastClick();
 }

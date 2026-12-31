@@ -9,6 +9,7 @@ import com.lumina.bridge.port.World;
 import com.lumina.lmb.core.Definition;
 import com.lumina.lmb.core.Engine;
 import com.lumina.lmb.core.Instance;
+import com.lumina.lmb.core.Placement;
 import com.lumina.lmb.core.Problem;
 import com.lumina.lmb.core.Record;
 import com.lumina.lmb.core.StructureListener;
@@ -46,7 +47,7 @@ public final class Multiblocks {
     /**
      * While the game starts, before a world is there.
      *
-     * @param standsFor by role: the block whose look all have there while it is formed, for roles that take more than one
+     * @param standsFor by role: the block whose look all have there while it is formed, for roles that take more than one; "" for those not to be seen then
      */
     public static void register(Definition<Block> definition, Map<String, String> standsFor) {
         DEFINITIONS.put(definition.id(), definition);
@@ -57,6 +58,35 @@ public final class Multiblocks {
     public static @Nullable Instance<Block> at(World world, Pos pos) {
         Level level = LEVELS.get(world);
         return level == null ? null : level.engine.at(pos.packed());
+    }
+
+    /**
+     * How a structure that is not there yet would most likely stand: what is closest to being complete; of those the one that reaches furthest that way, and then
+     * the one whose controller is nearest its middle, since that may be anywhere in a wall.
+     */
+    public static Placement<Block> likeliest(World world, Instance<Block> structure, com.lumina.bridge.Face away) {
+        List<Engine.Candidate<Block>> all = LEVELS.get(world).engine.candidates(structure);
+        Pos anchor = new Pos(structure.anchor());
+        Placement<Block> best = null;
+        double most = Double.NEGATIVE_INFINITY;
+        for (Engine.Candidate<Block> each : all) {
+            if (each.wrong() != all.get(0).wrong())
+                break;
+            int[] b = each.placement().bounds();
+            double x = (b[0] + b[3]) / 2.0 - anchor.x(), y = (b[1] + b[4]) / 2.0 - anchor.y(), z = (b[2] + b[5]) / 2.0 - anchor.z();
+            double score = x * away.dx + y * away.dy + z * away.dz - 0.001 * (x * x + y * y + z * z);
+            if (score > most) {
+                best = each.placement();
+                most = score;
+            }
+        }
+        return best;
+    }
+
+    /** All that have the block there as a part, formed or not. */
+    public static List<Instance<Block>> owners(World world, Pos pos) {
+        Level level = LEVELS.get(world);
+        return level == null ? List.of() : level.engine.owners(pos.packed());
     }
 
     /** What is wrong with it, at most so many, for messages; empty when it is formed or there is none. */

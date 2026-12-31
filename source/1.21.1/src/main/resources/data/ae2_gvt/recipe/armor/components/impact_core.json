@@ -1,0 +1,26 @@
+{
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:anti_singularity",
+      "count": 8
+    },
+    {
+      "item": "ae2_gvt:paradox_alloy_plate",
+      "count": 32
+    },
+    {
+      "item": "minecraft:nether_star",
+      "count": 4
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2_gvt:impact_core",
+      "count": 1
+    }
+  ],
+  "time": 200,
+  "energy": 50000,
+  "antigravitons": 256
+}

@@ -11,6 +11,7 @@ import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.port.Containers;
 import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.port.Energy;
 import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 
@@ -67,6 +68,47 @@ final class LegacyContainers implements Containers {
         else if (h == null && tile instanceof IInventory inv)
             h = new InvWrapper(inv);
         return h == null ? null : new Items(h);
+    }
+
+    @Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        TileEntity tile = tile(pos);
+        EnumFacing side = face == null ? null : Positions.toMc(face);
+        net.minecraftforge.energy.IEnergyStorage h = tile == null || !tile.hasCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY, side) ? null
+                : tile.getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY, side);
+        return h == null ? null : new Fe(h);
+    }
+
+    private record Fe(net.minecraftforge.energy.IEnergyStorage h) implements Energy {
+        @Override
+        public long insert(long amount, boolean simulate) {
+            return h.canReceive() ? h.receiveEnergy((int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate) {
+            return h.canExtract() ? h.extractEnergy((int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+        }
+
+        @Override
+        public boolean gives() {
+            return h.canExtract();
+        }
+
+        @Override
+        public boolean takes() {
+            return h.canReceive();
+        }
+
+        @Override
+        public long stored() {
+            return h.getEnergyStored();
+        }
+
+        @Override
+        public long capacity() {
+            return h.getMaxEnergyStored();
+        }
     }
 
     @Override
@@ -170,6 +212,56 @@ final class LegacyContainers implements Containers {
     }
 
     @Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        TileEntity tile = tile(pos);
+        return tile == null || !(Rf.IS_THERE || tile instanceof MachineTile) ? null : Rf.of(tile, face == null ? ForgeDirection.UNKNOWN : Positions.toMc(face));
+    }
+
+    // RF, whose classes some other mod brings, or none
+    private static final class Rf {
+        static final boolean IS_THERE = cpw.mods.fml.common.ModAPIManager.INSTANCE.hasAPI("CoFHAPI|energy");
+
+        static @Nullable Energy of(TileEntity tile, ForgeDirection side) {
+            if (tile instanceof MachineTile ours)
+                return ours.energy(side);
+            boolean takes = tile instanceof cofh.api.energy.IEnergyReceiver, gives = tile instanceof cofh.api.energy.IEnergyProvider;
+            if (!takes && !gives)
+                return null;
+            return new Energy() {
+                @Override
+                public long insert(long amount, boolean simulate) {
+                    return takes ? ((cofh.api.energy.IEnergyReceiver) tile).receiveEnergy(side, (int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+                }
+
+                @Override
+                public long extract(long amount, boolean simulate) {
+                    return gives ? ((cofh.api.energy.IEnergyProvider) tile).extractEnergy(side, (int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+                }
+
+                @Override
+                public boolean gives() {
+                    return gives;
+                }
+
+                @Override
+                public boolean takes() {
+                    return takes;
+                }
+
+                @Override
+                public long stored() {
+                    return takes ? ((cofh.api.energy.IEnergyReceiver) tile).getEnergyStored(side) : ((cofh.api.energy.IEnergyProvider) tile).getEnergyStored(side);
+                }
+
+                @Override
+                public long capacity() {
+                    return takes ? ((cofh.api.energy.IEnergyReceiver) tile).getMaxEnergyStored(side) : ((cofh.api.energy.IEnergyProvider) tile).getMaxEnergyStored(side);
+                }
+            };
+        }
+    }
+
+    @Override
     public @Nullable FluidTanks fluids(Pos pos, @Nullable Face face) {
         return tile(pos) instanceof IFluidHandler h ? new Fluids(h, face == null ? ForgeDirection.UNKNOWN : Positions.toMc(face)) : null;
     }
@@ -252,14 +344,19 @@ final class LegacyContainers implements Containers {
         }
     }
 
-    private record Fluids(IFluidHandler source, ForgeDirection side) implements FluidTanks {
+    private record Fluids(IFluidHandler of, ForgeDirection side) implements FluidTanks {
+        // each side of a cable has a part of its own; any other block shows the same tanks all round
+        public Object source() {
+            return of instanceof appeng.api.parts.IPartHost ? this : of;
+        }
+
         private @Nullable FluidStack in(int tank) {
-            FluidTankInfo[] all = source.getTankInfo(side);
+            FluidTankInfo[] all = of.getTankInfo(side);
             return all == null || tank >= all.length || all[tank] == null ? null : all[tank].fluid;
         }
 
         public int size() {
-            FluidTankInfo[] all = source.getTankInfo(side);
+            FluidTankInfo[] all = of.getTankInfo(side);
             return all == null ? 0 : all.length;
         }
 
@@ -274,15 +371,15 @@ final class LegacyContainers implements Containers {
         }
 
         public boolean accepts(int tank) {
-            return source.canFill(side, in(tank).getFluid());
+            return of.canFill(side, in(tank).getFluid());
         }
 
         public int fill(Key key, int amount, boolean simulate) {
-            return source.fill(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
+            return of.fill(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
         }
 
         public int drain(Key key, int amount, boolean simulate) {
-            FluidStack out = source.drain(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
+            FluidStack out = of.drain(side, key.handle(Keys.FluidHandle.class).toStack(amount), !simulate);
             return out == null ? 0 : out.amount;
         }
     }

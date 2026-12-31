@@ -29,6 +29,27 @@ public interface NetworkHost {
     /** The parked jobs, which it has no more then; null when there are none. */
     @Nullable Data takeParked();
 
+    /** Takes a written pattern to its others; false when it has no room or keeps none. */
+    default boolean store(Key pattern) {
+        return false;
+    }
+
+    /** What the player attached to the network's patterns, kept with the first hub; null when there is nothing. */
+    default @Nullable Data patternBook() {
+        return null;
+    }
+
+    default void patternBook(@Nullable Data book) {
+    }
+
+    /** What the network is to have in stock, kept with the first hub; null when there is nothing. */
+    default @Nullable Data requests() {
+        return null;
+    }
+
+    default void requests(@Nullable Data requests) {
+    }
+
     /** The jobs changed: the block has to be saved, or an older state would come back. */
     void changed();
 }

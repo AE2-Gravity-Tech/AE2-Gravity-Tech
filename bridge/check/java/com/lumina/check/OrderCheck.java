@@ -39,6 +39,20 @@ public final class OrderCheck {
         /** Puts a storage cell into the drive at {@code pos}. */
         void cell(Pos pos);
 
+        /** The same with one of ours, in that place of the drive; null takes out what is there. */
+        void cell(Pos pos, int slot, Key cell);
+
+        boolean inDrive(Pos pos, int slot);
+
+        /** A player nobody sees, there, with that on from the head down; the same one each time. */
+        com.lumina.bridge.content.Wearer wearer(Pos at, Key... worn);
+
+        /** A tick of theirs. */
+        void wearerTick();
+
+        /** @param how "fall", "fire", "magic"; how much of it they would feel, before what the game itself takes off */
+        float strike(String how, float amount);
+
         void patterns(Pos provider, List<Key> patterns);
 
         HostNode host(Pos pos, NetworkHost host);
@@ -79,6 +93,74 @@ public final class OrderCheck {
 
         /** A cable at {@code pos}, put onto the block below it. */
         void cable(Pos below, Pos pos);
+
+        // materials
+
+        /** A recipe of ours is in the game, by its name in the newest version's data. */
+        boolean hasRecipe(String name);
+
+        /** What a crafting table makes of it, three in a row; null for nothing. */
+        com.lumina.bridge.network.NetworkPattern.Stack crafted(Key... grid);
+
+        /** What the block gives when it is mined with a good pickaxe; it stays. */
+        java.util.Map<Key, Long> drops(Pos pos, boolean silk);
+
+        void randomTick(Pos pos);
+
+        /** As TNT does, whose power is 4. */
+        void explode(Pos pos, float power);
+
+        /** Another world, loaded there for good. */
+        World other(String name, Pos pos);
+
+        /** One of the mod's natural things in the middle of its chunk, as the game would make it. */
+        void natural(String id, Pos pos);
+
+        /** What is neither item nor fluid is stored in the network there, too, for this test. */
+        void holdsMatter(Pos pos);
+
+        /** From a cable of energy; how much went in. */
+        long charge(Pos pos, int energy);
+
+        /** By one; how much came out. */
+        long draw(Pos pos, int energy);
+
+        /** As AE2's pattern provider beside it does with an encoded pattern: whether the machine took it. */
+        boolean hand(Pos pos, Key pattern);
+
+        /** A player copies the settings of a machine to another with AE2's memory card. */
+        void copy(Pos from, Pos to);
+
+        /** The player who does that has these in their slots; how many were there before. */
+        int pocket(Key key, int count);
+
+        /** A sneaking player clicks it with AE2's wrench. */
+        void wrench(Pos pos);
+
+        // our pattern terminal
+
+        /** Puts a part of ours on one side of a cable. */
+        void part(Pos cable, Face side, String id);
+
+        Key water();
+
+        /**
+         * Lays a pattern out in it, with a blank one in its slot, and has it written.
+         *
+         * @param machine clicked onto the machine's place; null to clear that
+         * @param in      place by place
+         * @return what is in the slot for the written one then, which is emptied; null for nothing
+         */
+        Key write(Pos cable, Key machine, com.lumina.bridge.network.NetworkPattern.Stack[] in, com.lumina.bridge.network.NetworkPattern.Stack out);
+
+        /** Whether {@link #write} presses the button that turns the products into marks, too. */
+        void marks(boolean on);
+
+        /** Puts a written pattern into its slot and takes it out again. */
+        void look(Pos cable, Key pattern);
+
+        /** What the terminal remembers. */
+        com.lumina.bridge.data.Data terminalData(Pos cable);
 
         /** Breaks the block as a player does, with what falls out of it. */
         void breakBlock(Pos pos);

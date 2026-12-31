@@ -1,0 +1,19 @@
+{
+  "type": "ae2_gvt:factory_borrow",
+  "from": "ae2:inscriber",
+  "when": {
+    "mode": "inscribe"
+  },
+  "alternatives": true,
+  "items": [
+    "ingredients.middle"
+  ],
+  "outputs": [
+    "result"
+  ],
+  "energy": 2000,
+  "time": 100,
+  "has": [
+    "ingredients.top"
+  ]
+}

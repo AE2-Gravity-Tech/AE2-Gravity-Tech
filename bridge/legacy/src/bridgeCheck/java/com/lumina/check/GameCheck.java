@@ -90,6 +90,8 @@ public final class GameCheck {
         int code = 0;
         try {
             boolean again = new File("again.txt").exists();
+            if (new File("land.txt").exists())
+                throw new LandCheck.Done(LandCheck.run(Worlds.of(world)));
             if (ticks == 40 && again)
                 blocks = new BlockCheck(Worlds.of(world), new OrderStage(world), true);
             else if (ticks == 40) {
@@ -123,6 +125,8 @@ public final class GameCheck {
                 server.initiateShutdown();
                 return;
             }
+        } catch (LandCheck.Done done) {
+            said = done.getMessage();
         } catch (Throwable t) {
             StringWriter w = new StringWriter();
             t.printStackTrace(new PrintWriter(w));
@@ -199,7 +203,6 @@ public final class GameCheck {
         got[0] = "";
         expect(site.pushFixedRuns(pattern, new Key[]{ore, coal}, new long[]{5, 2}, 1) == 1, "fixed inputs");
         expect(got[0].equals("1=5 minecraft:iron_ore@0 4=2 minecraft:coal@0 "), "fixed grid slots: " + got[0]);
-        expect(Ae2Network.power((n, mode, by) -> n / 2).extract(10, true) == 5, "power");
         return "AE2 check passed";
     }
 

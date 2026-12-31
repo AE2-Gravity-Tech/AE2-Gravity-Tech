@@ -1,0 +1,7 @@
+{
+  "type": "ae2:storage_cell_upgrade",
+  "input_cell": "ae2_gvt:universal_storage_cell_4m",
+  "input_component": "ae2_gvt:universal_cell_component_256m",
+  "result_cell": "ae2_gvt:universal_storage_cell_256m",
+  "result_component": "ae2_gvt:universal_cell_component_4m"
+}

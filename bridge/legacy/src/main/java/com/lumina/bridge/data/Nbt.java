@@ -40,6 +40,39 @@ public final class Nbt {
         return out;
     }
 
+    /** Into a message. 1.7.10's own way cannot tell more than 32 KB. */
+    public static void write(io.netty.buffer.ByteBuf to, Data data) {
+        //? if >=1.8 {
+        net.minecraftforge.fml.common.network.ByteBufUtils.writeTag(to, toNbt(data));
+        //?} else {
+        /*try {
+            byte[] bytes = net.minecraft.nbt.CompressedStreamTools.compress(toNbt(data));
+            to.writeInt(bytes.length);
+            to.writeBytes(bytes);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        *///?}
+    }
+
+    /** What {@link #write} wrote, for messages of a server. */
+    public static Data read(io.netty.buffer.ByteBuf from) {
+        //? if >=1.8 {
+        return fromNbt(net.minecraftforge.fml.common.network.ByteBufUtils.readTag(from));
+        //?} else {
+        /*try {
+            int length = from.readInt();
+            if (length < 0 || length > from.readableBytes())
+                throw new java.io.IOException("a message of " + length + " bytes");
+            byte[] bytes = new byte[length];
+            from.readBytes(bytes);
+            return fromNbt(net.minecraft.nbt.CompressedStreamTools.func_152457_a(bytes, net.minecraft.nbt.NBTSizeTracker.field_152451_a));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        *///?}
+    }
+
     private static NBTBase tagOf(Object v) {
         if (v instanceof Integer i)
             return new NBTTagInt(i);

@@ -2,7 +2,6 @@ package com.lumina.bridge.legacy;
 
 import org.jetbrains.annotations.Nullable;
 
-import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.screen.Panel;
 import com.lumina.bridge.screen.ScreenSpec;
@@ -16,18 +15,18 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 
 /** Any machine's open screen: its slots, then the player's. */
-public final class MachineContainer extends Container {
+public final class MachineContainer extends Container implements Talks {
     final ScreenSpec spec;
     private final EntityPlayer player;
     /** On the server only, as is the machine. */
-    private final @Nullable MachineTile machine;
+    private final @Nullable Standing machine;
     private final @Nullable Panel panel;
     private final int own;
     /** What the panel said last. */
     Data shown = new Data();
 
     /** @param machine null on the player's computer */
-    MachineContainer(EntityPlayer player, ScreenSpec spec, @Nullable MachineTile machine) {
+    MachineContainer(EntityPlayer player, ScreenSpec spec, @Nullable Standing machine) {
         this.spec = spec;
         this.player = player;
         this.machine = machine;
@@ -42,10 +41,7 @@ public final class MachineContainer extends Container {
 
     @Override
     public boolean canInteractWith(EntityPlayer player) {
-        if (machine == null)
-            return true;
-        Pos at = machine.pos();
-        return !machine.isInvalid() && player.getDistanceSq(at.x() + 0.5, at.y() + 0.5, at.z() + 0.5) <= 64;
+        return machine == null || machine.isNear(player);
     }
 
     /**
@@ -106,7 +102,8 @@ public final class MachineContainer extends Container {
         }
     }
 
-    void act(EntityPlayerMP from, String what, int value) {
+    @Override
+    public void act(EntityPlayerMP from, String what, int value) {
         if (panel != null && canInteractWith(from))
             panel.act(new LegacyPlayer(from), what, value);
     }

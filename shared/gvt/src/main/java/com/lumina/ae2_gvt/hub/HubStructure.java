@@ -35,7 +35,9 @@ import java.util.Set;
 public final class HubStructure {
     /** That of the hexagram this shape replaced: saves carry on. */
     private static final String ID = GravityTech.ID + ":hexagram_hub";
-    static final String CONTROLLER = GravityTech.ID + ":twin_star_hub", PORT = GravityTech.ID + ":hub_port", PILLAR = GravityTech.ID + ":hub_pillar";
+    /** Lets cables into other structures too. */
+    public static final String PORT = GravityTech.ID + ":hub_port";
+    static final String CONTROLLER = GravityTech.ID + ":twin_star_hub", PILLAR = GravityTech.ID + ":hub_pillar";
     private static final String PORT_PLACE = "rim";
     /** Pillars up to this height may be ports instead. */
     private static final int PORT_TOP = HubShape.CY - 32;

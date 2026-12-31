@@ -11,4 +11,9 @@ public interface Contents {
     long insert(Key key, long amount, boolean simulate);
 
     long extract(Key key, long amount, boolean simulate);
+
+    /** It gives any amount of it and never has less. */
+    default boolean isEndless(Key key) {
+        return false;
+    }
 }

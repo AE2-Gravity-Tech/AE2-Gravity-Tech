@@ -19,12 +19,25 @@ public final class PatternMachines {
     private static Function<AEItemKey, List<Item>> subReader = key -> List.of();
     private static Function<AEItemKey, @Nullable Item> toolReader = key -> null;
 
+    private static java.util.function.BiConsumer<net.minecraft.world.item.ItemStack, Item> writer = (pattern, machine) -> {
+    };
+
     private PatternMachines() {
     }
 
     /** Called once by the mod whose pattern items name a machine. */
     public static void setReader(Function<AEItemKey, @Nullable Item> reader) {
         PatternMachines.reader = reader;
+    }
+
+    /** Called once by the mod whose pattern items name a machine: puts one on a copy of an encoded pattern. */
+    public static void setWriter(java.util.function.BiConsumer<net.minecraft.world.item.ItemStack, Item> writer) {
+        PatternMachines.writer = writer;
+    }
+
+    /** Makes {@code machine} the machine of the encoded pattern {@code pattern}. */
+    public static void set(net.minecraft.world.item.ItemStack pattern, Item machine) {
+        writer.accept(pattern, machine);
     }
 
     /** Called once by the mod whose pattern items name sub-machines. */

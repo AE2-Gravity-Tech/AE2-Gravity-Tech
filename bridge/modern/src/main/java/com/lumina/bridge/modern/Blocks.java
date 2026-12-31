@@ -4,7 +4,10 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.Positions;
 import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.content.Command;
+import com.lumina.bridge.content.ItemSpec;
+import com.lumina.bridge.content.PartSpec;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -28,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 *///?} else {
 import net.minecraft.world.level.block.SoundType;
 //?}
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -50,28 +54,60 @@ import java.util.Map;
 /** The mod's blocks, made of their {@link BlockSpec}s when the game asks for them. */
 final class Blocks implements Registrar {
     private static Blocks here;
-    private final Map<BlockSpec, SpecBlock> blocks = new LinkedHashMap<>();
+    private final IEventBus bus;
+
+    @Override
+    public void grown(String... crystals) {
+        //? if >=1.21 && <26.1
+        com.lumina.bridge.modern.compat.CrystalScience.register(bus, List.of(crystals));
+    }
+
+    private final Map<BlockSpec, Block> blocks = new LinkedHashMap<>();
+    private final List<ItemSpec> items = new ArrayList<>();
+    private final List<PartSpec> parts = new ArrayList<>();
+    private final List<OwnController> controllers = new ArrayList<>();
+    private final List<com.lumina.bridge.content.ControllerSpec> controllerSpecs = new ArrayList<>();
+    private final List<com.lumina.bridge.content.ArmorSpec> armor = new ArrayList<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     Blocks(IEventBus bus) {
         here = this;
+        this.bus = bus;
         bus.addListener(this::register);
+        Terminals.start(bus);
         //? if >=1.21 {
         bus.addListener(this::capabilities);
+        bus.addListener((appeng.api.parts.RegisterPartCapabilitiesEvent event) -> {
+            //? if >=26.1 {
+            /*event.register(Capabilities.Item.BLOCK, (part, side) -> part.items(), MachinePart.class);
+            event.register(Capabilities.Fluid.BLOCK, (part, side) -> part.fluids(), MachinePart.class);
+            *///?} else {
+            event.register(Capabilities.ItemHandler.BLOCK, (part, side) -> part.items(), MachinePart.class);
+            event.register(Capabilities.FluidHandler.BLOCK, (part, side) -> part.fluids(), MachinePart.class);
+            //?}
+        });
         bus.addListener(ModernScreens::packets);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::exploded);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::explodes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cards::clicked);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
         /*ModernScreens.packets();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::exploded);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::explodes);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Cards::clicked);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Dismantle::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
     }
 
-    static java.util.Collection<SpecBlock> all() {
+    static java.util.Collection<Block> all() {
         return here.blocks.values();
     }
 
-    static SpecBlock named(BlockSpec spec) {
+    static Block named(BlockSpec spec) {
         return here.blocks.get(spec);
     }
 
@@ -79,6 +115,77 @@ final class Blocks implements Registrar {
     public void block(BlockSpec spec) {
         blocks.put(spec, null);
         ModernLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
+    }
+
+    @Override
+    public void look(BlockSpec spec) {
+        ModernLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
+    }
+
+    @Override
+    public void item(ItemSpec spec) {
+        items.add(spec);
+    }
+
+    @Override
+    public void controller(com.lumina.bridge.content.ControllerSpec spec) {
+        controllerSpecs.add(spec);
+    }
+
+    @Override
+    public void armor(com.lumina.bridge.content.ArmorSpec spec) {
+        armor.add(spec);
+    }
+
+    @Override
+    public void key(com.lumina.bridge.content.KeySpec spec) {
+        Wearers.KEYS.put(spec.id(), spec);
+    }
+
+    @Override
+    public void terminal(TerminalSpec spec) {
+        Terminals.add(spec);
+    }
+
+    @Override
+    public void part(PartSpec spec) {
+        parts.add(spec);
+    }
+
+    static List<PartSpec> parts() {
+        return here.parts;
+    }
+
+    private final List<ModernLand.Kind> natural = new ArrayList<>();
+    private final List<ModernLand.Own> worlds = new ArrayList<>();
+
+    @Override
+    public void natural(com.lumina.bridge.content.NaturalSpec spec) {
+        natural.add(new ModernLand.Kind(spec));
+    }
+
+    @Override
+    public void world(com.lumina.bridge.content.OwnWorldSpec spec) {
+        worlds.add(new ModernLand.Own(spec));
+        ModernLooks.SKIES.put(ModId.ID + ":" + spec.id(), spec.sky());
+    }
+
+    @Override
+    public void matter(com.lumina.bridge.content.MatterSpec spec) {
+        Matter.add(spec);
+    }
+
+    @Override
+    public void scene(com.lumina.bridge.effect.SceneSpec spec) {
+        ModernLooks.SCENES.add(spec);
+    }
+
+    /** They are coloured as AE2's cables are. */
+    static final List<Item> PART_ITEMS = new ArrayList<>();
+
+    @Override
+    public void explosions(com.lumina.bridge.content.ExplosionWatch watch) {
+        ModernLife.watch(watch);
     }
 
     @Override
@@ -115,16 +222,100 @@ final class Blocks implements Registrar {
 
     private void register(RegisterEvent event) {
         event.register(Registries.BLOCK, to -> blocks.replaceAll((spec, none) -> {
-            SpecBlock block = SpecBlock.of(spec, properties(spec));
+            Block block = Ours.make(spec, properties(spec));
             to.register(id(spec.id()), block);
             return block;
         }));
+        event.register(Registries.BLOCK, to -> controllerSpecs.forEach(spec -> {
+            BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(6).mapColor(MapColor.METAL);
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
+            OwnController block = new OwnController(spec, of);
+            to.register(id(spec.id()), block);
+            controllers.add(block);
+        }));
+        event.register(Registries.ITEM, to -> controllers.forEach(block -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(block.spec.id()))).useBlockDescriptionPrefix();*/
+            Item item = new BlockItem(block, of);
+            to.register(id(block.spec.id()), item);
+            tabs.computeIfAbsent(block.spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.BLOCK_ENTITY_TYPE, to -> controllers.forEach(block -> {
+            BlockEntityType<appeng.blockentity.networking.ControllerBlockEntity>[] type = new BlockEntityType[1];
+            //? if >=26.1 {
+            /*type[0] = new BlockEntityType<>((pos, state) -> new appeng.blockentity.networking.ControllerBlockEntity(type[0], pos, state), block);
+            *///?} else {
+            type[0] = BlockEntityType.Builder.of((pos, state) -> new appeng.blockentity.networking.ControllerBlockEntity(type[0], pos, state), block).build(null);
+            //?}
+            block.made(type[0]);
+            to.register(id(block.spec.id()), type[0]);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(type[0], block.asItem());
+        }));
+        event.register(Registries.STRUCTURE_TYPE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.type)));
+        event.register(Registries.STRUCTURE_PIECE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.piece)));
+        event.register(Registries.CHUNK_GENERATOR, to -> worlds.forEach(own -> to.register(id(own.spec.id()), own.codec)));
         event.register(Registries.ITEM, to -> blocks.forEach((spec, block) -> {
+            if (spec.tab() == null)
+                return;
             Item.Properties of = new Item.Properties();
             //? if >=26.1
             /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id()))).useBlockDescriptionPrefix();*/
             Item item = new BlockItem(block, of);
             to.register(id(spec.id()), item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        //? if >=1.21 {
+        event.register(appeng.api.stacks.AEKeyType.REGISTRY_KEY, to -> Matter.Kind.all().forEach(kind -> to.register(kind.getId(), kind)));
+        //?} else {
+        /*event.register(Registries.BLOCK, to -> Matter.Kind.all().forEach(appeng.api.stacks.AEKeyTypes::register));
+        *///?}
+        event.register(Registries.ITEM, to -> Matter.all().forEach(matter -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(matter.id())));*/
+            to.register(id(matter.id()), matter.drawnAs = new Item(of));
+        }));
+        event.register(Registries.ITEM, to -> items.forEach(spec -> {
+            Item.Properties of = new Item.Properties().stacksTo(spec.stack());
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            if (spec.drawnAs() != null) {
+                MarkItem mark = new MarkItem(spec.drawnAs(), of);
+                to.register(id(spec.id()), mark);
+                MarkItem.ALL.add(mark);
+                return;
+            }
+            Item item = spec.cell() != null ? new CellItem(spec.cell(), of) : spec.tool() == null ? new Item(of) : new ToolItem(spec.tool(), of);
+            to.register(id(spec.id()), item);
+            if (spec.tab() == null)
+                return;
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.ITEM, to -> armor.forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = new WornItem(spec, of);
+            to.register(id(spec.id()), item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.ITEM, to -> Terminals.all().forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = Terminals.item(spec, of);
+            to.register(id(spec.id()), item);
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.ITEM, to -> parts.forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = new appeng.items.parts.PartItem<>(of, MachinePart.class, part -> new MachinePart(part, spec));
+            to.register(id(spec.id()), item);
+            PART_ITEMS.add(item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));
         event.register(Registries.BLOCK_ENTITY_TYPE, to -> blocks.forEach((spec, block) -> {
@@ -137,7 +328,10 @@ final class Blocks implements Registrar {
             //?}
             to.register(id(spec.id()), machine.type);
         }));
-        event.register(Registries.MENU, to -> to.register(id("machine"), ModernScreens.makeType()));
+        event.register(Registries.MENU, to -> {
+            to.register(id("machine"), ModernScreens.makeType());
+            to.register(id("pattern_terminal"), Terminals.makeMenu());
+        });
         event.register(Registries.CREATIVE_MODE_TAB, to -> tabs.forEach((tab, items) -> to.register(id(tab), CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + tab)).icon(() -> new ItemStack(items.get(0)))
                 .displayItems((parameters, out) -> items.forEach(out::accept)).build())));
@@ -147,6 +341,33 @@ final class Blocks implements Registrar {
         BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(spec.hardness(), spec.resistance()).lightLevel(state -> spec.light());
         if (spec.needsTool())
             of.requiresCorrectToolForDrops();
+        if (spec.nature().growth() != null)
+            of.randomTicks();
+        boolean bud = spec.nature().shape() == BlockSpec.Shape.BUD;
+        if (spec.nature().clear())
+            of.noOcclusion();
+        if (spec.nature().shape() == BlockSpec.Shape.GHOST)
+            //? if >=26.1 {
+            /*of.noCollision();
+            *///?} else {
+            of.noCollission();
+            //?}
+        if (spec.nature().shape() == BlockSpec.Shape.CORE || spec.nature().shape() == BlockSpec.Shape.GHOST)      // too small to count as solid by itself, and water washes the others away
+            of.forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction
+                    //? if >=26.4 {
+                    /*.IMMOVEABLE);
+                    *///?} else {
+                    .BLOCK);
+                    //?}
+        if (spec.nature().fuse() != null)
+            of.ignitedByLava();
+        if (spec.nature().clear() && !bud)
+            of.isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
+                    //? if >=26.4 {
+                    /*.isViewBlocking((state, level, pos, box) -> false);
+                    *///?} else {
+                    .isViewBlocking((state, level, pos) -> false);
+                    //?}
         //? if >=26.1
         /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
         //? if >=26.4 {
@@ -154,30 +375,46 @@ final class Blocks implements Registrar {
             case METAL -> BlockSoundSets.METAL;
             case STONE -> BlockSoundSets.STONE;
             case GLASS -> BlockSoundSets.GLASS;
+            case CRYSTAL -> bud ? BlockSoundSets.AMETHYST_CLUSTER : BlockSoundSets.AMETHYST_BLOCK;
         });
         *///?} else {
         of.sound(switch (spec.material()) {
             case METAL -> SoundType.METAL;
             case STONE -> SoundType.STONE;
             case GLASS -> SoundType.GLASS;
+            case CRYSTAL -> bud ? SoundType.AMETHYST_CLUSTER : SoundType.AMETHYST;
         });
         //?}
         return switch (spec.material()) {
             case METAL -> of.mapColor(MapColor.METAL);
             case STONE -> of.mapColor(MapColor.STONE);
             case GLASS -> of.noOcclusion();
+            case CRYSTAL -> of.mapColor(MapColor.COLOR_PURPLE);
         };
     }
 
     //? if >=1.21 {
     private void capabilities(RegisterCapabilitiesEvent event) {
-        for (SpecBlock block : blocks.values())
+        for (OwnController controller : controllers) {
+            event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, controller.type, (entity, none) -> entity);
+            //? if >=26.1 {
+            /*event.registerBlockEntity(Capabilities.Energy.BLOCK, controller.type, (entity, side) -> entity.getEnergyStorage(side));
+            *///?} else {
+            event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, controller.type, (entity, side) -> entity.getEnergyStorage(side));
+            //?}
+        }
+        for (Block block : blocks.values())
             if (block instanceof MachineBlock machine) {
                 event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);
+                event.registerBlockEntity(AECapabilities.CRAFTING_MACHINE, machine.type, MachineEntity::handed);
                 //? if >=26.1 {
                 /*event.registerBlockEntity(Capabilities.Item.BLOCK, machine.type, MachineEntity::items);
+                event.registerBlockEntity(Capabilities.Fluid.BLOCK, machine.type, MachineEntity::fluids);
+                event.registerBlockEntity(Capabilities.Energy.BLOCK, machine.type, MachineEntity::cables);
                 *///?} else {
                 event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, machine.type, MachineEntity::items);
+                event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, machine.type, MachineEntity::fluids);
+                event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, machine.type, MachineEntity::cables);
                 //?}
             }
     }

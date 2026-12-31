@@ -1,0 +1,27 @@
+{
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:paradox_machine_casing",
+      "count": 4
+    },
+    {
+      "item": "ae2:pattern_provider",
+      "count": 16
+    },
+    {
+      "item": "ae2_gvt:hub_port",
+      "count": 1
+    }
+  ],
+  "results": [
+    {
+      "id": "lumina_multiblock:pattern_assembly",
+      "count": 1
+    }
+  ],
+  "time": 20,
+  "energy": 20000,
+  "gravitons": 16,
+  "antigravitons": 16
+}

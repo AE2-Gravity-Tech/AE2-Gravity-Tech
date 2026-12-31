@@ -183,6 +183,11 @@ public final class ModernStructures implements Structures {
     }
 
     @Override
+    public void tell(World world, Pos at, Data what) {
+        show(world, at, new Data().put(ModernLooks.SCENE, what));
+    }
+
+    @Override
     public void looks(Looks looks) {
         ModernLooks.ROOM.set(looks);
     }
@@ -208,10 +213,45 @@ public final class ModernStructures implements Structures {
         return chunk == null ? null : block(chunk.getBlockState(Positions.toMc(pos)));
     }
 
+    private static com.lumina.bridge.@Nullable Face front(BlockState state) {
+        if (state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.LOOKS))
+            return Positions.of(state.getValue(SpecBlock.LOOKS));
+        return state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.FACING) ? Positions.of(state.getValue(SpecBlock.FACING)) : null;
+    }
+
+    @Override
+    public boolean isSolid(World world, Pos pos) {
+        BlockState state = level(world).getBlockState(Positions.toMc(pos));
+        return state.isSolid() && state.getFluidState().isEmpty();
+    }
+
+    @Override
+    public @Nullable String erase(World world, Pos pos) {
+        ServerLevel level = level(world);
+        BlockPos at = Positions.toMc(pos);
+        BlockState was = level.getBlockState(at);
+        if (was.isAir())
+            return null;
+        if (was.hasBlockEntity() && level.getBlockEntity(at) instanceof net.minecraft.world.Clearable contents)
+            contents.clearContent();
+        if (level.getBlockEntity(at) instanceof MachineEntity machine)
+            machine.vanish();
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+        return BuiltInRegistries.BLOCK.getKey(was.getBlock()).toString();
+    }
+
+    @Override
+    public boolean isOpen(World world, Pos pos) {
+        return net.minecraft.world.level.block.BuddingAmethystBlock.canClusterGrowAtState(level(world).getBlockState(Positions.toMc(pos)));
+    }
+
     private Block block(BlockState state) {
         return known.computeIfAbsent(state, s -> new Block(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(),
-                s.getBlock() instanceof SpecBlock && s.hasProperty(SpecBlock.FACING) ? Positions.of(s.getValue(SpecBlock.FACING)) : null,
-                !s.hasProperty(SlabBlock.TYPE) || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? Half.WHOLE
+                front(s),
+                s.getBlock() instanceof Ours.Stairs ? s.getValue(net.minecraft.world.level.block.StairBlock.HALF)
+                        == net.minecraft.world.level.block.state.properties.Half.TOP ? Half.UPPER : Half.LOWER
+                        : !s.hasProperty(SlabBlock.TYPE) || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? Half.WHOLE
                         : s.getValue(SlabBlock.TYPE) == SlabType.TOP ? Half.UPPER : Half.LOWER));
     }
 
@@ -221,14 +261,19 @@ public final class ModernStructures implements Structures {
     }
 
     @Override
-    public boolean place(World world, Pos pos, Block block) {
+    public void load(World world, int chunkX, int chunkZ) {
+        level(world).getChunk(chunkX, chunkZ);
+    }
+
+    /** As it stands by itself; null when there is no such block here. */
+    public static @Nullable BlockState state(Block block) {
         //? if >=26.1 {
         /*Identifier id = Identifier.tryParse(block.id());
         *///?} else {
         ResourceLocation id = ResourceLocation.tryParse(block.id());
         //?}
-        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id) || pos.y() < lowest(world) || pos.y() >= highest(world))
-            return false;
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id))
+            return null;
         //? if >=26.1 {
         /*BlockState state = BuiltInRegistries.BLOCK.getValue(id).defaultBlockState();
         *///?} else {
@@ -236,17 +281,39 @@ public final class ModernStructures implements Structures {
         //?}
         if (block.front() != null && state.hasProperty(SpecBlock.FACING))
             state = state.setValue(SpecBlock.FACING, Positions.toMc(block.front()));
+        if (block.front() != null && state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.LOOKS))
+            state = state.setValue(SpecBlock.LOOKS, Positions.toMc(block.front()));
+        if (block.half() == Half.UPPER && state.getBlock() instanceof Ours.Stairs)
+            state = state.setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP);
         if (block.half() != Half.WHOLE && state.hasProperty(SlabBlock.TYPE))
             state = state.setValue(SlabBlock.TYPE, block.half() == Half.UPPER ? SlabType.TOP : SlabType.BOTTOM);
-        // the blocks beside it are told only of a machine: thousands of plain ones go in at once
-        level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() ? net.minecraft.world.level.block.Block.UPDATE_ALL
+        return state;
+    }
+
+    @Override
+    public boolean place(World world, Pos pos, Block block) {
+        BlockState state = pos.y() < lowest(world) || pos.y() >= highest(world) ? null : state(block);
+        if (state == null)
+            return false;
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
+            state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                    level(world).getFluidState(Positions.toMc(pos)).getType() == net.minecraft.world.level.material.Fluids.WATER);
+        // the blocks beside it are told only of a machine and of stairs, which turn by them: thousands of plain ones go in at once
+        level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() || state.getBlock() instanceof Ours.Stairs ? net.minecraft.world.level.block.Block.UPDATE_ALL
                 : net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        if (state.getBlock() instanceof SpecBlock ours)
+            ours.raise(level(world), Positions.toMc(pos));
         return true;
     }
 
     @Override
     public String named(String id) {
         return id;
+    }
+
+    @Override
+    public com.lumina.bridge.key.@Nullable Key item(String id) {
+        return new ModernItems().named(id);
     }
 
     @Override

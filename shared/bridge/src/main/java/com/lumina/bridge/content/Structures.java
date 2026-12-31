@@ -20,8 +20,8 @@ public interface Structures {
      * A block as far as a structure cares.
      *
      * @param id    its name; for our own and AE2's that of the newest version, whatever this one calls it
-     * @param front where the front of one of ours looks; null for the others
-     * @param half  which half a slab fills; a double one is WHOLE, and so is any other block
+     * @param front where the front of one of ours looks, a crystal points or stairs lead up; null for the others
+     * @param half  which half a slab or the foot of stairs fills; a double one is WHOLE, and so is any other block
      */
     record Block(String id, @Nullable Face front, Half half) {
         public static final Block AIR = new Block("minecraft:air", null, Half.WHOLE);
@@ -32,11 +32,26 @@ public interface Structures {
 
     boolean isLoaded(World world, int chunkX, int chunkZ);
 
+    /** Loads it, and makes it if it is new. */
+    void load(World world, int chunkX, int chunkZ);
+
     /** Puts it there, and loads the chunk for it; false when this version has no such block or there is no such height. */
     boolean place(World world, Pos pos, Block block);
 
+    /** A whole block that is no liquid. */
+    boolean isSolid(World world, Pos pos);
+
+    /** Takes it away without a trace: nothing falls out, and the blocks beside it are not told. Its name; null where there was none. */
+    @Nullable String erase(World world, Pos pos);
+
+    /** Air, or still water that something may stand in. */
+    boolean isOpen(World world, Pos pos);
+
     /** What this version builds with where the newest has {@code id}: the same, or the nearest there is. Always a name {@link #at} gives. */
     String named(String id);
+
+    /** Its item; null when it has none. */
+    com.lumina.bridge.key.@Nullable Key item(String id);
 
     int lowest(World world);
 
@@ -53,6 +68,9 @@ public interface Structures {
 
     /** Tells all players in a world how a structure looks from now on; null: as its blocks are. */
     void show(World world, Pos structure, @Nullable Data shown);
+
+    /** Tells all players in a world something once, for their {@link com.lumina.bridge.effect.Scene}s. */
+    void tell(World world, Pos at, Data what);
 
     /** What becomes of {@link #show} on a player's computer. Once, while the game starts. */
     void looks(Looks looks);

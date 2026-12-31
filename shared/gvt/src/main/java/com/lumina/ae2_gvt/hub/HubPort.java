@@ -18,7 +18,7 @@ public final class HubPort implements Machine {
     }
 
     /** Null until it is started. */
-    @Nullable NetworkNode node() {
+    public @Nullable NetworkNode node() {
         return node;
     }
 

@@ -37,11 +37,13 @@ class HubLooksTest {
             return method.getName().equals("named") ? with[0] : null;
         }));
         HubStructure.register();
-        Hub.register((Registrar) Proxy.newProxyInstance(HubLooksTest.class.getClassLoader(), new Class<?>[]{Registrar.class}, (game, method, with) -> {
+        Registrar registrar = (Registrar) Proxy.newProxyInstance(HubLooksTest.class.getClassLoader(), new Class<?>[]{Registrar.class}, (game, method, with) -> {
             if (with[0] instanceof BlockSpec spec)
                 ROOM.add("ae2_gvt:" + spec.id(), spec);
             return null;
-        }));
+        });
+        Hub.register(registrar);
+        com.lumina.ae2_gvt.material.Materials.register(registrar);
         ROOM.set(looks);
     }
 

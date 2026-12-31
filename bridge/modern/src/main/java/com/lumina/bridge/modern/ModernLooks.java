@@ -1,5 +1,6 @@
 package com.lumina.bridge.modern;
 
+import com.lumina.bridge.content.BlockSpec;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.data.Data;
@@ -43,13 +44,24 @@ public final class ModernLooks {
     }
 
     private static @Nullable String id(Block block) {
-        return block instanceof SpecBlock ours ? ModId.ID + ":" + ours.spec.id() : null;
+        BlockSpec spec = Ours.of(block);
+        return spec == null ? null : ModId.ID + ":" + spec.id();
     }
 
     /** Null when the block there looks as it is. Any thread. */
     public static @Nullable Dress dress(BlockGetter level, BlockPos pos, BlockState state) {
         String id = id(state.getBlock());
-        return id == null ? null : ROOM.of(id, pos.getX(), pos.getY(), pos.getZ(), (x, y, z) -> id(level.getBlockState(new BlockPos(x, y, z)).getBlock()));
+        return id == null ? null : ROOM.of(id, pos.getX(), pos.getY(), pos.getZ(), new Dress.Blocks() {
+            @Override
+            public @Nullable String at(int x, int y, int z) {
+                return id(level.getBlockState(new BlockPos(x, y, z)).getBlock());
+            }
+
+            @Override
+            public int eighths(int x, int y, int z) {
+                return Ours.eighths(level.getBlockState(new BlockPos(x, y, z)));
+            }
+        });
     }
 
     /** The state whose model a dress begins with. */
@@ -60,19 +72,43 @@ public final class ModernLooks {
     /** Machines that draw something round them, by the type of their block entity. */
     public static Map<BlockEntityType<MachineEntity>, EffectSpec> effects() {
         Map<BlockEntityType<MachineEntity>, EffectSpec> out = new LinkedHashMap<>();
-        for (SpecBlock block : Blocks.all())
-            if (block instanceof MachineBlock machine && block.spec.effect() != null)
-                out.put(machine.type, block.spec.effect());
+        for (Block block : Blocks.all())
+            if (block instanceof MachineBlock machine && machine.spec.effect() != null)
+                out.put(machine.type, machine.spec.effect());
         return out;
     }
 
     /** As they are in the world. */
     public static List<BlockState> states() {
         List<BlockState> out = new ArrayList<>();
-        for (SpecBlock block : Blocks.all())
+        for (Block block : Blocks.all())
             for (BlockState state : block.getStateDefinition().getPossibleStates())
                 if (!state.hasProperty(SpecBlock.FORMED) || !state.getValue(SpecBlock.FORMED))
                     out.add(state);
+        return out;
+    }
+
+    // ── for the scenes ──
+
+    /** No lines round it when it is pointed at: what bends the picture would bend them. */
+    public static boolean isUnmarked(BlockState state) {
+        BlockSpec spec = Ours.of(state.getBlock());
+        return spec != null && spec.nature().shape() == BlockSpec.Shape.CORE;
+    }
+
+    /** The mod's scenes, and its worlds with a sky of their own. */
+    public static final List<com.lumina.bridge.effect.SceneSpec> SCENES = new ArrayList<>();
+    public static final Map<String, com.lumina.bridge.effect.SceneSpec> SKIES = new LinkedHashMap<>();
+    /** On the player's computer: our machines there are, by the names of their blocks. */
+    static final Map<String, java.util.Set<MachineEntity>> SEEN = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What {@link #SCENES} are told, in the way of how a structure looks. */
+    static final String SCENE = "scene";
+
+    public static List<Pos> seen(net.minecraft.world.level.Level level, String id) {
+        List<Pos> out = new ArrayList<>();
+        for (MachineEntity each : SEEN.getOrDefault(id, java.util.Set.of()))
+            if (each.getLevel() == level && !each.isRemoved())
+                out.add(each.pos());
         return out;
     }
 
@@ -94,11 +130,23 @@ public final class ModernLooks {
         }
 
         static Told read(FriendlyByteBuf buf) {
-            return buf.readBoolean() ? new Told(new Pos(buf.readLong()), buf.readBoolean() ? Nbt.fromNbt(buf.readNbt()) : null) : NONE;
+            return buf.readBoolean() ? new Told(new Pos(buf.readLong()), buf.readBoolean() ? Nbt.fromNbt(ModernScreens.readNbt(buf)) : null) : NONE;
         }
 
         /** On the player's computer. */
         void arrived() {
+            if (shown != null && shown.contains("synced")) {
+                com.lumina.bridge.recipe.Synced.told(shown.getData("synced"));
+                return;
+            }
+            if (shown != null && shown.contains(ExactAmounts.EXACT)) {
+                ExactAmounts.arrived(shown);
+                return;
+            }
+            if (shown != null && shown.contains(SCENE)) {
+                ClientEntry.told(at, shown.getData(SCENE));
+                return;
+            }
             Looks looks = ROOM.looks();
             if (looks == null)
                 return;

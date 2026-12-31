@@ -5,6 +5,7 @@ import appeng.api.networking.GridFlags;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.pathing.ControllerState;
 import appeng.api.networking.IGridNodeListener;
 import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.security.IActionHost;
@@ -38,6 +39,10 @@ class Ae2Node implements NetworkNode, IActionHost {
         }
     };
 
+    Pos at() {
+        return pos;
+    }
+
     /** In no network until {@link #join}. */
     Ae2Node(ServerLevel level, Pos pos, Spec spec) {
         this.level = level;
@@ -49,6 +54,57 @@ class Ae2Node implements NetworkNode, IActionHost {
         if (spec.dense())
             flags.add(GridFlags.DENSE_CAPACITY);
         node = GridHelper.createManagedNode(this, LISTENER).setInWorldNode(spec.cables()).setFlags(flags.toArray(new GridFlags[0])).setIdlePowerUsage(1);
+        if (spec.only() != null)
+            node.setExposedOnSides(java.util.EnumSet.of(Positions.toMc(spec.only())));
+        if (spec.source() != null) {
+            node.setIdlePowerUsage(0);
+            node.addService(appeng.api.storage.IStorageProvider.class, mounts -> mounts.mount(new CellItem.Added(spec.source().storage(), net.minecraft.network.chat.Component.empty())));
+            if (spec.source().endlessPower())
+                node.addService(appeng.api.networking.energy.IAEPowerStorage.class, new EndlessPower());
+        }
+    }
+
+    private static final class EndlessPower implements appeng.api.networking.energy.IAEPowerStorage {
+        /** What AE2 is told it holds: it wants a number. */
+        private static final double SHOWN = 1e15;
+
+        @Override
+        public double injectAEPower(double amount, appeng.api.config.Actionable mode) {
+            return amount;      // it takes none
+        }
+
+        @Override
+        public double extractAEPower(double amount, appeng.api.config.Actionable mode, appeng.api.config.PowerMultiplier multiplier) {
+            return amount;
+        }
+
+        @Override
+        public double getAEMaxPower() {
+            return SHOWN;
+        }
+
+        @Override
+        public double getAECurrentPower() {
+            return SHOWN;
+        }
+
+        @Override
+        public boolean isAEPublicPowerStorage() {
+            return true;
+        }
+
+        @Override
+        public appeng.api.config.AccessRestriction getPowerFlow() {
+            return appeng.api.config.AccessRestriction.READ;
+        }
+    }
+
+    /** For a part of a cable, whose place in the network AE2 makes and takes away itself. */
+    Ae2Node(ServerLevel level, Pos pos, Spec spec, IManagedGridNode node) {
+        this.level = level;
+        this.pos = pos;
+        this.spec = spec;
+        this.node = node;
     }
 
     void join() {
@@ -77,6 +133,20 @@ class Ae2Node implements NetworkNode, IActionHost {
     }
 
     @Override
+    public boolean mayLink(NetworkNode other) {
+        IGridNode own = node.getNode(), there = ((Ae2Node) other).node.getNode();
+        return own != null && there != null && (isAlone(own) || isAlone(there)) && !isAtOdds(own) && !isAtOdds(there);
+    }
+
+    private static boolean isAlone(IGridNode node) {
+        return node.getGrid().getPathingService().getControllerState() == ControllerState.NO_CONTROLLER;
+    }
+
+    private static boolean isAtOdds(IGridNode node) {
+        return node.getGrid().getPathingService().getControllerState() == ControllerState.CONTROLLER_CONFLICT;
+    }
+
+    @Override
     public boolean link(NetworkNode other) {
         IGridNode own = node.getNode(), there = ((Ae2Node) other).node.getNode();
         if (own == null || there == null)
@@ -91,6 +161,31 @@ class Ae2Node implements NetworkNode, IActionHost {
         IGridConnection c = to(other);
         if (c != null)
             c.destroy();
+    }
+
+    @Override
+    public boolean linkTo(com.lumina.bridge.port.World world, Pos controller) {
+        IGridNode own = node.getNode(), there = OwnController.node(((ModernWorld) world).level(), controller);
+        if (own == null || there == null)
+            return false;
+        for (IGridConnection c : own.getConnections())
+            if (c.getOtherSide(own) == there)
+                return true;
+        try {
+            GridHelper.createConnection(own, there);
+            return true;
+        } catch (IllegalStateException e) {     // the other's security, or it is just going
+            return false;
+        }
+    }
+
+    @Override
+    public void unlinkAll() {
+        IGridNode own = node.getNode();
+        if (own != null)
+            for (IGridConnection c : List.copyOf(own.getConnections()))
+                if (!c.isInWorld())
+                    c.destroy();
     }
 
     @Override

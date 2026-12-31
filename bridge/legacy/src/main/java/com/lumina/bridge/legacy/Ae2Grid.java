@@ -14,6 +14,7 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkPattern;
@@ -44,6 +45,8 @@ import net.minecraftforge.oredict.OreDictionary;
 /** AE2's side of the engine: a cache of every ME network, which shows the network as a {@link Network}. */
 public final class Ae2Grid implements Ae2Engine {
     private final IGrid grid;
+    private final Drives drives;
+    private final Net all;
     private final NetworkService engine;
     /** in the order they came: the first one says where the network is */
     private final List<Ae2Host> hosts = new ArrayList<>();
@@ -52,7 +55,9 @@ public final class Ae2Grid implements Ae2Engine {
 
     public Ae2Grid(IGrid grid) {
         this.grid = grid;
-        this.engine = NetworkServices.create(new Net());
+        this.drives = new Drives(grid);
+        this.all = new Net();
+        this.engine = NetworkServices.create(all);
     }
 
     @Override
@@ -78,8 +83,7 @@ public final class Ae2Grid implements Ae2Engine {
 
     @Override
     public void onUpdateTick() {
-        if (hosts.isEmpty())
-            return;
+        drives.tick(all.storage);
         for (Ae2Host host : hosts)
             host.tick();
         engine.tick();
@@ -155,6 +159,16 @@ public final class Ae2Grid implements Ae2Engine {
         }
 
         @Override
+        public List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+            return drives.big();
+        }
+
+        @Override
+        public boolean isEndless(Key key) {
+            return drives.isEndless(key);
+        }
+
+        @Override
         public PatternSites sites() {
             return Ae2Network.sites(details -> offers.getOrDefault(details, Set.of()), medium -> medium instanceof Ae2Host);
         }
@@ -165,8 +179,29 @@ public final class Ae2Grid implements Ae2Engine {
         }
 
         @Override
+        public @Nullable com.lumina.bridge.Place place(Object machine) {
+            return Places.of(machine);
+        }
+
+        @Override
+        public Set<com.lumina.bridge.Place> places() {
+            Set<com.lumina.bridge.Place> out = new java.util.HashSet<>();
+            for (IGridNode node : grid.getNodes()) {
+                com.lumina.bridge.Place at = Places.of(node.getMachine());
+                if (at != null)
+                    out.add(at);
+            }
+            return out;
+        }
+
+        @Override
+        public List<Holder> holders(Key key) {
+            return Places.holders(grid, key);
+        }
+
+        @Override
         public Power power() {
-            return Ae2Network.power((amount, mode, by) -> ((IEnergyGrid) grid.getCache(IEnergyGrid.class)).extractAEPower(amount, mode, by));
+            return Ae2Network.power(grid.getCache(IEnergyGrid.class));
         }
 
         @Override
@@ -175,6 +210,41 @@ public final class Ae2Grid implements Ae2Engine {
                 if (h.host == host)
                     return h.isActive();
             return false;
+        }
+
+        @Override
+        public @Nullable Craft craft(Key what, long amount) {
+            IGridNode node = grid.getPivot();
+            //? if >=1.8 {
+            if (node == null || what.handle(com.lumina.bridge.key.Keys.ItemHandle.class) == null)
+                return null;
+            return new OwnCraft(grid, node, Ae2Stacks.item(what, amount));
+            //?} else {
+            /*IAEStack<?> stack = Ae2Stacks.item(what, amount);
+            return node == null ? null : new OwnCraft(grid, node, stack != null ? stack : Ae2Stacks.fluid(what, amount));
+            *///?}
+        }
+
+        @Override
+        public long requested(Key key) {
+            appeng.api.networking.crafting.ICraftingGrid crafting = grid.getCache(appeng.api.networking.crafting.ICraftingGrid.class);
+            //? if >=1.8 {
+            IAEItemStack what = Ae2Stacks.item(key, 1);
+            return (what == null ? 0 : crafting.requesting(what)) + engine.requested(key);
+            //?} else {
+            /*IAEStack<?> what = Ae2Stacks.item(key, 1);
+            return crafting.isRequesting(what != null ? what : Ae2Stacks.fluid(key, 1)) ? Long.MAX_VALUE : engine.requested(key);
+            *///?}
+        }
+
+        @Override
+        public int crafters() {
+            return grid.<appeng.api.networking.crafting.ICraftingGrid>getCache(appeng.api.networking.crafting.ICraftingGrid.class).getCpus().size() + (engine.hasHub() ? 1 : 0);
+        }
+
+        @Override
+        public boolean isMark(Key key) {
+            return LegacyItems.INSTANCE.isMark(key);
         }
 
         // ── saving ──
@@ -207,10 +277,19 @@ public final class Ae2Grid implements Ae2Engine {
         return item.getItem() instanceof ICraftingPatternItem reader ? reader.getPatternForItem(item, world) : null;
     }
 
+    static NetworkPattern read(ICraftingPatternDetails details, @Nullable WorldServer world) {
+        return new Details(details, world);
+    }
+
     private record Details(ICraftingPatternDetails details, @Nullable WorldServer world) implements NetworkPattern {
         @Override
         public Object source() {
             return details;
+        }
+
+        @Override
+        public @Nullable Key item() {
+            return Stacks.key(details.getPattern());
         }
 
         @Override

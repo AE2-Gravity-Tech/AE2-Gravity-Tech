@@ -20,6 +20,7 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkPattern;
@@ -43,6 +44,8 @@ import java.util.function.BiConsumer;
 /** AE2's side of the engine: a service of every ME network, which shows the network as a {@link Network}. */
 public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
     private final IGrid grid;
+    final Drives drives;
+    private final Net all;
     private final NetworkService engine;
     final Ae2Orders orders;
     /** in the order they came: the first one's node says where the network is */
@@ -50,7 +53,9 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
 
     public Ae2Grid(IGrid grid) {
         this.grid = grid;
-        this.engine = NetworkServices.create(new Net());
+        this.drives = new Drives(grid);
+        this.all = new Net();
+        this.engine = NetworkServices.create(all);
         this.orders = new Ae2Orders(engine);
     }
 
@@ -77,8 +82,8 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
 
     @Override
     public void onServerEndTick() {
-        if (!hosts.isEmpty())
-            engine.tick();
+        drives.tick(all.storage);
+        engine.tick();
     }
 
     private final class Net implements Network {
@@ -148,8 +153,39 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         };
 
         @Override
+        public List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+            return drives.big();
+        }
+
+        @Override
+        public boolean isEndless(Key key) {
+            return drives.isEndless(key);
+        }
+
+        @Override
         public Contents storage() {
             return storage;
+        }
+
+        @Override
+        public @Nullable com.lumina.bridge.Place place(Object machine) {
+            return Places.of(machine);
+        }
+
+        @Override
+        public Set<com.lumina.bridge.Place> places() {
+            Set<com.lumina.bridge.Place> out = new HashSet<>();
+            for (IGridNode node : grid.getNodes()) {
+                com.lumina.bridge.Place at = Places.of(node.getOwner());
+                if (at != null)
+                    out.add(at);
+            }
+            return out;
+        }
+
+        @Override
+        public List<Holder> holders(Key key) {
+            return Places.holders(grid, key);
         }
 
         @Override
@@ -163,6 +199,27 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
                 if (h.host == host)
                     return h.isActive();
             return false;
+        }
+
+        @Override
+        public @Nullable Craft craft(Key what, long amount) {
+            IGridNode node = grid.getPivot();
+            return node == null ? null : new OwnCraft(grid, node, Keys.toAe(what), amount);
+        }
+
+        @Override
+        public long requested(Key key) {
+            return crafting().getRequestedAmount(Keys.toAe(key)) + engine.requested(key);
+        }
+
+        @Override
+        public int crafters() {
+            return crafting().getCpus().size() + (engine.hasHub() ? 1 : 0);
+        }
+
+        @Override
+        public boolean isMark(Key key) {
+            return ModernItems.isMarkItem(key);
         }
 
         // ── saving ──
@@ -198,10 +255,31 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
         return details instanceof AECraftingPattern || details instanceof AEStonecuttingPattern || details instanceof AESmithingTablePattern;
     }
 
+    static NetworkPattern read(IPatternDetails details) {
+        return new Details(details);
+    }
+
     private record Details(IPatternDetails details) implements NetworkPattern {
         @Override
         public Object source() {
             return details;
+        }
+
+        @Override
+        public Key item() {
+            return Keys.of(details.getDefinition());
+        }
+
+        /** AE2 puts slots with the same material together; a machine may want them apart. */
+        @Override
+        public List<Stack> slots() {
+            if (!(details instanceof AEProcessingPattern written))
+                return NetworkPattern.super.slots();
+            List<Stack> out = new ArrayList<>();
+            for (GenericStack g : written.getSparseInputs())
+                if (g != null)
+                    out.add(new Stack(Keys.of(g.what()), g.amount()));
+            return out;
         }
 
         @Override

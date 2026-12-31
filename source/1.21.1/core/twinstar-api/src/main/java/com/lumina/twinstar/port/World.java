@@ -19,6 +19,14 @@ public interface World {
 
     long getGameTime();
 
+    /** The redstone signal at the position: what its neighbours give it or what a comparator reads off it, the stronger. */
+    int signalAt(Pos pos);
+
+    /** Whether the block shows that it is running (a lit furnace); false when it has no such look. */
+    boolean isWorking(Pos pos);
+
+    boolean hasTag(com.lumina.bridge.key.Key key, String tag);
+
     /** The registry name of the item of the block at the position ("minecraft:air" when there is none): what kind of machine stands there. */
     String blockItemId(Pos pos);
 

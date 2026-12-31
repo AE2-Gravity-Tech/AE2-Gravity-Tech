@@ -11,6 +11,7 @@ import com.lumina.bridge.network.HostNode;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.ItemSlots;
+import com.lumina.twinstar.network.NetworkEngine;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
@@ -34,6 +35,10 @@ public final class TwinStarHub implements Machine, NetworkHost {
     private final List<NetworkNode> ports = new ArrayList<>();
     /** The jobs while it is in no network. */
     private @Nullable Data parked;
+    /** What the player attached to the network's patterns. */
+    private @Nullable Data book;
+    /** What the network is to have in stock. */
+    private @Nullable Data requests;
 
     TwinStarHub(Site site) {
         this.site = site;
@@ -59,11 +64,21 @@ public final class TwinStarHub implements Machine, NetworkHost {
         return node;
     }
 
+    /** Null while it is in no network. */
+    @Nullable NetworkEngine engine() {
+        return node != null && node.service() instanceof NetworkEngine engine ? engine : null;
+    }
+
     // ── what it brings to the network ──
 
     @Override
     public List<Key> patterns() {
         return patterns.all();
+    }
+
+    @Override
+    public boolean store(Key pattern) {
+        return patterns.hopper.insert(pattern, 1, false) == 1;
     }
 
     @Override
@@ -107,6 +122,28 @@ public final class TwinStarHub implements Machine, NetworkHost {
         Data jobs = parked;
         parked = null;
         return jobs;
+    }
+
+    @Override
+    public @Nullable Data patternBook() {
+        return book;
+    }
+
+    @Override
+    public void patternBook(@Nullable Data book) {
+        this.book = book;
+        site.changed();
+    }
+
+    @Override
+    public @Nullable Data requests() {
+        return requests;
+    }
+
+    @Override
+    public void requests(@Nullable Data requests) {
+        this.requests = requests;
+        site.changed();
     }
 
     @Override
@@ -156,6 +193,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
     public void load(Data saved) {
         units.load(saved.getData("units"));
         patterns.load(saved.getList("patterns"));
+        book = saved.contains("book") ? saved.getData("book") : null;
+        requests = saved.contains("requests") ? saved.getData("requests") : null;
         parked = saved.contains("jobs") ? saved.getData("jobs") : null;
     }
 
@@ -164,6 +203,10 @@ public final class TwinStarHub implements Machine, NetworkHost {
         Data in = new Data();
         units.save(in);
         out.put("units", in).put("patterns", patterns.save());
+        if (book != null)
+            out.put("book", book);
+        if (requests != null)
+            out.put("requests", requests);
         Data jobs = node == null ? null : node.jobs();
         if (jobs == null)
             jobs = parked;
@@ -186,6 +229,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(HubPanel.SCREEN, site);
         return true;
     }

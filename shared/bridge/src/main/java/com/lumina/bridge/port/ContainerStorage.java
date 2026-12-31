@@ -192,6 +192,51 @@ public final class ContainerStorage implements MachineStorage {
     }
 
     @Override
+    public boolean opens(Pos pos, @Nullable Face face, Key key) {
+        if (key.kind() != Key.Kind.OTHER && containers.whole(pos, face, key) != null)
+            return true;
+        return switch (key.kind()) {
+            case ITEM -> containers.items(pos, face) != null;
+            case FLUID -> containers.fluids(pos, face) != null;
+            default -> !others(pos, face, false).isEmpty();
+        };
+    }
+
+    @Override
+    public void empty(Pos pos, List<Face> faces, Predicate<Key> wanted, Contents to) {
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Face face : faces) {
+            ItemSlots items = containers.items(pos, face);
+            boolean firstSlots = items != null && seen.add(items.source());
+            for (int s = 0; firstSlots && s < items.size(); s++) {
+                Key in = items.key(s);
+                if (in == null || !wanted.test(in))
+                    continue;
+                long fits = to.insert(in, items.extract(s, items.count(s), true), true);
+                int got = fits <= 0 ? 0 : items.extract(s, clamp(fits), false);
+                giveBack(in, got, to, left -> items.insert(in, left, false));
+            }
+            FluidTanks tanks = containers.fluids(pos, face);
+            boolean firstTanks = tanks != null && seen.add(tanks.source());
+            for (int t = 0; firstTanks && t < tanks.size(); t++) {
+                Key in = tanks.key(t);
+                if (in == null || !wanted.test(in))
+                    continue;
+                long fits = to.insert(in, tanks.drain(in, tanks.amount(t), true), true);
+                int got = fits <= 0 ? 0 : tanks.drain(in, clamp(fits), false);
+                giveBack(in, got, to, left -> tanks.fill(in, left, false));
+            }
+        }
+    }
+
+    /** What is not taken after all, although it said so, goes back. */
+    private static void giveBack(Key key, int got, Contents to, java.util.function.IntUnaryOperator back) {
+        int left = got <= 0 ? 0 : (int) (got - to.insert(key, got, false));
+        if (left > 0)
+            back.applyAsInt(left);
+    }
+
+    @Override
     public void extractOutputs(Pos pos, Set<Key> wantOther, Set<Key> keep, Set<Key> products, BiConsumer<Key, Long> taken) {
         for (ItemSlots h : items(pos))
             for (int s = 0; s < h.size(); s++) {
@@ -285,6 +330,11 @@ public final class ContainerStorage implements MachineStorage {
                     n += h.amount(t);
             }
         return n;
+    }
+
+    @Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        return containers.energy(pos, face);
     }
 
     @Override

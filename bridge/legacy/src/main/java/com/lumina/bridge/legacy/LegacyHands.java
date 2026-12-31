@@ -65,6 +65,17 @@ final class LegacyHands implements PlayerHands {
         *///?}
     }
 
+    /** What the item in the hand does before the block is asked; true when that was all. */
+    private boolean useFirst(GuiFakePlayer p, Pos pos, Face face) {
+        ItemStack stack = held(p);
+        //? if >=1.8 {
+        return stack.getItem().onItemUseFirst(p, world, Positions.toMc(pos), Positions.toMc(face), at(face.dx), at(face.dy), at(face.dz), EnumHand.MAIN_HAND)
+                != net.minecraft.util.EnumActionResult.PASS;
+        //?} else {
+        /*return stack.getItem().onItemUseFirst(stack, p, world, pos.x(), pos.y(), pos.z(), face.ordinal(), at(face.dx), at(face.dy), at(face.dz));
+        *///?}
+    }
+
     /** What the item in the hand does to the block. */
     private String useItem(GuiFakePlayer p, Pos pos, Face face) {
         ItemStack stack = held(p);
@@ -95,9 +106,11 @@ final class LegacyHands implements PlayerHands {
                 hit(p, pos);
                 said = "attack";
             } else {
-                boolean asks = !(item && sneak && key != null);
-                boolean done = asks && use(p, pos, face);
-                said = asks ? "onBlockActivated=" + done : "潛行：不問方塊";
+                // as for a player: some items have their turn before the block does
+                boolean first = item && key != null && useFirst(p, pos, face);
+                boolean asks = !first && !(item && sneak && key != null);
+                boolean done = first || asks && use(p, pos, face);
+                said = first ? "onItemUseFirst" : asks ? "onBlockActivated=" + done : "潛行：不問方塊";
                 if (item && !done && !Stacks.isEmpty(held(p)))
                     said += useItem(p, pos, face);
             }

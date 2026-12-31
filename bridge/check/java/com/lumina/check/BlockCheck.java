@@ -57,13 +57,28 @@ public final class BlockCheck {
 
     /** Once a tick; null until it is done. */
     public String tick() {
+        String only = System.getenv("CHECK");
+        if (!again && only != null)
+            return only(only);
         if (again) {
             // its chunk may have come only now, and 1.7.10 starts a block in its first tick
-            if (since < 0)
+            if (since < 0) {
                 since = world.getGameTime();
-            if (world.getGameTime() - since < 20)
+                stage.load(MaterialCheck.KEPT, 16);
+                stage.load(FactoryCheck.KEPT, 4);
+                stage.load(LargeFactoryCheck.FACTORY, 4);
+                stage.load(FusionCheck.FOOT, 40);
+                stage.load(GravitonCheck.COLLECTOR, 8);
+                stage.load(GravitonCheck.RING, 12);
+                stage.load(ElevatorCheck.FOOT, 48);
+                stage.load(StorageCheck.DRIVE, 4);
+                stage.load(QuantumCheck.MASTER, 40);
+            }
+            // structures are looked for once a second
+            if (world.getGameTime() - since < 60)
                 return null;
             after();
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world) + GravitonCheck.after(world) + ElevatorCheck.after(world, stage) + StorageCheck.after(world, stage) + QuantumCheck.after(world, stage);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -73,9 +88,41 @@ public final class BlockCheck {
         // a hopper takes 8 ticks for one thing
         if (world.getGameTime() - since < 60)
             return null;
-        later();
+        if (parts == null) {
+            later();
+            passed += MaterialCheck.run(world, stage) + WearCheck.run(world, stage) + RecipeCheck.run(stage);
+            // each has a place of its own, so they go on side by side
+            parts = new java.util.ArrayList<>(java.util.Arrays.asList(new HoleCheck(world, stage)::tick, new FactoryCheck(world, stage)::tick, new LargeFactoryCheck(world, stage)::tick,
+                    new PowerCheck(world, stage)::tick, new FusionCheck(world, stage)::tick, new GravitonCheck(world, stage)::tick, new ElevatorCheck(world, stage)::tick,
+                    new StorageCheck(world, stage)::tick, new QuantumCheck(world, stage)::tick, new BuildCheck(world, stage)::tick));
+        }
+        for (java.util.Iterator<java.util.function.IntSupplier> each = parts.iterator(); each.hasNext(); ) {
+            int more = each.next().getAsInt();
+            passed += more;
+            if (more != 0)
+                each.remove();
+        }
+        if (!parts.isEmpty())
+            return null;
         return "blocks passed: " + passed + " answers";
     }
+
+    /** For trying one part of it by itself: CHECK=storage. */
+    private @org.jetbrains.annotations.Nullable String only(String name) {
+        if (name.equals("recipes"))
+            return "recipes passed: " + RecipeCheck.run(stage) + " answers";
+        if (alone == null)
+            alone = name.equals("building") ? new BuildCheck(world, stage)::tick : name.equals("quantum") ? new QuantumCheck(world, stage)::tick : name.equals("storage") ? new StorageCheck(world, stage)::tick : name.equals("elevator") ? new ElevatorCheck(world, stage)::tick : name.equals("gravitons") ? new GravitonCheck(world, stage)::tick
+                    : name.equals("fusion") ? new FusionCheck(world, stage)::tick : name.equals("power") ? new PowerCheck(world, stage)::tick : name.equals("large") ? new LargeFactoryCheck(world, stage)::tick
+                    : new FactoryCheck(world, stage)::tick;
+        if (name.equals("quantum") && passed == 0)
+            passed = WearCheck.run(world, stage);
+        int answers = alone.getAsInt();
+        return answers == 0 ? null : name + " passed: " + answers + " answers";
+    }
+
+    private java.util.function.@org.jetbrains.annotations.Nullable IntSupplier alone;
+    private java.util.@org.jetbrains.annotations.Nullable List<java.util.function.IntSupplier> parts;
 
     private void place() {
         WorldActions hands = world.actions();

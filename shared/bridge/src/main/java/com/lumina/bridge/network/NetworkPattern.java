@@ -3,6 +3,7 @@ package com.lumina.bridge.network;
 import com.lumina.bridge.key.Key;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** One pattern on an ME network, read out of whatever the version keeps it in. */
@@ -38,4 +39,17 @@ public interface NetworkPattern {
     List<Input> inputs();
 
     List<Stack> outputs();
+
+    /** What it takes as the player wrote it: slots with the same material stay apart, although {@link #inputs} may put them together. */
+    default List<Stack> slots() {
+        List<Stack> out = new ArrayList<>();
+        for (Input in : inputs())
+            out.add(in.options().get(0));
+        return out;
+    }
+
+    /** The encoded pattern; null when it has none. */
+    default @Nullable Key item() {
+        return null;
+    }
 }

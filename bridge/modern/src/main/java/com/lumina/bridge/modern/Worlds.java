@@ -18,6 +18,17 @@ public final class Worlds {
     private Worlds() {
     }
 
+    /** Null when there is none of that name. */
+    static @Nullable World named(String name) {
+        var server = ModernItems.server();
+        //? if >=26.1 {
+        /*var id = net.minecraft.resources.Identifier.tryParse(name);
+        *///?} else {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(name);
+        //?}
+        return server == null || id == null ? null : of(server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id)));
+    }
+
     /** Null for none; the same level always gives the same world. */
     public static synchronized @Nullable World of(@Nullable ServerLevel level) {
         return level == null ? null : WORLDS.computeIfAbsent(level, ModernWorld::new);

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "cc",
+    "cc"
+  ],
+  "key": {
+    "c": {
+      "tag": "ae2_gvt:paradox_crystals"
+    }
+  },
+  "result": {
+    "id": "ae2_gvt:paradox_block",
+    "count": 1
+  }
+}

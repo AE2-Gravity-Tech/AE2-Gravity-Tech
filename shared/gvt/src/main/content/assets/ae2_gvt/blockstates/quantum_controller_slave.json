@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "working=false": {
+      "model": "ae2_gvt:block/quantum_controller/block_offline"
+    },
+    "working=true": {
+      "model": "ae2_gvt:block/quantum_controller/block_online"
+    }
+  }
+}

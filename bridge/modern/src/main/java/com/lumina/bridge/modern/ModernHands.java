@@ -93,7 +93,11 @@ final class ModernHands implements PlayerHands {
                 state.attack(level, pos, p);
                 said = "attack";
             } else {
-                Answer a = item && sneak && held != null ? new Answer(false, "潛行：不問方塊") : use(level, state, p, hit(pos, face));
+                // as for a player: some items have their turn before the block does
+                InteractionResult first = item && held != null
+                        ? p.getMainHandItem().onItemUseFirst(new UseOnContext(p, InteractionHand.MAIN_HAND, hit(pos, face))) : InteractionResult.PASS;
+                Answer a = first != InteractionResult.PASS ? new Answer(true, "onItemUseFirst=" + first)
+                        : item && sneak && held != null ? new Answer(false, "潛行：不問方塊") : use(level, state, p, hit(pos, face));
                 said = a.said;
                 if (item && !a.done && !p.getMainHandItem().isEmpty())
                     said += "，useOn=" + p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, hit(pos, face)));

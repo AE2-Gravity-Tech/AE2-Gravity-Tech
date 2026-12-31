@@ -230,8 +230,20 @@ public final class EngineCheck {
         List<String> blocks = new ArrayList<>();
         com.lumina.bridge.ModContent.registerAll(new com.lumina.bridge.content.Registrar() {
             @Override
+            public void item(com.lumina.bridge.content.ItemSpec spec) {
+            }
+
+            @Override
             public void block(com.lumina.bridge.content.BlockSpec spec) {
                 blocks.add(spec.id());
+            }
+
+            @Override
+            public void terminal(com.lumina.bridge.content.TerminalSpec spec) {
+            }
+
+            @Override
+            public void part(com.lumina.bridge.content.PartSpec spec) {
             }
 
             @Override
@@ -247,7 +259,7 @@ public final class EngineCheck {
         int started = com.lumina.bridge.ModContent.startAll(new com.lumina.bridge.Platform() {
             @Override
             public java.nio.file.Path configFolder() {
-                return java.nio.file.Paths.get("there is none");
+                return java.nio.file.Paths.get("build", "engineCheck");
             }
 
             @Override

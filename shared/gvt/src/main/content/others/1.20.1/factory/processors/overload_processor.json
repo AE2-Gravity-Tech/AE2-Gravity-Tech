@@ -1,0 +1,47 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ],
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "tag": "forge:gems/overload_crystal",
+      "count": 64
+    },
+    {
+      "item": "ae2lt:overload_crystal_dust",
+      "count": 64
+    },
+    {
+      "tag": "forge:dusts/redstone",
+      "count": 64
+    },
+    {
+      "tag": "forge:silicon",
+      "count": 64
+    },
+    {
+      "item": "ae2:singularity",
+      "count": 64
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2lt:overload_processor",
+      "count": 128
+    }
+  ],
+  "time": 20,
+  "energy": 20000,
+  "gravitons": 16,
+  "network_costs": [
+    {
+      "#c": "ae2lt:lightning",
+      "tier": "high_voltage",
+      "#": 128
+    }
+  ]
+}

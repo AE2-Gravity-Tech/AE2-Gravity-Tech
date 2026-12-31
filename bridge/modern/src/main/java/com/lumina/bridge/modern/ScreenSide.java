@@ -1,5 +1,6 @@
 package com.lumina.bridge.modern;
 
+import com.lumina.bridge.content.Items;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.screen.OpenView;
@@ -10,7 +11,13 @@ import net.minecraft.world.inventory.Slot;
 
 /** What the screen on the player's computer asks of its menu. */
 public final class ScreenSide {
+    private static final Items ITEMS = new ModernItems();
+
     private ScreenSide() {
+    }
+
+    public static MenuType<TerminalMenu> terminal() {
+        return Terminals.menu();
     }
 
     public static MenuType<MachineMenu> type() {
@@ -33,6 +40,15 @@ public final class ScreenSide {
         for (Slot slot : menu.slots)
             if (slot instanceof MachineSlot own)
                 own.there = view.isThere(own.block, own.number);
+    }
+
+    /** For the development runs. */
+    public static com.lumina.bridge.content.Player player(net.minecraft.server.level.ServerPlayer of) {
+        return new ModernPlayer(of);
+    }
+
+    public static Items items() {
+        return ITEMS;
     }
 
     public static Component component(Text text) {

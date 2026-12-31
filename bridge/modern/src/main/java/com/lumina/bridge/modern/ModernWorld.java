@@ -40,11 +40,22 @@ final class ModernWorld implements World {
     private final ServerLevel level;
     private final MachineStorage storage;
     private final WorldActions actions;
+    private final ModernLife life;
 
     ModernWorld(ServerLevel level) {
         this.level = level;
+        this.life = new ModernLife(level);
         this.storage = new ContainerStorage(new ModernContainers(this));
         this.actions = new PlayerActions(this, new ModernHands(this), new ModernCells(this));
+    }
+
+    @Override
+    public String name() {
+        //? if >=26.1 {
+        /*return level.dimension().identifier().toString();
+        *///?} else {
+        return level.dimension().location().toString();
+        //?}
     }
 
     ServerLevel level() {
@@ -59,6 +70,11 @@ final class ModernWorld implements World {
     @Override
     public WorldActions actions() {
         return actions;
+    }
+
+    @Override
+    public com.lumina.bridge.content.Life life() {
+        return life;
     }
 
     @Override
@@ -117,6 +133,17 @@ final class ModernWorld implements World {
     }
 
     @Override
+    public com.lumina.bridge.network.@Nullable Channels channels(Pos pos) {
+        return OwnController.channels(level(), pos);
+    }
+
+    @Override
+    public @Nullable Key blockItem(Pos pos) {
+        Item item = level().getBlockState(Positions.toMc(pos)).getBlock().asItem();
+        return item == Items.AIR ? null : com.lumina.bridge.key.Keys.of(appeng.api.stacks.AEItemKey.of(item));
+    }
+
+    @Override
     public String blockId(Pos pos) {
         return BuiltInRegistries.BLOCK.getKey(level().getBlockState(Positions.toMc(pos)).getBlock()).toString();
     }
@@ -124,6 +151,11 @@ final class ModernWorld implements World {
     @Override
     public @Nullable Machine machine(Pos pos) {
         return isLoaded(pos) && level().getBlockEntity(Positions.toMc(pos)) instanceof MachineEntity entity ? entity.machine() : null;
+    }
+
+    @Override
+    public @Nullable Machine machine(Pos pos, com.lumina.bridge.@Nullable Face side) {
+        return side == null ? machine(pos) : isLoaded(pos) ? MachinePart.at(level(), pos, Positions.toMc(side)) : null;
     }
 
     @Override

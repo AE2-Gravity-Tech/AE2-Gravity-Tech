@@ -16,6 +16,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(property("java") as Stri
 repositories {
     mavenCentral()
     maven("https://repo.spongepowered.org/repository/maven-public/") { content { includeGroup("org.spongepowered") } }
+    maven("https://modmaven.dev/") { content { includeGroup("de.mari_023") } }      // the API of AE2 Wireless Terminals
     exclusiveContent {
         forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
         filter { includeGroup("maven.modrinth") }
@@ -33,6 +34,14 @@ dependencies {
     runtimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     runtimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     compileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    (findProperty("wtlib_version") as String?)?.let {
+        compileOnly("de.mari_023:ae2wtlib_api:${property("wtlib_api_version")}") { isTransitive = false }
+        if (findProperty("with") == "wtlib") runtimeOnly("maven.modrinth:applied-energistics-2-wireless-terminals:$it")
+    }
+    listOf("jei", "emi").forEach { viewer -> (findProperty("${viewer}_version") as String?)?.let {
+        compileOnly("maven.modrinth:$viewer:$it")
+        if (findProperty("with") == viewer) runtimeOnly("maven.modrinth:$viewer:$it")      // -Pwith=jei to look at it in the game
+    } }
 }
 
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is
@@ -90,7 +99,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-api", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
 }
 val bridgeCheck = tasks.register<JavaExec>("bridgeCheck") {
     group = "verification"
@@ -106,19 +115,24 @@ val worldCheckFolder = layout.projectDirectory.dir("run/worldcheck")
 val prepareWorldCheck = tasks.register("prepareWorldCheck") {
     val folder = worldCheckFolder.asFile
     val again = project.hasProperty("again")
+    val land = project.hasProperty("land")      // only whether our things lie in usual land, in a world of its own
     doLast {
         if (!again) {       // -Pagain: the second run, in the world the first one saved
-            folder.resolve("world").deleteRecursively()
+            folder.resolve(if (land) "land" else "world").deleteRecursively()
             folder.resolve("again.txt").delete()
         }
         folder.resolve("result.txt").delete()
+        folder.resolve("land.txt").delete()
         folder.mkdirs()
         // only whoever runs it can accept it, once for each version: https://aka.ms/MinecraftEULA
         if (project.hasProperty("eula"))
             folder.resolve("eula.txt").writeText("eula=true\n")
         check(folder.resolve("eula.txt").let { it.exists() && "eula=true" in it.readText() }) { "read https://aka.ms/MinecraftEULA; if you accept it, run this again with -Peula" }
-        folder.resolve("server.properties").writeText(listOf("level-type=minecraft\\:flat", "online-mode=false", "server-ip=127.0.0.1", "server-port=25621",
-            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=false").joinToString("\n"))
+        if (land)
+            folder.resolve("land.txt").writeText("")
+        folder.resolve("server.properties").writeText(listOf("level-type=${if (land) "minecraft\\:normal" else "minecraft\\:flat"}", "level-name=${if (land) "land" else "world"}", "level-seed=4", "online-mode=false", "server-ip=127.0.0.1", "server-port=${25600 + rootProject.allprojects.indexOf(project)}",
+            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=$land",
+            "pause-when-empty-seconds=0").joinToString("\n"))
     }
 }
 

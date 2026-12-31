@@ -1,0 +1,28 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "ae2lt"
+    }
+  ],
+  "type": "ae2_gvt:factory_borrow",
+  "from": "ae2lt:lightning_simulation",
+  "items": [
+    "inputs"
+  ],
+  "outputs": [
+    "result"
+  ],
+  "energy_field": "totalEnergy",
+  "network": [
+    {
+      "key": {
+        "#c": "ae2lt:lightning",
+        "tier": "{lightningTier:high_voltage}"
+      },
+      "amount": 4,
+      "amount_field": "lightningCost"
+    }
+  ],
+  "time": 100
+}

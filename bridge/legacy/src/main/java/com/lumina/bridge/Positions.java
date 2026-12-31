@@ -42,9 +42,9 @@ public final class Positions {
 
     public static Place place(World world, Pos pos) {
         //? if >=1.8 {
-        return new Place(String.valueOf(world.provider.getDimension()), pos);
+        return new Place(com.lumina.bridge.legacy.LegacyLand.name(world.provider.getDimension()), pos);
         //?} else {
-        /*return new Place(String.valueOf(world.provider.dimensionId), pos);
+        /*return new Place(com.lumina.bridge.legacy.LegacyLand.name(world.provider.dimensionId), pos);
         *///?}
     }
 }

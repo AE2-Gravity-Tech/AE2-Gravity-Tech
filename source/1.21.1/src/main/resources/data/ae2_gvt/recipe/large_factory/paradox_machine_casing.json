@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "ae2_gvt:paradox_alloy_ingot"
+    },
+    "C": {
+      "tag": "ae2_gvt:paradox_crystals"
+    },
+    "F": {
+      "item": "ae2_gvt:paradox_frame"
+    }
+  },
+  "pattern": [
+    "ICI",
+    "CFC",
+    "ICI"
+  ],
+  "result": {
+    "id": "ae2_gvt:paradox_machine_casing",
+    "count": 4
+  }
+}

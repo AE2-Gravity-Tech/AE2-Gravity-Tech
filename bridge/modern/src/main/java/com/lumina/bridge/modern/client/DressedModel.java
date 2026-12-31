@@ -103,29 +103,35 @@ import java.util.Map;
     // a formed look may move where the plain one does not
     @Override
     public int materialFlags() {
-        return plain.materialFlags() | BakedQuad.FLAG_ANIMATED;
+        return plain.materialFlags() | BakedQuad.FLAG_ANIMATED | BakedQuad.FLAG_TRANSLUCENT;
     }
 
     private static final class Part implements BlockStateModelPart {
         private final Material.Baked picture;
         private final Map<Direction, List<BakedQuad>> quads = new HashMap<>();
+        private final List<BakedQuad> inside;
+        private final boolean glass;
 
         Part(Dress.Layer layer, Material.Baked picture) {
             this.picture = picture;
-            BakedQuad.MaterialInfo info = BakedQuad.MaterialInfo.of(picture, layer.clear() ? Transparency.TRANSPARENT : Transparency.NONE, -1,
+            BakedQuad.MaterialInfo info = BakedQuad.MaterialInfo.of(picture, layer.glass() ? Transparency.TRANSLUCENT : layer.clear() ? Transparency.TRANSPARENT : Transparency.NONE, -1,
                     //? if >=26.4 {
                     null,
                     //?} else {
                     true,
                     //?}
                     0, true);
-            layer.pieces().forEach((face, pieces) -> {
-                Direction side = Positions.toMc(face);
-                List<BakedQuad> out = new ArrayList<>();
-                for (Piece piece : pieces)
-                    out.add(new BakedQuad(at(piece, 0), at(piece, 1), at(piece, 2), at(piece, 3), uv(piece, 0), uv(piece, 1), uv(piece, 2), uv(piece, 3), side, info));
-                quads.put(side, out);
-            });
+            glass = layer.glass();
+            layer.pieces().forEach((face, pieces) -> quads.put(Positions.toMc(face), quads(pieces, info)));
+            inside = quads(layer.inside(), info);
+        }
+
+        private List<BakedQuad> quads(List<Piece> pieces, BakedQuad.MaterialInfo info) {
+            List<BakedQuad> out = new ArrayList<>();
+            for (Piece piece : pieces)
+                out.add(new BakedQuad(at(piece, 0), at(piece, 1), at(piece, 2), at(piece, 3), uv(piece, 0), uv(piece, 1), uv(piece, 2), uv(piece, 3),
+                        Positions.toMc(piece.face()), info));
+            return out;
         }
 
         private static Vector3f at(Piece piece, int corner) {
@@ -138,7 +144,7 @@ import java.util.Map;
 
         @Override
         public List<BakedQuad> getQuads(@Nullable Direction side) {
-            return side == null ? List.of() : quads.getOrDefault(side, List.of());
+            return side == null ? inside : quads.getOrDefault(side, List.of());
         }
 
         @Override
@@ -153,7 +159,7 @@ import java.util.Map;
 
         @Override
         public int materialFlags() {
-            return picture.sprite().contents().isAnimated() ? BakedQuad.FLAG_ANIMATED : 0;
+            return (picture.sprite().contents().isAnimated() ? BakedQuad.FLAG_ANIMATED : 0) | (glass ? BakedQuad.FLAG_TRANSLUCENT : 0);
         }
     }
 }
@@ -187,7 +193,7 @@ final class DressedModel extends BakedModelWrapper<BakedModel> {
     }
 
     private static RenderType type(Dress.Layer layer) {
-        return layer.clear() ? RenderType.cutout() : RenderType.solid();
+        return layer.glass() ? RenderType.translucent() : layer.clear() ? RenderType.cutout() : RenderType.solid();
     }
 
     @Override
@@ -217,11 +223,10 @@ final class DressedModel extends BakedModelWrapper<BakedModel> {
             if (type == null || model(formed).getRenderTypes(formed, random, ModelData.EMPTY).contains(type))
                 out.addAll(model(formed).getQuads(formed, side, random, ModelData.EMPTY, type));
         }
-        if (side != null)
-            for (Dress.Layer layer : dress.layers())
-                if (type == null || type == type(layer))
-                    for (Piece piece : layer.pieces().getOrDefault(Face.values()[side.ordinal()], List.of()))
-                        out.add(quad(piece, side, picture(layer.picture())));
+        for (Dress.Layer layer : dress.layers())
+            if (type == null || type == type(layer))
+                for (Piece piece : side == null ? layer.inside() : layer.pieces().getOrDefault(Face.values()[side.ordinal()], List.of()))
+                    out.add(quad(piece, Positions.toMc(piece.face()), picture(layer.picture())));
         return out;
     }
 

@@ -1,0 +1,11 @@
+{
+  "type": "ae2_gvt:mining_rock",
+  "rock": "minecraft:stone",
+  "ores": [
+    "minecraft:iron_ore",
+    "minecraft:coal_ore",
+    "minecraft:copper_ore",
+    "minecraft:lapis_ore",
+    "minecraft:emerald_ore"
+  ]
+}

@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /** GTLCore 1.2.3.0-fix8 consumes each counter synchronously and adds its full amount to a long map. */
-final class GtlLegacyBuffer implements PushBatcher {
+public final class GtlLegacyBuffer implements PushBatcher {
     private static final String PACKAGE = "org.gtlcore.gtlcore.common.machine.multiblock.part.ae.";
 
     private final Class<?> type;
@@ -38,15 +38,7 @@ final class GtlLegacyBuffer implements PushBatcher {
         fluids = slot.getMethod("getFluidInventory");
     }
 
-    static void register() {
-        try {
-            register(GtlLegacyBuffer.class.getClassLoader());
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            LogUtils.getLogger().warn("Unknown GTLCore buffer layout, keeping single pushes", e);
-        }
-    }
-
-    private static void register(ClassLoader loader) throws ReflectiveOperationException {
+    public static void register(ClassLoader loader) throws ReflectiveOperationException {
         Class<?> buffer = Class.forName(PACKAGE + "MEPatternBufferPartMachine", false, loader);
         Class<?> slot = Class.forName(PACKAGE + "MEPatternBufferPartMachineBase$InternalSlot", false, loader);
         PushBatchers.register(new GtlLegacyBuffer(buffer, buffer, slot));

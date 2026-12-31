@@ -21,6 +21,8 @@ flat out ivec3 data;
 void main() {
     vec4 vp = ModelViewMat * vec4(Position, 1.0);
     gl_Position = ProjMat * vp;
+    if (UV1.x == 1000)      // a sky, behind all there is
+        gl_Position.z = gl_Position.w;
     viewPos = vp.xyz;
     viewNormal = mat3(ModelViewMat) * Normal;
     worldPos = Position;

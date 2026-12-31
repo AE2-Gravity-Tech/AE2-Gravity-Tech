@@ -19,18 +19,29 @@ import java.util.Map;
  * @param layers what comes on top
  */
 public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) {
+    /** Not to be seen. */
+    private static final Dress HIDDEN = new Dress(null, false, List.of());
+
     /**
      * @param picture in textures/block
      * @param clear   has clear places
+     * @param glass   half clear, too
      * @param columns of tiles in the picture; 0 for one that is a single tile
+     * @param pieces  by the side they are on, which another block there may hide
+     * @param inside  those on no side
      */
-    public record Layer(String picture, boolean clear, int columns, Map<Face, List<Piece>> pieces) {
+    public record Layer(String picture, boolean clear, boolean glass, int columns, Map<Face, List<Piece>> pieces, List<Piece> inside) {
     }
 
     /** The world that is drawn. */
     public interface Blocks {
         /** Full name, "ae2_gvt:hub_port", of one of ours; null for any other. */
         @Nullable String at(int x, int y, int z);
+
+        /** What the block there fills of its place: {@link Eighths}. */
+        default int eighths(int x, int y, int z) {
+            return Eighths.ALL;
+        }
     }
 
     /** All that dress up, for one game. */
@@ -72,35 +83,47 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
         public @Nullable Dress of(String id, int x, int y, int z, Blocks blocks) {
             Looks looks = this.looks;
             BlockSpec own = specs.get(id);
-            String as = looks == null || own == null ? null : looks.at(Pos.of(x, y, z), id);
+            String shown = looks == null || own == null ? null : looks.at(Pos.of(x, y, z), id);
+            if (shown != null && shown.isEmpty())
+                return HIDDEN;
+            boolean always = own != null && own.joined() != null && own.joined().always();
+            String as = always && shown == null ? id : shown;
             BlockSpec spec = as == null ? null : specs.get(as);
             if (spec == null || !spec.formed() && spec.joined() == null)
                 return null;
             List<Layer> layers = new ArrayList<>();
             if (spec.joined() != null) {
-                Joined.Same same = (nx, ny, nz) -> as.equals(seen(looks, blocks, nx, ny, nz));
+                Joined.Same same = (nx, ny, nz) -> {
+                    String there = seen(looks, blocks, nx, ny, nz);
+                    return as.equals(there) || always && (spec.joined().others().contains(there) || spec.nature().clear() && there != null && there.isEmpty());
+                };
+                int eighths = always ? blocks.eighths(x, y, z) : Eighths.ALL;
                 Map<Face, List<Piece>> pieces = new EnumMap<>(Face.class);
-                for (Face face : Face.values())
-                    if (!same.at(x + face.dx, y + face.dy, z + face.dz))        // between two of them nothing shows
-                        pieces.put(face, spec.joined().pieces(face, x, y, z, same));
-                layers.add(new Layer(spec.joined().picture(), false, spec.joined().variants(), pieces));
+                List<Piece> inside = new ArrayList<>();
+                for (Face face : Face.values()) {
+                    int nx = x + face.dx, ny = y + face.dy, nz = z + face.dz;
+                    if (!same.at(nx, ny, nz) || always && blocks.eighths(nx, ny, nz) != Eighths.ALL)        // between two whole ones nothing shows
+                        pieces.put(face, spec.joined().pieces(face, x, y, z, same, eighths, false));
+                    if (eighths != Eighths.ALL)
+                        inside.addAll(spec.joined().pieces(face, x, y, z, same, eighths, true));
+                }
+                boolean glass = spec.nature().clear();
+                layers.add(new Layer(spec.joined().picture(), glass, glass, spec.joined().variants(), pieces, inside));
             }
             if (own.over() != null) {
                 Map<Face, List<Piece>> pieces = new EnumMap<>(Face.class);
                 for (Face face : Face.values())
                     pieces.put(face, List.of(Joined.over(face)));
-                layers.add(new Layer(own.over(), true, 0, pieces));
+                layers.add(new Layer(own.over(), true, false, 0, pieces, List.of()));
             }
             return new Dress(spec.joined() != null ? null : spec, spec == own, layers);
         }
 
         /** What a block is to the ones it might join: one that stands in for another is that one. */
-        private @Nullable String seen(Looks looks, Blocks blocks, int x, int y, int z) {
+        private @Nullable String seen(@Nullable Looks looks, Blocks blocks, int x, int y, int z) {
             String id = blocks.at(x, y, z);
             BlockSpec spec = id == null ? null : specs.get(id);
-            if (spec == null || spec.over() == null)
-                return id;
-            String as = looks.at(Pos.of(x, y, z), id);
+            String as = spec == null || looks == null ? null : looks.at(Pos.of(x, y, z), id);
             return as == null ? id : as;
         }
     }

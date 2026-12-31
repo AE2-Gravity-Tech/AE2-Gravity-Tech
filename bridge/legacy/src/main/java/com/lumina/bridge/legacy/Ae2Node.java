@@ -20,6 +20,7 @@ import appeng.api.networking.IGridBlock;
 import appeng.api.networking.IGridConnection;
 import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
+import appeng.api.networking.pathing.ControllerState;
 import appeng.api.networking.security.IActionHost;
 import appeng.api.util.AECableType;
 import appeng.api.util.AEColor;
@@ -53,6 +54,10 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
     /** The network's security does not let it in. */
     Runnable refused = this::destroy;
 
+    Pos at() {
+        return pos;
+    }
+
     /** In no network until {@link #join}. */
     Ae2Node(WorldServer world, Pos pos, Spec spec) {
         this.world = world;
@@ -63,6 +68,14 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
         //?} else {
         /*node = AEApi.instance().createGridNode(this);
         *///?}
+    }
+
+    /** For a part of a cable, whose place in the network AE2 makes and takes away itself. */
+    Ae2Node(WorldServer world, Pos pos, Spec spec, IGridNode node) {
+        this.world = world;
+        this.pos = pos;
+        this.spec = spec;
+        this.node = node;
     }
 
     /** @param owner AE2's number for the player whose it is, -1 for none */
@@ -102,6 +115,17 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
     }
 
     @Override
+    public boolean mayLink(NetworkNode other) {
+        IGridNode there = ((Ae2Node) other).node;
+        return !gone && !((Ae2Node) other).gone && (state(node) == ControllerState.NO_CONTROLLER || state(there) == ControllerState.NO_CONTROLLER)
+                && state(node) != ControllerState.CONTROLLER_CONFLICT && state(there) != ControllerState.CONTROLLER_CONFLICT;
+    }
+
+    private static ControllerState state(IGridNode node) {
+        return node.getGrid().<appeng.api.networking.pathing.IPathingGrid>getCache(appeng.api.networking.pathing.IPathingGrid.class).getControllerState();
+    }
+
+    @Override
     public boolean link(NetworkNode other) {
         return !gone && !((Ae2Node) other).gone && (to(other) != null || linkTo(((Ae2Node) other).node));
     }
@@ -111,6 +135,31 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
         IGridConnection c = to(other);
         if (c != null)
             c.destroy();
+    }
+
+    @Override
+    public boolean linkTo(com.lumina.bridge.port.World world, Pos controller) {
+        IGridNode there = OwnController.node(((LegacyWorld) world).world, controller);
+        if (gone || there == null)
+            return false;
+        for (IGridConnection c : node.getConnections())
+            if (c.getOtherSide(node) == there)
+                return true;
+        return linkTo(there);
+    }
+
+    private static List<IGridConnection> copy(Iterable<IGridConnection> of) {
+        List<IGridConnection> out = new ArrayList<>();
+        of.forEach(out::add);
+        return out;
+    }
+
+    @Override
+    public void unlinkAll() {
+        if (!gone)
+            for (IGridConnection c : copy(node.getConnections()))
+                if (!c.hasDirection())
+                    c.destroy();
     }
 
     @Override
@@ -260,6 +309,8 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
 
     @Override
     public EnumSet<EnumFacing> getConnectableSides() {
+        if (spec.only() != null)
+            return EnumSet.of(com.lumina.bridge.Positions.toMc(spec.only()));
         return spec.cables() ? EnumSet.allOf(EnumFacing.class) : EnumSet.noneOf(EnumFacing.class);
     }
     //?} else {
@@ -275,6 +326,8 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
 
     @Override
     public EnumSet<ForgeDirection> getConnectableSides() {
+        if (spec.only() != null)
+            return EnumSet.of(com.lumina.bridge.Positions.toMc(spec.only()));
         return spec.cables() ? EnumSet.range(ForgeDirection.DOWN, ForgeDirection.EAST) : EnumSet.noneOf(ForgeDirection.class);
     }
     *///?}

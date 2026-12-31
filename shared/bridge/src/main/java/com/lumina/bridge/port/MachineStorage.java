@@ -38,6 +38,20 @@ public interface MachineStorage {
     /** How much of what is {@code wanted} lies in its slots and tanks. */
     long count(Pos pos, java.util.function.Predicate<Key> wanted);
 
+    /** Whether the position shows a container for such a thing at that side; null for no side. */
+    default boolean opens(Pos pos, @Nullable Face face, Key key) {
+        return false;
+    }
+
+    /** Moves everything {@code wanted} that it gives out at these sides into {@code to}, as far as that takes it. */
+    default void empty(Pos pos, List<Face> faces, java.util.function.Predicate<Key> wanted, Contents to) {
+    }
+
+    /** What cables of energy see at that side; null for nothing. */
+    default @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        return null;
+    }
+
     /** Forgets what was learnt about the machine at the position (its slot roles). */
     void forget(Pos pos);
 

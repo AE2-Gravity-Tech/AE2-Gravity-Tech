@@ -31,10 +31,67 @@ public interface Network {
     /** All the network stores, under the hub's name. */
     Contents storage();
 
+    /** Those that count beyond a long; what they hold is in {@link #storage} too, as far as that counts. */
+    default List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+        return List.of();
+    }
+
+    /** Something in the network gives any amount of it. */
+    default boolean isEndless(Key key) {
+        return false;
+    }
+
+    /**
+     * A place where a thing lies.
+     *
+     * @param at      null when that is not known
+     * @param look    the cell, or the block a storage bus reads
+     * @param outside it is read out of a block, not kept in a cell
+     */
+    record Holder(com.lumina.bridge.@Nullable Place at, @Nullable Key look, java.math.BigInteger amount, boolean endless, boolean outside) {
+    }
+
+    /** Where it lies. Looks into every cell. */
+    default List<Holder> holders(Key key) {
+        return List.of();
+    }
+
+    /** Where a machine of the network stands; null when that cannot be told. */
+    default com.lumina.bridge.@Nullable Place place(Object machine) {
+        return null;
+    }
+
+    /** Where its cables and machines are. */
+    default java.util.Set<com.lumina.bridge.Place> places() {
+        return java.util.Set.of();
+    }
+
     Power power();
 
     /** The hub's part of the network has power (and a channel, where it needs one). */
     boolean isActive(NetworkHost host);
+
+    /** Has AE2's own CPUs make it, while the network has no hub; null when they cannot be asked now. */
+    default @Nullable Craft craft(Key what, long amount) {
+        return null;
+    }
+
+    /**
+     * How much of it all jobs of the network wait for, the engine's and those of AE2's own CPUs; where AE2 only says that some do, the largest long.
+     */
+    default long requested(Key key) {
+        return 0;
+    }
+
+    /** Places in the network that work on jobs: AE2's own CPUs and the hub. */
+    default int crafters() {
+        return 0;
+    }
+
+    /** It only stands for something else ({@link com.lumina.bridge.content.ItemSpec#drawnAs}): never a real product or material. */
+    default boolean isMark(Key key) {
+        return false;
+    }
 
     /** Tell the player who placed an order, if still online. */
     void tell(UUID player, Text message);

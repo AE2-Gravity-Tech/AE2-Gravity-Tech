@@ -24,6 +24,10 @@ minecraft { mcVersion = minecraftVersion }
 repositories {
     mavenCentral()
     maven("https://nexus.gtnewhorizons.com/repository/public/") { name = "GTNH" }
+    maven("https://maven.blamejared.com/") {      // JEI
+        name = "BlameJared"
+        content { includeGroup("mezz.jei") }
+    }
     ivy {
         name = "AE2-UEL releases"
         url = uri("https://github.com/AE2-UEL/Applied-Energistics-2/releases/download/")
@@ -81,8 +85,25 @@ dependencies {
     "ae2Closed"(property("ae2") as String) { isTransitive = false }
     compileOnly(files(openAe2))
     (findProperty("also") as String?)?.let { compileOnly(it) { isTransitive = false } }
+    // JEI comes with the names of a finished game, NEI is there as "dev"
+    val viewer = property("viewer") as String
+    val here = if (viewer.startsWith("mezz.jei")) rfg.deobf(viewer) as String else viewer
+    compileOnly(here) { isTransitive = false }
+    if (hasProperty("with")) runtimeOnly(here) { isTransitive = !viewer.startsWith("mezz.jei") }      // -Pwith=jei to look at it in the game
     // only for the development runs
     (property("run_with") as String).split(" ").forEach { runtimeOnly(it.removeSuffix("+")) { isTransitive = it.endsWith("+") } }     // +: with what it needs itself
+}
+
+// interfaces of other mods that AE2's classes name: empty, never packed
+val stubs = sourceSets.create("stubs") { java.srcDir(rootProject.file("bridge/legacy/stubs")) }
+dependencies { compileOnly(stubs.output) }
+if (minecraftVersion == "1.7.10") {      // those that name the game's classes: energy was another mod's there
+    val patched = sourceSets["patchedMc"]
+    val more = sourceSets.create("gameStubs") {
+        java.srcDir(rootProject.file("bridge/legacy/stubs-1.7.10"))
+        compileClasspath += patched.output + patched.compileClasspath
+    }
+    dependencies { compileOnly(more.output) }
 }
 
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is
@@ -161,7 +182,7 @@ val bridgeCheckSources = sourceSets.create("bridgeCheck") {
 }
 dependencies {
     // the order check asks the engine itself
-    listOf("twinstar", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
+    listOf("twinstar", "twinstar-api", "twinstar-core", "multiblock", "gvt").forEach { "bridgeCheckCompileOnly"(project(":shared:$it")) { isTransitive = false } }
     // AE2's blocks are built on classes of what it needs itself
     (property("run_with") as String).split(" ").forEach { "bridgeCheckCompileOnly"(it.removeSuffix("+")) { isTransitive = false } }
 }
@@ -179,19 +200,23 @@ val worldCheckFolder = layout.projectDirectory.dir("run/worldcheck")
 val prepareWorldCheck = tasks.register("prepareWorldCheck") {
     val folder = worldCheckFolder.asFile
     val again = project.hasProperty("again")
+    val land = project.hasProperty("land")      // only whether our things lie in usual land, in a world of its own
     doLast {
         if (!again) {       // -Pagain: the second run, in the world the first one saved
-            folder.resolve("world").deleteRecursively()
+            folder.resolve(if (land) "land" else "world").deleteRecursively()
             folder.resolve("again.txt").delete()
         }
         folder.resolve("result.txt").delete()
+        folder.resolve("land.txt").delete()
         folder.mkdirs()
         // only whoever runs it can accept it, once for each version: https://aka.ms/MinecraftEULA
         if (project.hasProperty("eula"))
             folder.resolve("eula.txt").writeText("eula=true\n")
         check(folder.resolve("eula.txt").let { it.exists() && "eula=true" in it.readText() }) { "read https://aka.ms/MinecraftEULA; if you accept it, run this again with -Peula" }
-        folder.resolve("server.properties").writeText(listOf("level-type=FLAT", "online-mode=false", "server-ip=127.0.0.1", "server-port=25622",
-            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=false").joinToString("\n"))
+        if (land)
+            folder.resolve("land.txt").writeText("")
+        folder.resolve("server.properties").writeText(listOf("level-type=${if (land) "DEFAULT" else "FLAT"}", "level-name=${if (land) "land" else "world"}", "level-seed=4", "online-mode=false", "server-ip=127.0.0.1", "server-port=${25600 + rootProject.allprojects.indexOf(project)}",
+            "view-distance=4", "max-tick-time=-1", "spawn-monsters=false", "spawn-animals=false", "spawn-npcs=false", "generate-structures=$land").joinToString("\n"))
     }
 }
 

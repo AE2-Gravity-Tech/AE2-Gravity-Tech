@@ -8,6 +8,7 @@ import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.model.Amount;
 import com.lumina.twinstar.algorithm.model.AmountMap;
 import com.lumina.twinstar.algorithm.model.ByteUnits;
+import com.lumina.twinstar.algorithm.model.Flow;
 import com.lumina.twinstar.algorithm.model.InputKind;
 import com.lumina.twinstar.algorithm.model.Pattern;
 import com.lumina.twinstar.algorithm.model.PatternLocation;
@@ -182,12 +183,38 @@ public final class JobStore {
             t.putBoolean("subst", p.allowSubst);
             t.putString("energyNum", p.energyPerRun.num.toString());
             t.putString("energyDen", p.energyPerRun.den.toString());
+            if (p.flow != null)
+                t.put("flow", flow(p.flow));
+            t.putInt("maxBatch", p.maxBatch);
+            t.putBoolean("oneBatch", p.oneBatchAtATime);
             Data definition = codec.writeSource(p.source());
             if (definition != null)
                 t.put("definition", definition);
             patterns.add(t);
             patternAt.put(p, patterns.size() - 1);
             return patterns.size() - 1;
+        }
+
+        private DataList flow(Flow flow) {
+            DataList l = new DataList();
+            for (Flow.Step s : flow.steps()) {
+                Data t = new Data();
+                t.putString("op", s.op().name());
+                t.putString("what", s.thing().what().name());
+                t.putInt("slot", s.thing().slot());
+                t.putInt("k", s.thing().key() == null ? -1 : key(s.thing().key()));
+                t.putString("tag", s.thing().tag());
+                t.putLong("n", s.amount());
+                t.putString("near", s.where().near());
+                t.putIntArray("cells", s.where().cells().stream().mapToInt(Integer::intValue).toArray());
+                t.putInt("faces", s.where().faces());
+                t.putInt("guiSlot", s.where().guiSlot());
+                t.putInt("mode", s.mode());
+                t.putString("compare", s.compare().name());
+                t.putInt("ticks", s.ticks());
+                l.add(t);
+            }
+            return l;
         }
 
         int pattern(Job job, int p) {
@@ -244,6 +271,7 @@ public final class JobStore {
                     pt.putInt("target", part.target);
                     pt.putInt("role", part.role);
                     pt.putInt("guiSlot", part.guiSlot);
+                    pt.putInt("slot", part.slot);
                     parts.add(pt);
                 }
                 f.put("parts", parts);
@@ -254,6 +282,12 @@ public final class JobStore {
                     tools.add(tt);
                 }
                 f.put("tools", tools);
+                f.putLong("runs", feed.runs);
+                f.putInt("step", feed.step);
+                f.putLong("stepSince", feed.stepSince);
+                DataList progress = new DataList();
+                feed.progress.forEach((place, n) -> progress.add(new Data().putInt("at", place).putLong("n", n)));
+                f.put("progress", progress);
                 t.put("feed", f);
             }
             t.putInt("awaiting", awaiting ? 1 : 0);
@@ -445,13 +479,18 @@ public final class JobStore {
                     List<@Nullable Face> faces = new ArrayList<>();
                     for (int f : ptt.getIntArray("faces"))
                         faces.add(f < 0 ? null : Face.values()[f]);
-                    feed.parts.add(new HubState.Part(k, ptt.getLong("left"), faces, ptt.getInt("target"), ptt.getInt("role"), ptt.getInt("guiSlot")));
+                    feed.parts.add(new HubState.Part(k, ptt.getLong("left"), faces, ptt.getInt("target"), ptt.getInt("role"), ptt.getInt("guiSlot"), ptt.getInt("slot")));
                 }
                 for (Data tt : ft.getList("tools")) {
                     Key k = r.key(tt.getInt("k"));
                     if (k != null)
                         feed.tools.add(k);
                 }
+                feed.runs = Math.max(1, ft.getLong("runs"));
+                feed.step = ft.getInt("step");
+                feed.stepSince = ft.contains("stepSince") ? ft.getLong("stepSince") : -1;
+                for (Data pt : ft.getList("progress"))
+                    feed.progress.put(pt.getInt("at"), pt.getLong("n"));
                 if (job == null || p == null) {
                     // its job did not come back: what had not gone in yet is kept as loose products
                     HubState.feedLeft(feed, overflow);
@@ -566,9 +605,27 @@ public final class JobStore {
             }
             b.priority(t.getInt("priority")).allowSubst(t.getBoolean("subst"))
                     .energyPerRun(Rational.of(new BigInteger(t.getString("energyNum")), new BigInteger(t.getString("energyDen"))));
+            if (t.contains("flow"))
+                b.flow(flow(t.getList("flow")));
+            b.maxBatch(t.getInt("maxBatch")).oneBatchAtATime(t.getBoolean("oneBatch"));
             if (t.contains("definition"))
                 b.source(codec.readSource(t.getData("definition")));
             return b.build(id);
+        }
+
+        private Flow flow(DataList l) {
+            List<Flow.Step> steps = new ArrayList<>();
+            for (Data t : l) {
+                List<Integer> cells = new ArrayList<>();
+                for (int c : t.getIntArray("cells"))
+                    cells.add(c);
+                Key key = t.getInt("k") < 0 ? null : key(t.getInt("k"));
+                steps.add(new Flow.Step(Flow.Op.valueOf(t.getString("op")),
+                        new Flow.Thing(Flow.What.valueOf(t.getString("what")), t.getInt("slot"), key, t.getString("tag")), t.getLong("n"),
+                        new Flow.Where(t.getString("near"), cells, t.getInt("faces"), t.getInt("guiSlot")), t.getInt("mode"),
+                        Flow.Compare.valueOf(t.getString("compare")), t.getInt("ticks")));
+            }
+            return new Flow(steps);
         }
 
         void amounts(DataList l, IntUnaryOperator id, AmountMap into, boolean skipMissing) {

@@ -1,0 +1,9 @@
+{
+  "type": "ae2_gvt:mining_rock",
+  "rock": "minecraft:netherrack",
+  "ores": [
+    "minecraft:nether_quartz_ore",
+    "minecraft:nether_gold_ore",
+    "minecraft:ancient_debris"
+  ]
+}

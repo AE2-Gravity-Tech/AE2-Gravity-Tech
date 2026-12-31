@@ -4,17 +4,21 @@ import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.DataList;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.Craft;
 import com.lumina.bridge.network.Network;
 import com.lumina.bridge.network.NetworkHost;
 import com.lumina.bridge.network.NetworkJob;
 import com.lumina.bridge.network.NetworkOrder;
+import com.lumina.bridge.network.NetworkPattern;
 import com.lumina.bridge.network.NetworkService;
 import com.lumina.bridge.network.Refusal;
+import com.lumina.bridge.port.World;
 import com.lumina.corelib.util.BigAmountFormat;
 import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.cache.TheoryLayer;
 import com.lumina.twinstar.algorithm.execution.ExecutionEnv;
 import com.lumina.twinstar.algorithm.execution.ExecutionSettings;
+import com.lumina.twinstar.usage.Usage;
 import com.lumina.twinstar.algorithm.execution.HubState;
 import com.lumina.twinstar.algorithm.execution.Job;
 import com.lumina.twinstar.algorithm.execution.JobStore;
@@ -27,17 +31,28 @@ import com.lumina.twinstar.algorithm.model.Deadline;
 import com.lumina.twinstar.algorithm.model.OrderMode;
 import com.lumina.twinstar.algorithm.model.Overlay;
 import com.lumina.twinstar.algorithm.model.Pattern;
+import com.lumina.twinstar.algorithm.model.PatternLocation;
 import com.lumina.twinstar.algorithm.model.StockSnapshot;
 import com.lumina.twinstar.algorithm.planning.OrderResult;
 import com.lumina.twinstar.algorithm.planning.Planner;
+import com.lumina.twinstar.api.IMachineAccess;
+import com.lumina.twinstar.graph.GraphNode;
+import com.lumina.twinstar.graph.NodeSettings;
+import com.lumina.twinstar.graph.OrderRules;
+import com.lumina.twinstar.graph.PatternBook;
 import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +66,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The twin-star engine on one network. It works while the network has a hub; the first hub has the jobs.
@@ -67,6 +83,8 @@ public final class NetworkEngine implements NetworkService {
     });
     /** Patterns and stock are looked at about once a second; before an order always. */
     private static final int SYNC_TICKS = 20;
+    /** Between two looks at what is to be in stock. */
+    private static final int REQUEST_TICKS = 10;
     /** What the hub may take of a tick. */
     private static final long TICK_BUDGET_NANOS = 5_000_000L;
     /** An order is planned once more when the stock changed since; this bounds the wait. */
@@ -79,10 +97,12 @@ public final class NetworkEngine implements NetworkService {
     private final NetworkStock store;
     private final Set<NetworkHost> hosts = new LinkedHashSet<>();
     private final KeyIndex index = new KeyIndex();
-    private final PatternReader reader = new PatternReader(index);
+    private final PatternReader reader = new PatternReader(index, this::isMark);
     private final TheoryLayer theory = new TheoryLayer();       // engine thread only
     private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
     private @Nullable StockSnapshot previous;  // worker only
+    /** the last one, for whoever looks at it */
+    private volatile @Nullable Snapshot published;
     private final HubState hub = new HubState();
     private final ArrayDeque<Replan> replans = new ArrayDeque<>();
     private final Map<Job, NetworkJob> views = new IdentityHashMap<>();
@@ -93,17 +113,33 @@ public final class NetworkEngine implements NetworkService {
     private int ticks;
     private @Nullable Data pending;
     private boolean heldLastTick;
+    private final PatternBook book = new PatternBook(this::saveBook);
+    private final StockRequests requests = new StockRequests(this::isMark, this::saveRequests);
+    /** The machine access interfaces on the network. */
+    private final Set<IMachineAccess> interfaces = Collections.newSetFromMap(new LinkedHashMap<>());
+    private final List<Consumer<Job>> told = new ArrayList<>();
 
     /** Server thread only. The scan number deduplicates offers without rebuilding a map every tick. */
     private static final class Known {
         final int id, priority;
         final boolean inHub;
+        final @Nullable Key item;
+        final NetworkPattern pattern;
+        final @Nullable Key machine;
+        final List<GraphNode> nodes;
+        /** what there was of its materials with other data on them */
+        final @Nullable List<Key> variants;
         long seen;
 
-        Known(int id, int priority, boolean inHub, long seen) {
+        Known(int id, Network.Offer offer, @Nullable Key machine, List<GraphNode> nodes, @Nullable List<Key> variants, long seen) {
+            this.machine = machine;
             this.id = id; // -1 for a pattern the engine does not use
-            this.priority = priority;
-            this.inHub = inHub;
+            this.priority = offer.priority();
+            this.inHub = offer.inHub();
+            this.item = offer.pattern().item();
+            this.pattern = offer.pattern();
+            this.nodes = nodes;
+            this.variants = variants;
             this.seen = seen;
         }
     }
@@ -121,10 +157,20 @@ public final class NetworkEngine implements NetworkService {
     NetworkEngine(Network network, Executor worker) {
         this.worker = worker;
         this.network = network;
-        this.store = new NetworkStock(network.storage());
+        this.store = new NetworkStock(network);
         theory.setUnits(units);
+        hub.setUsage(new Sent());
+        hub.setOnDone(job -> {
+            writeRecords(job);
+            told.forEach(t -> t.accept(job));
+        });
         if (Boolean.getBoolean("twinstar.dispatchDebug"))
             hub.setDebugLog(java.util.logging.Logger.getLogger("TwinStar.Dispatch")::info);
+    }
+
+    /** It only stands for something, and is never in stock. */
+    boolean isMark(Key key) {
+        return network.isMark(key);
     }
 
     // ── the hubs ──
@@ -142,6 +188,10 @@ public final class NetworkEngine implements NetworkService {
     @Override
     public void added(NetworkHost host) {
         hosts.add(host);
+        if (host == first()) {
+            book.load(host.patternBook(), network::readKey);
+            requests.load(host.requests(), network::readKey);
+        }
         Data parked = host.takeParked();
         if (parked == null)
             return;
@@ -158,12 +208,236 @@ public final class NetworkEngine implements NetworkService {
             discardReplans();
             hub.forgetAll();
             pending = null;
+            hosts.remove(host);
+            NetworkHost next = first();
+            book.load(next == null ? null : next.patternBook(), network::readKey);
+            requests.load(next == null ? null : next.requests(), network::readKey);
         }
         hosts.remove(host);
     }
 
+    /** What the player attached to the network's patterns. It is kept with the first hub, and goes with it. */
+    public PatternBook patternBook() {
+        return book;
+    }
+
+    // ── what is to be in stock ──
+
+    /** Kept with the first hub, and goes with it. */
+    public StockRequests requests() {
+        return requests;
+    }
+
+    private void saveRequests() {
+        NetworkHost host = first();
+        if (host != null)
+            host.requests(requests.save(network::writeKey));
+    }
+
+    /** How much of it the network stores. */
+    public long amountOf(Key what) {
+        return network.storage().extract(what, Long.MAX_VALUE, true);
+    }
+
+    /** Has it made for nobody in particular: by the hub, or by AE2's own CPUs while there is none. Null when nothing can be ordered now. */
+    @Nullable Craft craft(Key what, long amount) {
+        if (hosts.isEmpty() || !hasHub())
+            return hosts.isEmpty() || pending == null ? network.craft(what, amount) : null;
+        if (pending != null)
+            return null;
+        for (NetworkJob job : jobs())       // one from before the world was loaded
+            if (isForNobody(job) && !job.isFinished() && !wasCancelled(job) && what.equals(job.target()))
+                return new HubCraft(this, job);
+        return new HubCraft(this, what, amount);
+    }
+
+    /** What was asked for by hand, until it is made or cannot be. */
+    private final List<Craft> wishes = new ArrayList<>();
+
+    /** Has one made for nobody in particular; false when no pattern of the network makes it. */
+    public boolean makeOne(Key what) {
+        if (network.patterns().stream().noneMatch(offer -> offer.pattern().outputs().stream().anyMatch(out -> out.key().equals(what))))
+            return false;
+        Craft craft = craft(what, 1);
+        return craft != null && wishes.add(craft);
+    }
+
+    /** False for one that went with a hub. */
+    boolean has(NetworkJob job) {
+        return job instanceof EngineJob made ? hub.jobs().contains(made.job()) : job instanceof Replan retry && (retry.running() == null ? replans.contains(retry) : has(retry.running()));
+    }
+
+    static boolean wasCancelled(NetworkJob job) {
+        return job instanceof EngineJob made ? made.job().isCancelled() : job instanceof Replan retry && (retry.running() == null ? retry.isFinished() : wasCancelled(retry.running()));
+    }
+
+    private static boolean isForNobody(NetworkJob job) {
+        return job instanceof EngineJob made ? made.job().player == null : job instanceof Replan retry && retry.player == null;
+    }
+
+    /** A thing as a node's setting names it. */
+    public Data write(Key key) {
+        return network.writeKey(key);
+    }
+
+    public enum Stored {DONE, ALREADY_THERE, NO_ROOM}
+
+    public Network network() {
+        return network;
+    }
+
+    /** All that the network stores; with or without a hub. */
+    public com.lumina.bridge.port.Contents stored() {
+        return network.storage();
+    }
+
+    /** Puts a written pattern into the first hub that has room. */
+    public Stored store(Key pattern) {
+        for (NetworkHost host : hosts)
+            if (host.patterns().contains(pattern))
+                return Stored.ALREADY_THERE;
+        for (NetworkHost host : hosts)
+            if (host.isActive() && host.store(pattern))
+                return Stored.DONE;
+        return Stored.NO_ROOM;
+    }
+
+    private void saveBook() {
+        NetworkHost host = first();
+        if (host != null)
+            host.patternBook(book.isEmpty() ? null : book.save(network::writeKey));
+    }
+
+    /** The job is done, so all its products are back: the record nodes of its patterns count their runs. */
+    private void writeRecords(Job job) {
+        job.plan.patternTimes.forEach((p, runs) -> {
+            Pattern pattern = job.snapshot().pattern(p);
+            Known k = pattern == null ? null : known.get(pattern.source());
+            if (k != null && k.item != null)
+                book.ran(k.item, runs.saturatedLong());
+        });
+    }
+
+    // ── machines ──
+
+    /** An interface that came to this network; it says so again after the network changed. */
+    public void join(IMachineAccess access) {
+        interfaces.add(access);
+    }
+
+    /** Tells what goes where. */
+    private final class Sent implements HubState.UsageSink {
+        @Override
+        public void used(com.lumina.twinstar.api.IMachine machine, Key key, long amount) {
+            Usage.used(machine, key, amount, Usage.HUB);
+        }
+
+        @Override
+        public void sent(com.lumina.bridge.port.PatternSite site, Pattern pattern, long runs) {
+            com.lumina.bridge.Place from = network.place(site.host());
+            if (from == null)
+                return;
+            Usage.Source source = new Usage.Source(from, null, -1);
+            for (int i = 0; i < pattern.inputCount(); i++) {
+                Key key = index.key(pattern.inputItem(i));
+                BigInteger amount = pattern.inputAmount(i).bigValue().multiply(BigInteger.valueOf(runs));
+                // what comes back unchanged is not used up
+                if (key != null && pattern.inputKind(i) != com.lumina.twinstar.algorithm.model.InputKind.CONTAINER)
+                    Usage.add(source, key, amount.bitLength() < Long.SIZE ? amount.longValue() : Long.MAX_VALUE, com.lumina.twinstar.monitor.Transfers.PROVIDER);
+            }
+        }
+    }
+
+    /** The machine access interfaces on the network. */
+    public Collection<IMachineAccess> interfaces() {
+        return Collections.unmodifiableSet(interfaces);
+    }
+
+    /** What the engine last worked out of the patterns; null before that. */
+    public @Nullable Snapshot snapshot() {
+        return published;
+    }
+
+    /** Its number in the {@link #snapshot}, -1 for none. */
+    public int find(Key key) {
+        return index.find(key);
+    }
+
+    public void leave(IMachineAccess access) {
+        interfaces.remove(access);
+    }
+
+    private List<IMachineAccess> machines() {
+        List<IMachineAccess> out = new ArrayList<>();
+        for (IMachineAccess access : interfaces)
+            out.addAll(access.accessPoints());
+        return out;
+    }
+
+    /** What a linked machine is doing. {@code output}: the main product of the run in it; {@code fed} of {@code total}: how much of that run's materials is in. */
+    public record MachineView(State state, @Nullable Key output, long fed, long total, long runs) {
+        public enum State {
+            /** no power, or not on the network */
+            INACTIVE,
+            NO_HUB,
+            /** no pattern in the hub is for it */
+            NO_PATTERN,
+            IDLE,
+            /** materials of a run going in */
+            FEEDING,
+            /** runs in it whose products are not all back */
+            WORKING
+        }
+    }
+
+    public MachineView look(IMachineAccess access) {
+        if (!access.isAccessActive())
+            return new MachineView(MachineView.State.INACTIVE, null, 0, 0, 0);
+        if (!hasHub())
+            return new MachineView(MachineView.State.NO_HUB, null, 0, 0, 0);
+        HubState.MachineStatus s = hub.machineStatus(access);
+        if (s == null)
+            return new MachineView(isAskedFor(access) ? MachineView.State.IDLE : MachineView.State.NO_PATTERN, null, 0, 0, 0);
+        Pattern p = s.job().snapshot().pattern(s.pattern());
+        Key output = null;
+        for (int o = 0; o < p.outputCount() && output == null; o++)
+            if (!p.isByproduct(o))
+                output = index.key(p.outputItem(o));
+        return new MachineView(s.feeding() ? MachineView.State.FEEDING : MachineView.State.WORKING, output, s.fed(), s.total(), s.runsIn().saturatedLong());
+    }
+
+    /** Some pattern in the hub is for that machine, or for the one it also stands for. */
+    private boolean isAskedFor(IMachineAccess access) {
+        World world = access.getMachineWorld();
+        String there = world == null || !world.isLoaded(access.getMachinePos()) ? null : world.blockVariety(access.getMachinePos());
+        for (Known k : known.values())
+            if (k.inHub && k.machine != null && (k.machine.variety().equals(there) || access.getMachine() != null && k.machine.sameVariety(access.getMachine())))
+                return true;
+        return false;
+    }
+
+    /** What kinds of machine a pattern can be sent to now. */
+    private Set<String> machineKinds() {
+        Set<String> out = new HashSet<>();
+        for (IMachineAccess access : machines()) {
+            World world = access.getMachineWorld();
+            if (world == null || !world.isLoaded(access.getMachinePos()))
+                continue;
+            String there = world.blockVariety(access.getMachinePos());
+            if (there != null)
+                out.add(there);
+            if (access.getMachine() != null)
+                out.add(access.getMachine().variety());
+        }
+        return out;
+    }
+
     @Override
     public void tick() {
+        wishes.removeIf(craft -> {
+            Craft.Stage stage = craft.look(true);
+            return stage == Craft.Stage.DONE || stage == Craft.Stage.FAILED;
+        });
         NetworkHost host = first();
         if (host == null)
             return;
@@ -187,6 +461,8 @@ public final class NetworkEngine implements NetworkService {
                 enqueue(() -> refresh(stock));
             }
             resumeReplan();
+            if (ticks % REQUEST_TICKS == 0)
+                requests.tick(this, ticks);
             hub.hubTick(env());
         }
         // what the hub holds changes all the time: a save must never find the block unchanged. Once more when it empties
@@ -196,6 +472,67 @@ public final class NetworkEngine implements NetworkService {
         heldLastTick = holds;
     }
 
+    // ── the patterns as a player sees them ──
+
+    /** A pattern on the network with what is attached to it. */
+    public record Seen(Key item, NetworkPattern pattern, boolean inHub, List<GraphNode> nodes) {
+    }
+
+    /** Who makes and who takes each thing, and the patterns by their items. */
+    private record Links(Map<Key, Seen> byItem, Map<Key, List<Seen>> makers, Map<Key, List<Seen>> users) {
+    }
+
+    /** Null after a change of the patterns. */
+    private @Nullable Links links;
+
+    private Links links() {
+        syncPatterns();
+        if (links != null)
+            return links;
+        Links now = new Links(new LinkedHashMap<>(), new LinkedHashMap<>(), new HashMap<>());
+        for (Known k : known.values()) {
+            if (k.item == null)
+                continue;
+            Seen seen = new Seen(k.item, k.pattern, k.inHub, k.nodes);
+            now.byItem.put(k.item, seen);
+            for (NetworkPattern.Stack in : k.pattern.slots()) {
+                List<Seen> users = now.users.computeIfAbsent(in.key(), key -> new ArrayList<>());
+                if (users.isEmpty() || users.get(users.size() - 1) != seen)
+                    users.add(seen);
+            }
+            for (NetworkPattern.Stack out : k.pattern.outputs())
+                now.makers.computeIfAbsent(out.key(), key -> new ArrayList<>()).add(seen);
+        }
+        return links = now;
+    }
+
+    /** By its encoded item; null when it is not on the network. */
+    public @Nullable Seen pattern(Key item) {
+        return links().byItem.get(item);
+    }
+
+    public Collection<Seen> patterns() {
+        return links().byItem.values();
+    }
+
+    public List<Seen> making(Key what) {
+        return links().makers.getOrDefault(what, List.of());
+    }
+
+    public List<Seen> using(Key what) {
+        return links().users.getOrDefault(what, List.of());
+    }
+
+    /** All that some pattern makes. */
+    public Set<Key> products() {
+        return links().makers.keySet();
+    }
+
+    /** What {@link #write} wrote. */
+    public @Nullable Key read(Data key) {
+        return network.readKey(key);
+    }
+
     // ── patterns and stock ──
 
     private void syncPatterns() {
@@ -203,19 +540,26 @@ public final class NetworkEngine implements NetworkService {
         int seen = 0;
         List<Pattern> add = new ArrayList<>();
         List<Integer> remove = new ArrayList<>();
-        for (Network.Offer offer : network.patterns()) {
+        Variants variants = new Variants();
+        for (Network.Offer offered : network.patterns()) {
+            Key item = offered.pattern().item();
+            List<GraphNode> nodes = item == null ? List.of() : book.of(item);
+            Network.Offer offer = nodes.isEmpty() ? offered
+                    : new Network.Offer(offered.pattern(), NodeSettings.priority(nodes, offered.priority()), offered.inHub());
             Object source = offer.pattern().source();
             Known old = known.get(source);
             if (old != null && old.seen == scan)
                 continue;
             seen++;
-            if (old != null && old.priority == offer.priority() && old.inHub == offer.inHub()) {
+            if (old != null && old.priority == offer.priority() && old.inHub == offer.inHub() && old.nodes.equals(nodes)
+                    && (old.variants == null || old.variants.equals(variants.of(offer, nodes)))) {
                 old.seen = scan;
                 continue;
             }
             Pattern made = null;
+            NodeSettings settings = NodeSettings.of(offer.pattern(), nodes, network::readKey);
             try {
-                made = reader.read(offer, nextPattern);
+                made = reader.read(offer, settings, variants, nextPattern);
             } catch (RuntimeException e) {
                 Twinstar.platform().warn("The twin-star engine skips a pattern it cannot read: " + source, e);
             }
@@ -225,12 +569,14 @@ public final class NetworkEngine implements NetworkService {
             }
             if (old != null && old.id >= 0)
                 remove.add(old.id);
-            known.put(source, new Known(made == null ? -1 : made.id, offer.priority(), offer.inHub(), scan));
+            links = null;
+            known.put(source, new Known(made == null ? -1 : made.id, offer, settings.machine(), nodes, nodes.isEmpty() ? null : variants.of(offer, nodes), scan));
         }
         if (seen < known.size())
             known.values().removeIf(old -> {
                 if (old.seen == scan)
                     return false;
+                links = null;
                 if (old.id >= 0)
                     remove.add(old.id);
                 return true;
@@ -240,6 +586,35 @@ public final class NetworkEngine implements NetworkService {
                 remove.forEach(theory::removePattern);
                 add.forEach(theory::addPattern);
             });
+    }
+
+    /** What the network has of a thing with other data on it. The storage is read once, and only when some pattern asks. */
+    private final class Variants implements Function<Key, List<Key>> {
+        private @Nullable Map<String, List<Key>> stored;
+
+        @Override
+        public List<Key> apply(Key key) {
+            if (stored == null) {
+                stored = new HashMap<>();
+                network.storage().forEach((k, n) -> {
+                    if (k.kind() == Key.Kind.ITEM)
+                        stored.computeIfAbsent(k.variety(), v -> new ArrayList<>()).add(k);
+                });
+            }
+            return stored.getOrDefault(key.variety(), List.of()).stream().filter(k -> !k.equals(key)).distinct()
+                    .sorted(Comparator.comparingInt(index::idOf)).toList();
+        }
+
+        /** For all of a pattern's materials that may have any; null when it has none, so that it need not be asked again. */
+        @Nullable List<Key> of(Network.Offer offer, List<GraphNode> nodes) {
+            NodeSettings settings = NodeSettings.of(offer.pattern(), nodes, network::readKey);
+            if (settings.anyData().isEmpty() && settings.tools().isEmpty())
+                return null;
+            List<Key> out = new ArrayList<>();
+            settings.anyData().stream().sorted(Comparator.comparingInt(index::idOf)).forEach(k -> out.addAll(apply(k)));
+            settings.tools().forEach(k -> out.addAll(apply(k)));
+            return out;
+        }
     }
 
     /** Called on the server thread. An earlier order never sees a later pattern change.
@@ -265,6 +640,7 @@ public final class NetworkEngine implements NetworkService {
                     theory.onStockChanged(i, n, stock.isInfinite(i));
             }
         Snapshot snap = theory.flush();
+        published = snap;
         previous = stock;
         return snap;
     }
@@ -274,6 +650,7 @@ public final class NetworkEngine implements NetworkService {
     private StockSnapshot stock() {
         class Counts implements BiConsumer<Key, Long> {
             AmountArray amounts = new AmountArray(index.size());
+            final BitSet endless = new BitSet();
 
             @Override
             public void accept(Key key, Long n) {
@@ -281,14 +658,16 @@ public final class NetworkEngine implements NetworkService {
                 if (id >= amounts.size())
                     amounts = amounts.resized(Math.max(id + 1, Math.max(16, amounts.size() * 2)));
                 if (n > 0)
-                    amounts.add(id, Amount.of(n));
+                    amounts.add(id, store.exact(key, n));
+                if (n > 0 && network.isEndless(key))
+                    endless.set(id);
             }
         }
         Counts counts = new Counts();
         network.storage().forEach(counts);
         int size = index.size();
         AmountArray amounts = counts.amounts;
-        return new StockSnapshot(amounts.size() == size ? amounts : amounts.resized(size), new BitSet());
+        return new StockSnapshot(amounts.size() == size ? amounts : amounts.resized(size), counts.endless);
     }
 
     // ── orders ──
@@ -306,15 +685,20 @@ public final class NetworkEngine implements NetworkService {
         long start = System.nanoTime();
         syncPatterns();
         int target = index.idOf(what);      // before the stock is read: that is as long as the index
+        OrderRules rules = rules();
         StockSnapshot stock = stock();
         Amount free = free();
+        Set<String> machines = machineKinds();
         CompletableFuture<Planned> task = new CompletableFuture<>();
         enqueue(() -> {
             if (task.isCancelled())
                 return;
             try {
                 Snapshot snapshot = refresh(stock);
-                OrderResult r = Planner.order(snapshot, stock, target, amount, bestEffort ? OrderMode.BEST_EFFORT : OrderMode.EXACT, free, new Overlay(), Deadline.NONE);
+                OrderMode mode = bestEffort ? OrderMode.BEST_EFFORT : OrderMode.EXACT;
+                OrderResult r = order(snapshot, stock, target, amount, mode, free, rules, machines, false);
+                if (rules.hasLastResort() && !(r instanceof OrderResult.Accepted a && a.plan().isComplete() && a.plan().amount.equals(amount)))
+                    r = order(snapshot, stock, target, amount, mode, free, rules, machines, true);
                 if (task.isCancelled())
                     return;
                 if (r instanceof OrderResult.Accepted accepted)
@@ -329,6 +713,55 @@ public final class NetworkEngine implements NetworkService {
             }
         });
         return task;
+    }
+
+    /** One plan under what the patterns' nodes say and with the machines there are. */
+    private OrderResult order(Snapshot snapshot, StockSnapshot stock, int target, Amount amount, OrderMode mode, Amount free, OrderRules rules,
+                              Set<String> machines, boolean othersFail) {
+        Overlay allowed = new Overlay();
+        rules.apply(new OrderRules.Order(snapshot, stock, target, amount, othersFail), allowed);
+        Overlay here = allowed.copy();
+        boolean lacks = false;
+        for (int p = 0; p < snapshot.patternCount(); p++) {
+            Pattern pattern = snapshot.pattern(p);
+            if (pattern == null || pattern.where != PatternLocation.HUB_MACHINE)
+                continue;
+            Key machine = index.key(pattern.machine);
+            if (machine == null || !machines.contains(machine.variety())) {
+                here.disabled.set(p);
+                lacks = true;
+            }
+        }
+        OrderResult r = Planner.order(snapshot, stock, target, amount, mode, free, here, Deadline.NONE);
+        if (!lacks || !(r instanceof OrderResult.Accepted a) || a.plan().isComplete())
+            return r;
+        // it cannot be made: when a machine is all that is missing, that is what is said
+        if (!(Planner.order(snapshot, stock, target, amount, mode, free, allowed.copy(), Deadline.NONE) instanceof OrderResult.Accepted with))
+            return r;
+        Map<Integer, Integer> missing = new LinkedHashMap<>();
+        for (int p : with.plan().patternTimes.keys())
+            if (here.disabled.get(p) && !allowed.disabled.get(p))
+                missing.put(p, snapshot.pattern(p).machine);
+        return missing.isEmpty() ? r : new OrderResult.Accepted(with.plan().withMissingMachines(missing));
+    }
+
+    /** What the nodes of the patterns say, to be asked about an order on the engine thread. */
+    private OrderRules rules() {
+        List<OrderRules.Rule> rules = new ArrayList<>();
+        Map<GraphNode, Integer> items = new IdentityHashMap<>();
+        for (Known k : known.values()) {
+            if (k.id < 0 || k.nodes.isEmpty())
+                continue;
+            rules.add(new OrderRules.Rule(new int[]{k.id}, k.nodes));
+            for (GraphNode root : k.nodes)
+                root.any(n -> {
+                    Key key = n.key("item", network::readKey);
+                    if (key != null)
+                        items.put(n, index.idOf(key));
+                    return false;
+                });
+        }
+        return new OrderRules(rules, book.records(), (n, name) -> items.getOrDefault(n, -1));
     }
 
     private Amount free() {
@@ -504,7 +937,7 @@ public final class NetworkEngine implements NetworkService {
 
     /** Told of each job that is done. */
     public void onDone(Consumer<Job> told) {
-        hub.setOnDone(told::accept);
+        this.told.add(told);
     }
 
     /** The thing a number in a plan or a job stands for. */
@@ -515,7 +948,7 @@ public final class NetworkEngine implements NetworkService {
     private ExecutionEnv env() {
         NetworkHost host = first();
         BigInteger p = host == null ? BigInteger.ONE : host.parallelism();
-        return new ExecutionEnv(index, store, network.power(), null, network.sites(), List.of(), p == null ? null : Amount.of(p.max(BigInteger.ONE)),
+        return new ExecutionEnv(index, store, network.power(), null, network.sites(), machines(), p == null ? null : Amount.of(p.max(BigInteger.ONE)),
                 System.nanoTime(), TICK_BUDGET_NANOS, null);
     }
 
