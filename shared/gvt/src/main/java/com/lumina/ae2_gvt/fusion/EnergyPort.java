@@ -3,8 +3,11 @@ package com.lumina.ae2_gvt.fusion;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Site;
+import com.lumina.bridge.content.Text;
 import com.lumina.bridge.port.Energy;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
 
 /** Where cables of energy join the fusion generator: what they bring is burnt first, and what the reactions give they may draw. It holds nothing itself. */
 public final class EnergyPort implements Machine, Energy {
@@ -40,6 +43,13 @@ public final class EnergyPort implements Machine, Energy {
         return true;
     }
 
+    /** What goes through the whole generator: a port knows nothing of its own. */
+    @Override
+    public List<Text> about() {
+        FusionController controller = controller();
+        return controller == null ? List.of() : controller.aboutEnergy();
+    }
+
     /** What can be drawn, not what was put in. */
     @Override
     public long stored() {
@@ -50,6 +60,6 @@ public final class EnergyPort implements Machine, Energy {
     @Override
     public long capacity() {
         FusionController controller = controller();
-        return controller == null ? 0 : controller.holdsToGive();
+        return controller == null ? 0 : Math.max(controller.holdsToGive(), controller.toGiveOut());       // it gives less now than when it was filled
     }
 }

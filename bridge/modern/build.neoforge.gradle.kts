@@ -34,6 +34,8 @@ dependencies {
     runtimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     runtimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     compileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    "compileOnly"("maven.modrinth:guideme:${property("guideme_version")}")     // the checks read its pages
+    (findProperty("jade_version") as String?)?.let { if (findProperty("with") == "jade") runtimeOnly("maven.modrinth:jade:$it") }
     (findProperty("wtlib_version") as String?)?.let {
         compileOnly("de.mari_023:ae2wtlib_api:${property("wtlib_api_version")}") { isTransitive = false }
         if (findProperty("with") == "wtlib") runtimeOnly("maven.modrinth:applied-energistics-2-wireless-terminals:$it")

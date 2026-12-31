@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**", "resourcepacks/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 32)
+    inputs.property("rules", 33)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -618,7 +618,7 @@ val convert = tasks.register("contentResources") {
                 .filter { (it["type"] as String).substringAfter(":") in setOf("gravity_processing", "fusion", "graviton_collider", "explosion") }
             val where = mapOf("gravity_processing" to "gravity_processing_factory", "fusion" to "fusion_controller", "graviton_collider" to "graviton_collider")
             fun many(of: Any?) = (of as List<*>? ?: listOf<Any>()).map { it as Map<*, *> }
-            fun link(of: Map<*, *>): String = "${(of["count"] ?: of["#"] ?: 1)} × " + (of["tag"]?.let { "#$it" } ?: "<ItemLink id=\"${(of["item"] ?: of["id"]).toString().let { if (":" in it) it else "$ns:$it" }}\" />")
+            fun link(of: Map<*, *>): String = "${(of["count"] ?: of["#"] ?: 1)} × " + (of["tag"]?.let { "#$it" } ?: "<ItemLink id=\"${(of["item"] ?: of["id"]).toString().let { before[it] ?: if (":" in it) it else "$ns:$it" }}\" />")
             fun recipe(id: String, language: String): String {
                 if (id in shown)
                     return "<RecipeFor id=\"$id\" />"

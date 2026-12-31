@@ -78,6 +78,15 @@ public final class ModernLooks {
         return out;
     }
 
+    /** Those that have a look for where the level draws none. */
+    public static Map<BlockEntityType<MachineEntity>, java.util.function.Consumer<com.lumina.bridge.effect.Brush>> stills() {
+        Map<BlockEntityType<MachineEntity>, java.util.function.Consumer<com.lumina.bridge.effect.Brush>> out = new LinkedHashMap<>();
+        for (Block block : Blocks.all())
+            if (block instanceof MachineBlock machine && com.lumina.bridge.look.Stills.ALL.containsKey(machine.spec.id()))
+                out.put(machine.type, com.lumina.bridge.look.Stills.ALL.get(machine.spec.id()));
+        return out;
+    }
+
     /** As they are in the world. */
     public static List<BlockState> states() {
         List<BlockState> out = new ArrayList<>();

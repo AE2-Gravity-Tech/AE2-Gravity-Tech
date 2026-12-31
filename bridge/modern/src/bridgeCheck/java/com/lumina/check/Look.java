@@ -109,6 +109,13 @@ final class Look {
         // LOOK=wireless, with -Pwith=wtlib: the pattern terminal to carry, and in that mod's universal terminal
         if ("wireless".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 13000;
+        // LOOK=extras: the video settings, the pack of old pictures, the guide; with -Pwith=jade what that says, too
+        if ("extras".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 14000;
+        if (ticks >= 14000) {
+            extras(mc);
+            return;
+        }
         if (ticks >= 13000) {
             wireless(mc);
             return;
@@ -333,6 +340,120 @@ final class Look {
             default -> {
             }
         }
+    }
+
+    /** Pages of the guide to have a picture of. */
+    private static final String[] PAGES = {"index", "gravity-tech/synthesis_pattern", "gravity-tech/multiblocks/fusion-generator", "gravity-tech/materials/three-crystals", "gravity-tech/gravity_processing_factory", "gravity-tech/holes"};
+
+    private void extras(Minecraft mc) {
+        //? if >=26.4 {
+        /*if (mc.gui.overlay() != null)
+            return;
+        *///?} else {
+        if (mc.getOverlay() != null)        // it reads its pictures anew
+            return;
+        //?}
+        ++ticks;
+        if (ticks >= 14500 && ticks < 14500 + 40 * PAGES.length) {
+            int at = (ticks - 14500) / 40;
+            if (ticks % 40 == 20)
+                GuidePages.open(PAGES[at]);
+            if (ticks % 40 == 19 && ticks > 14520)
+                picture(mc, "extras-guide" + at + ".png");
+            return;
+        }
+        switch (ticks) {
+            case 14001 -> stand(mc, 53.5, 102.9, 24.6, 180, 12);
+            case 14020 -> mc.getSingleplayerServer().execute(() -> {
+                var world = com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld());
+                ShownPower.start(world, new OrderStage(mc.getSingleplayerServer().overworld()));
+            });
+            // what is looked at, one after another
+            case 14040 -> facing(mc, new BlockPos(51, 101, 20));
+            case 14080 -> picture(mc, "extras-jade-generator.png");
+            case 14081 -> facing(mc, new BlockPos(200, 104, 200));
+            case 14130 -> picture(mc, "extras-jade-fusion.png");
+            case 14131 -> facing(mc, new BlockPos(199, 103, 200));
+            case 14170 -> picture(mc, "extras-jade-port.png");
+            case 14171 -> mc.getSingleplayerServer().execute(() -> {
+                mc.getSingleplayerServer().overworld().getChunk(new BlockPos(60, 140, 120));
+                com.lumina.lmb.world.Multiblocks.game().place(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), com.lumina.bridge.Pos.of(60, 140, 120),
+                        new com.lumina.bridge.content.Structures.Block("ae2_gvt:black_hole", null, com.lumina.bridge.content.Structures.Half.WHOLE));
+            });
+            case 14173 -> facing(mc, new BlockPos(60, 140, 120));
+            case 14210 -> picture(mc, "extras-jade-hole.png");
+            case 14211 -> mc.getSingleplayerServer().execute(() -> ShownElevator.start(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), new OrderStage(mc.getSingleplayerServer().overworld())));
+            case 14212 -> facing(mc, new BlockPos(100, 86, 304));
+            case 14260 -> picture(mc, "extras-jade-elevator.png");
+            // the button in the game's video settings, and where it leads
+            case 14268 -> set(mc, new net.minecraft.client.gui.screens.PauseScreen(true));
+            case 14270 -> set(mc, new net.minecraft.client.gui.screens.
+                    //? if >=1.21
+                    options.
+                    VideoSettingsScreen((net.minecraft.client.gui.screens.Screen) screen(mc),
+                    //? if >=1.21
+                    mc,
+                    mc.options));
+            case 14285 -> picture(mc, "extras-video.png");
+            case 14286 -> {
+                var on = (net.minecraft.client.gui.screens.Screen) screen(mc);
+                double x = on.width - 40, y = 14;
+                //? if >=26.1 {
+                /*NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.MouseButtonPressed.Pre(on, new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false));
+                *///?} elif >=1.21 {
+                NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.ScreenEvent.MouseButtonPressed.Pre(on, x, y, 0));
+                //?} else {
+                /*MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ScreenEvent.MouseButtonPressed.Pre(on, x, y, 0));
+                *///?}
+            }
+            case 14300 -> picture(mc, "extras-video-page.png");
+            case 14301 -> set(mc, null);
+            // new pictures and old ones
+            case 14302 -> stand(mc, 60.5, 104.5, 51.5, 0, 24);
+            case 14320 -> mc.getSingleplayerServer().execute(() -> ShownMaterials.build(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 14380 -> picture(mc, "extras-new.png");
+            case 14381 -> pack(mc, true);
+            case 14440 -> picture(mc, "extras-old.png");
+            case 14441 -> {
+                pack(mc, false);
+                GuidePages.check(mc);
+            }
+            case 14760 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private static void set(Minecraft mc, net.minecraft.client.gui.screens.Screen screen) {
+        //? if >=26.4 {
+        /*mc.gui.setScreen(screen);
+        *///?} else {
+        mc.setScreen(screen);
+        //?}
+    }
+
+    private static void pack(Minecraft mc, boolean on) {
+        var packs = mc.getResourcePackRepository();
+        String name = packs.getAvailableIds().stream().filter(id -> id.endsWith("classic")).findFirst().orElse(null);
+        System.out.println("look: old pictures " + name + " " + (name != null && (on ? packs.addPack(name) : packs.removePack(name))));
+        mc.reloadResourcePacks();
+    }
+
+    /** Before a side of it that is free, near enough for the block to be the one that is pointed at. */
+    private static void facing(Minecraft mc, BlockPos at) {
+        mc.getSingleplayerServer().execute(() -> {
+            var level = mc.getSingleplayerServer().overworld();
+            for (Direction side : new Direction[]{Direction.SOUTH, Direction.NORTH, Direction.WEST, Direction.EAST, Direction.UP, Direction.DOWN}) {
+                if (!level.getBlockState(at.relative(side)).isAir())
+                    continue;
+                Vec3 eye = Vec3.atCenterOf(at).relative(side, level.getBlockState(at.relative(side, 2)).isAir() ? 2 : 0.9);
+                float yaw = side.getAxis() == Direction.Axis.Y ? 0 : side.getOpposite().toYRot(), pitch = side == Direction.UP ? 90 : side == Direction.DOWN ? -90 : 0;
+                System.out.println("look: at " + level.getBlockState(at) + " from " + side);
+                stand(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), eye.x, eye.y - 1.62, eye.z, yaw, pitch);
+                return;
+            }
+            System.out.println("look: no free side of " + at);
+        });
     }
 
     private void wireless(Minecraft mc) {

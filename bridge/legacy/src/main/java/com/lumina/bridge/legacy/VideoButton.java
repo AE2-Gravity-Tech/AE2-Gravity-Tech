@@ -41,6 +41,10 @@ public final class VideoButton {
         String title = "\u2605 " + I18n.format(VideoPage.title);
         font.drawStringWithShadow(title, x + (VideoPage.WIDTH - font.getStringWidth(title)) / 2, y + 6, 0xFFFFFFFF);
         if (over && pressed)
-            PageGui.open(VideoPage.page.get(), screen);
+            press(screen);
+    }
+
+    public static void press(GuiScreen screen) {
+        PageGui.open(VideoPage.page.get(), screen);
     }
 }

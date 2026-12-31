@@ -33,6 +33,8 @@ dependencies {
     modRuntimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     modRuntimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     modCompileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    "modCompileOnly"("maven.modrinth:guideme:${property("guideme_version")}")     // the checks read its pages
+    (findProperty("jade_version") as String?)?.let { if (findProperty("with") == "jade") modRuntimeOnly("maven.modrinth:jade:$it") }
     (findProperty("wtlib_version") as String?)?.let {
         modCompileOnly("maven.modrinth:applied-energistics-2-wireless-terminals:$it")
         if (findProperty("with") == "wtlib")        // and what it cannot do without
