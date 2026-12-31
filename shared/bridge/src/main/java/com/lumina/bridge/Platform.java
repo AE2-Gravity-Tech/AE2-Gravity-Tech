@@ -36,6 +36,17 @@ public interface Platform {
         return java.util.List.of();
     }
 
+    /**
+     * All ores there are. Only while a server runs; it takes a moment.
+     *
+     * @param extra   a tag whose things count as ores, too
+     * @param more    others that do
+     * @param without those left out
+     */
+    default java.util.List<com.lumina.bridge.content.Ore> ores(String extra, java.util.List<com.lumina.bridge.key.Key> more, java.util.function.Predicate<com.lumina.bridge.key.Key> without) {
+        return java.util.List.of();
+    }
+
     Structures structures();
 
     /** By its {@link World#name name}; null when there is none. */

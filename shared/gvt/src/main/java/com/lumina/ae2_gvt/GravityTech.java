@@ -4,6 +4,7 @@ import com.lumina.ae2_gvt.access.Access;
 import com.lumina.ae2_gvt.annihilation.Aftermath;
 import com.lumina.ae2_gvt.annihilation.Blast;
 import com.lumina.ae2_gvt.assembly.Assemblies;
+import com.lumina.ae2_gvt.elevator.Elevator;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.factory.FactoryRecipes;
 import com.lumina.ae2_gvt.factory.Gravitons;
@@ -35,6 +36,7 @@ public final class GravityTech implements ModContent {
     public void register(Registrar registrar) {
         Hub.register(registrar);
         Materials.register(registrar);
+        Materials.looks(registrar);
         Hole.register(registrar);
         Blast.register(registrar);
         Rift.register(registrar);
@@ -48,6 +50,7 @@ public final class GravityTech implements ModContent {
         FusionController.register(registrar);
         Collector.register(registrar);
         Collider.register(registrar);
+        Elevator.register(registrar);
     }
 
     @Override
@@ -60,6 +63,7 @@ public final class GravityTech implements ModContent {
         LargeFactory.start();
         FusionController.start();
         Collider.start();
+        Elevator.start(platform);
         HoleRecipes.start(platform);
         FactoryRecipes.start(platform);
         KindRecipes.start(platform);

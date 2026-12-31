@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt.fusion;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.assembly.Assemblies;
 import com.lumina.ae2_gvt.hub.HubStructure;
+import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Command;
@@ -38,7 +39,7 @@ import java.util.Map;
 final class Tower {
     /** That of the chamber this shape replaced: saves carry on. */
     static final String ID = GravityTech.ID + ":fusion_chamber";
-    static final String CONTROLLER = GravityTech.ID + ":fusion_controller", ENERGY_PORT = GravityTech.ID + ":energy_port", LIT = "antigravity_window_lit";
+    static final String CONTROLLER = GravityTech.ID + ":fusion_controller", ENERGY_PORT = GravityTech.ID + ":energy_port";
     private static final String FRAME = GravityTech.ID + ":antigravity_machine_casing", SIDE = GravityTech.ID + ":gravity_machine_casing", BASE = GravityTech.ID + ":paradox_machine_casing",
             LIGHT = GravityTech.ID + ":antigravity_window";
     private static final List<String> TO_NETWORK = List.of(HubStructure.PORT, Assemblies.PATTERN, Assemblies.STOCK);
@@ -76,7 +77,7 @@ final class Tower {
         Multiblocks.register(Definition.builder(ID, Shape.fixed(field.build()))
                 // the same from every side
                 .transforms(List.of(Transform.IDENTITY)).hatchKinds(HubStructure.PORT, ENERGY_PORT, Assemblies.PATTERN, Assemblies.STOCK)
-                .limit(TO_NETWORK, 1, Integer.MAX_VALUE).build(), Map.of("part", FRAME, "light", GravityTech.ID + ":" + LIT));
+                .limit(TO_NETWORK, 1, Integer.MAX_VALUE).build(), Map.of("part", FRAME, "light", Materials.full(Materials.LIT_WINDOW)));
         Assemblies.serve(ID, Reaction.ALL);
     }
 

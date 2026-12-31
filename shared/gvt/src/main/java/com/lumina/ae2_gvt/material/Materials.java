@@ -18,6 +18,8 @@ public final class Materials {
     private static final int[] LIGHT = {8, 12, 15};
     /** A crystal's buds from the smallest on, the grown one last; how high and how far from the edges, in sixteenths. */
     private static final int[] HEIGHT = {3, 4, 5, 7}, MARGIN = {4, 3, 3, 3};
+    /** What windows look as in complete structures that light them; there is no such block. */
+    public static final String LIT_WINDOW = "antigravity_window_lit";
     private static final String CASING = "_machine_casing", STEPS = "antigravity_machine_casing_stairs", SLAB = "antigravity_machine_casing_slab";
 
     private Materials() {
@@ -62,6 +64,10 @@ public final class Materials {
             registrar.block(metal(crystal + "_frame", BUILDING).seeThrough());
             registrar.block(BlockSpec.of(crystal + "_window", BUILDING, Material.GLASS, 1.5f, 11f).withLight(15).seeThrough().alwaysJoined(crystal + "_window_joined"));
         }
+    }
+
+    public static void looks(Registrar registrar) {
+        registrar.look(BlockSpec.of(LIT_WINDOW, null, Material.GLASS, 0, 0).alwaysJoined(LIT_WINDOW));
     }
 
     private static void item(Registrar registrar, String id) {

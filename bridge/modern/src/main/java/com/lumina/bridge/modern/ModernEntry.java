@@ -142,6 +142,12 @@ public final class ModernEntry implements Platform {
     }
 
     @Override
+    public java.util.List<com.lumina.bridge.content.Ore> ores(String extra, java.util.List<com.lumina.bridge.key.Key> more, java.util.function.Predicate<com.lumina.bridge.key.Key> without) {
+        var server = ModernItems.server();
+        return server == null ? java.util.List.of() : ModernOres.find(server.overworld(), extra, more, without);
+    }
+
+    @Override
     public Structures structures() {
         return ModernStructures.INSTANCE;
     }

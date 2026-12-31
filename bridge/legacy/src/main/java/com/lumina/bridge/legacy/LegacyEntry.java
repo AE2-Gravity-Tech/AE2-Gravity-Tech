@@ -137,6 +137,11 @@ public final class LegacyEntry implements Platform {
     }
 
     @Override
+    public java.util.List<com.lumina.bridge.content.Ore> ores(String extra, java.util.List<com.lumina.bridge.key.Key> more, java.util.function.Predicate<com.lumina.bridge.key.Key> without) {
+        return LegacyOres.find(extra, more, without);
+    }
+
+    @Override
     public Structures structures() {
         return LegacyStructures.INSTANCE;
     }

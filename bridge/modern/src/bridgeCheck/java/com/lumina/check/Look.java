@@ -91,6 +91,13 @@ final class Look {
         // LOOK=gravitons: a collector and the collider
         if ("gravitons".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 7000;
+        // LOOK=elevator: the space elevator from afar and near, and its screens
+        if ("elevator".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 8000;
+        if (ticks >= 8000) {
+            elevator(mc);
+            return;
+        }
         if (ticks >= 7000) {
             gravitons(mc);
             return;
@@ -188,6 +195,30 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void elevator(Minecraft mc) {
+        switch (++ticks) {
+            case 8001 -> stand(mc, 175.5, 150, 375.5, 135, 2);
+            case 8130 -> picture(mc, "elevator.png");
+            case 8131 -> stand(mc, 100.5, 96, 350.5, 180, 8);
+            case 8190 -> picture(mc, "elevator-foot.png");
+            case 8191 -> stand(mc, 100.5, 87.2, 308.6, 180, 6);
+            case 8200 -> mc.getSingleplayerServer().execute(() -> ShownElevator.start(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), new OrderStage(mc.getSingleplayerServer().overworld())));
+            case 8215 -> picture(mc, "elevator-core.png");
+            case 8216 -> click(mc, new BlockPos(100, 86, 304), Direction.SOUTH);
+            case 8245 -> picture(mc, "elevator-screen.png");
+            case 8246 -> mc.player.closeContainer();
+            case 8250 -> click(mc, new BlockPos(98, 86, 304), Direction.SOUTH);
+            case 8275 -> picture(mc, "elevator-stock.png");
+            case 8276 -> mc.player.closeContainer();
+            case 8277 -> command(mc, "time set 18000");
+            case 8278 -> stand(mc, 150.5, 100, 350.5, 135, -20);
+            case 8350 -> picture(mc, "elevator-night.png");
+            case 8360 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void gravitons(Minecraft mc) {

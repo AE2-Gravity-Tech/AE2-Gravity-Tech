@@ -94,6 +94,13 @@ public final class Look {
         // LOOK=gravitons: a collector and the collider
         if ("gravitons".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 7000;
+        // LOOK=elevator: the space elevator from afar and near, and its screens
+        if ("elevator".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 8000;
+        if (ticks >= 8000) {
+            elevator(mc);
+            return;
+        }
         if (ticks >= 7000) {
             gravitons(mc);
             return;
@@ -240,6 +247,63 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private void elevator(Minecraft mc) {
+        switch (++ticks) {
+            case 8001:
+                stand(mc, 175.5, 150, 375.5, 135, 2);
+                break;
+            case 8130:
+                picture(mc, "elevator.png");
+                break;
+            case 8131:
+                stand(mc, 100.5, 96, 350.5, 180, 8);
+                break;
+            case 8190:
+                picture(mc, "elevator-foot.png");
+                break;
+            case 8191:
+                stand(mc, 100.5, 87.2, 308.6, 180, 6);
+                break;
+            case 8200:
+                onServer(mc, () -> ShownElevator.start(world(mc), stage(mc)));
+                break;
+            case 8215:
+                picture(mc, "elevator-core.png");
+                break;
+            case 8216:
+                click(mc, 100, 86, 304, 3);
+                break;
+            case 8245:
+                picture(mc, "elevator-screen.png");
+                break;
+            case 8246:
+                close(mc);
+                break;
+            case 8250:
+                click(mc, 98, 86, 304, 3);
+                break;
+            case 8275:
+                picture(mc, "elevator-stock.png");
+                break;
+            case 8276:
+                close(mc);
+                break;
+            case 8277:
+                time(mc, 18000);
+                break;
+            case 8278:
+                stand(mc, 150.5, 100, 350.5, 135, -20);
+                break;
+            case 8350:
+                picture(mc, "elevator-night.png");
+                break;
+            case 8360:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
 
     private void gravitons(Minecraft mc) {
         switch (++ticks) {

@@ -18,3 +18,7 @@ multiblock.ae2_gvt.fusion_chamber
 gui.ae2_gvt.collider.
 multiblock.ae2_gvt.graviton_collider
 message.ae2_gvt.graviton_collider
+multiblock.ae2_gvt.space_elevator
+gui.ae2_gvt.space_elevator.
+message.ae2_gvt.space_elevator.
+tooltip.ae2_gvt.mining_probe.

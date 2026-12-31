@@ -72,5 +72,6 @@
   "gui.ae2_gvt.stock_assembly.auto_items.hint": "自動標記網路裡機器用得到的材料，最多 64 種。",
   "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "自動標記網路裡機器用得到的材料，最多 64 種。",
   "gui.ae2_gvt.fusion.done": "完成",
-  "gui.ae2_gvt.fusion.range": "可用範圍：%s 到 %s K"
+  "gui.ae2_gvt.fusion.range": "可用範圍：%s 到 %s K",
+  "message.ae2_gvt.space_elevator.none": "這個世界沒有太空電梯"
 }

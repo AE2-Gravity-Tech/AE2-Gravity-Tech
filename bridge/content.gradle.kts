@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 22)
+    inputs.property("rules", 23)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -327,6 +327,7 @@ val convert = tasks.register("contentResources") {
             "ae2:certus_quartz_crystal" to "ae2:materials.certusQuartzCrystal", "ae2:fluix_dust" to "ae2:materials.fluixDust", "ae2:fluix_crystal" to "ae2:materials.fluixCrystal",
             "ae2:logic_processor" to "ae2:materials.logicProcessor", "ae2:calculation_processor" to "ae2:materials.calcProcessor", "ae2:engineering_processor" to "ae2:materials.engProcessor",
             "ae2:quartz_vibrant_glass" to "ae2:blocks.quartzVibrantGlass", "ae2:inscriber" to "ae2:blocks.inscriber",
+            "minecraft:nether_quartz_ore" to "minecraft:quartz_ore", "ae2:annihilation_core" to "ae2:materials.annihilationCore", "ae2:formation_core" to "ae2:materials.formationCore",
             "ae2:energy_acceptor" to "ae2:blocks.energyAcceptor", "ae2:charged_certus_quartz_crystal" to "ae2:materials.certusQuartzCrystalCharged",
             "ae2:sky_dust" to "ae2:materials.skyDust", "ae2:matter_ball" to "ae2:materials.matterBall", "ae2:storage_bus" to "ae2:parts.storageBus", "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
         fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
@@ -349,7 +350,12 @@ val convert = tasks.register("contentResources") {
                 else -> of
             }
             json.remove("neoforge:conditions")
-            val out = json.mapValues { named(it.value) } + ("id" to path)
+            if (kind == "mining_rock") {     // plain names
+                fun plain(of: Any?) = if (number < 1300) old(mapOf("item" to of)) else of as String
+                json["rock"] = plain(json["rock"])
+                json["ores"] = (json["ores"] as List<*>).map { mapOf("item" to plain(it)) }
+            }
+            val out = if (kind == "mining_rock") json + ("id" to path) else json.mapValues { named(it.value) } + ("id" to path)
             if (number < 1300)
                 own += out + ("kind" to kind)
             else
@@ -360,7 +366,7 @@ val convert = tasks.register("contentResources") {
         if (number < 1300)      // our tags are names of the ore dictionary
             content.resolve("data/$ns/worldgen/structure_set").listFiles()!!.forEach { write("$ns/structure_set/${it.name}", it.readText()) }
         if (number < 1300)
-            write("$ns/tags.json", JsonOutput.toJson(content.resolve("data/$ns/tags/item").listFiles()!!.sorted().associate { "$ns:${it.nameWithoutExtension}" to read(it)["values"] }))
+            write("$ns/tags.json", JsonOutput.toJson(content.resolve("data/$ns/tags/item").let { all -> all.walkTopDown().filter { it.isFile }.sorted().associateBy { "$ns:" + it.relativeTo(all).invariantSeparatorsPath.removeSuffix(".json") } }.mapValues { (_, file) -> read(file)["values"] }))
         val listedOld = mutableListOf<Any>()
         for (path in recipes) {
             val json = read(source("data/$ns/recipe/$path.json"))

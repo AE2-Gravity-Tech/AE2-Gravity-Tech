@@ -28,3 +28,6 @@ paradox_alloy_plate
 paradox_quantum_entangled_singularity
 graviton
 antigraviton
+gravity_mining_probe
+antigravity_mining_probe
+paradox_mining_probe

@@ -1,0 +1,9 @@
+{
+  "type": "ae2_gvt:mining_rock",
+  "rock": "minecraft:deepslate",
+  "ores": [
+    "minecraft:deepslate_gold_ore",
+    "minecraft:deepslate_redstone_ore",
+    "minecraft:deepslate_diamond_ore"
+  ]
+}

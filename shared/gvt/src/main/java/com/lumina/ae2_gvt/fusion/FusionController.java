@@ -98,7 +98,6 @@ public final class FusionController implements Machine {
         registrar.block(metal("gravity_constrainer").turned(BlockSpec.Turn.FACING).seeThrough());
         registrar.block(metal("energy_port").standingIn("energy_port_overlay").withMachine(EnergyPort::new));
         registrar.block(metal("fusion_controller").turned(BlockSpec.Turn.FRONT).withLight(15).seeThrough().withFormedLook().withEffect(FusionEffect.SPEC).withMachine(FusionController::new));
-        registrar.look(BlockSpec.of(Tower.LIT, null, BlockSpec.Material.GLASS, 0, 0).alwaysJoined(Tower.LIT));
         registrar.screen(SCREEN);
         registrar.page(FusionPanel.TARGET);
         registrar.command("gvt fusion build", Tower.BUILD);

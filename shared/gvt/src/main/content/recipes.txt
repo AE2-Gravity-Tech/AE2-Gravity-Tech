@@ -54,3 +54,4 @@ machines/energy_port
 machines/fusion_controller
 machines/graviton_collector
 large_factory/graviton_collider
+large_factory/space_elevator

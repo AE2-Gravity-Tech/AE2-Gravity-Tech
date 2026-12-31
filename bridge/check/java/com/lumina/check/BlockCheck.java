@@ -34,6 +34,7 @@ public final class BlockCheck {
     private PowerCheck power;
     private FusionCheck fusion;
     private GravitonCheck gravitons;
+    private ElevatorCheck elevator;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -73,12 +74,13 @@ public final class BlockCheck {
                 stage.load(FusionCheck.FOOT, 40);
                 stage.load(GravitonCheck.COLLECTOR, 8);
                 stage.load(GravitonCheck.RING, 12);
+                stage.load(ElevatorCheck.FOOT, 48);
             }
             // structures are looked for once a second
             if (world.getGameTime() - since < 60)
                 return null;
             after();
-            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world) + GravitonCheck.after(world);
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world) + GravitonCheck.after(world) + ElevatorCheck.after(world, stage);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -93,7 +95,7 @@ public final class BlockCheck {
             passed += MaterialCheck.run(world, stage);
             holes = new HoleCheck(world, stage);
         }
-        int more = gravitons != null ? gravitons.tick() : fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
+        int more = elevator != null ? elevator.tick() : gravitons != null ? gravitons.tick() : fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
         if (more == 0)
             return null;
         passed += more;
@@ -115,6 +117,10 @@ public final class BlockCheck {
         }
         if (gravitons == null) {
             gravitons = new GravitonCheck(world, stage);
+            return null;
+        }
+        if (elevator == null) {
+            elevator = new ElevatorCheck(world, stage);
             return null;
         }
         return "blocks passed: " + passed + " answers";

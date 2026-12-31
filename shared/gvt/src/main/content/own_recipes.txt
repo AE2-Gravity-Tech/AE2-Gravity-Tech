@@ -47,3 +47,13 @@ fusion/singularity
 graviton_collider/antigraviton
 graviton_collider/both
 graviton_collider/graviton
+factory/gravity_mining_probe
+factory/antigravity_mining_probe
+factory/paradox_mining_probe
+space_mining/gravity
+space_mining/antigravity
+space_mining/paradox
+mining_rock/stone
+mining_rock/deepslate
+mining_rock/netherrack
+mining_rock/sky_stone
