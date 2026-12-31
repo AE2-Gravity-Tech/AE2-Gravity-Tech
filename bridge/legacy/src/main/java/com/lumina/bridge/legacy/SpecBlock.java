@@ -103,6 +103,13 @@ public class SpecBlock extends Block implements Ours {
         }
     };
 
+    private static final java.util.Map<Integer, net.minecraft.block.properties.PropertyInteger> LEVELS = new java.util.HashMap<>();
+
+    /** Which part of a tower a block is, from 0 up. */
+    private static net.minecraft.block.properties.PropertyInteger level(BlockSpec spec) {
+        return LEVELS.computeIfAbsent(spec.nature().tower().size(), high -> net.minecraft.block.properties.PropertyInteger.create("part", 0, high - 1));
+    }
+
     /** Where a crystal points. */
     static final PropertyDirection POINTS = PropertyDirection.create("facing");
     //?}
@@ -138,6 +145,8 @@ public class SpecBlock extends Block implements Ours {
             state = state.withProperty(FORMED, false);
         if (spec.nature().works())
             state = state.withProperty(WORKING, false);
+        if (isTower())
+            state = state.withProperty(level(spec), 0);
         setDefaultState(state);
         //?} else {
         /*setStepSound(sound(spec));
@@ -214,6 +223,15 @@ public class SpecBlock extends Block implements Ours {
         return out;
     }
 
+    /** Several blocks high: the number of each is its part, from 0 up. */
+    final boolean isTower() {
+        return !spec.nature().tower().isEmpty();
+    }
+
+    final int part(int number) {
+        return isTower() ? Math.min(number, spec.nature().tower().size() - 1) : 0;
+    }
+
     final boolean turns() {
         return spec.turn() == BlockSpec.Turn.FRONT;
     }
@@ -260,6 +278,8 @@ public class SpecBlock extends Block implements Ours {
             properties.add(FORMED);
         if (making.nature().works())
             properties.add(WORKING);
+        if (!making.nature().tower().isEmpty())
+            properties.add(level(making));
         return new ExtendedBlockState(this, properties.toArray(new IProperty<?>[0]), new IUnlistedProperty<?>[]{DRESS});
     }
 
@@ -297,6 +317,8 @@ public class SpecBlock extends Block implements Ours {
 
     @Override
     public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        if (part(getMetaFromState(state)) > 0)
+            return;
         net.minecraft.item.ItemStack loot = Ours.loot(spec, fortune, world instanceof World in ? in.rand : RANDOM);
         drops.add(loot != null ? loot : new net.minecraft.item.ItemStack(this));
     }
@@ -353,6 +375,10 @@ public class SpecBlock extends Block implements Ours {
             double from = spec.nature().margin() / 16.0;
             return new net.minecraft.util.math.AxisAlignedBB(from, from, from, 1 - from, 1 - from, 1 - from);
         }
+        if (isTower()) {
+            double in = spec.nature().tower().get(part(getMetaFromState(state))) / 16.0;
+            return new net.minecraft.util.math.AxisAlignedBB(in, 0, in, 1 - in, 1, 1 - in);
+        }
         if (!isBud())
             return FULL_BLOCK_AABB;
         double[] r = reach(Positions.of(state.getValue(POINTS)));
@@ -372,6 +398,46 @@ public class SpecBlock extends Block implements Ours {
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block from, BlockPos there) {
         if (isBud() && !holds(world, pos, state.getValue(POINTS)))
             world.destroyBlock(pos, true);
+        int part = part(getMetaFromState(state));
+        if (isTower() && (part > 0 && !isPart(world, pos.down(), part - 1) || part < spec.nature().tower().size() - 1 && !isPart(world, pos.up(), part + 1)))
+            world.destroyBlock(pos, true);      // without the part above or below it, it is no more
+    }
+
+    // ── several blocks high ──
+
+    private boolean isPart(World world, BlockPos pos, int part) {
+        IBlockState state = world.getBlockState(pos);
+        return state.getBlock() == this && getMetaFromState(state) == part;
+    }
+
+    /** The others onto the lowest. */
+    final void raise(World world, BlockPos pos) {
+        int high = spec.nature().tower().size();
+        for (int i = 1; i < high; i++)
+            world.setBlockState(pos.up(i), getStateFromMeta(i), 2);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(World world, BlockPos pos) {
+        for (int i = 1; i < spec.nature().tower().size(); i++)
+            if (pos.getY() + i >= world.getHeight() || !world.getBlockState(pos.up(i)).getBlock().isReplaceable(world, pos.up(i)))
+                return false;
+        return super.canPlaceBlockAt(world, pos);
+    }
+
+    @Override
+    public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(world, pos, state, placer, stack);
+        raise(world, pos);
+    }
+
+    /** In creative mode nothing is given, whichever part is broken. */
+    @Override
+    public void onBlockHarvested(World world, BlockPos pos, IBlockState state, net.minecraft.entity.player.EntityPlayer player) {
+        int part = part(getMetaFromState(state));
+        if (part > 0 && player.capabilities.isCreativeMode && isPart(world, pos.down(part), 0))
+            world.setBlockToAir(pos.down(part));
+        super.onBlockHarvested(world, pos, state, player);
     }
 
     @Override
@@ -381,12 +447,12 @@ public class SpecBlock extends Block implements Ours {
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return points() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() | (spec.nature().works() && state.getValue(WORKING) ? WORKS : 0) : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : spec.nature().works() && state.getValue(WORKING) ? WORKS : 0;
+        return isTower() ? state.getValue(level(spec)) : points() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() | (spec.nature().works() && state.getValue(WORKING) ? WORKS : 0) : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : spec.nature().works() && state.getValue(WORKING) ? WORKS : 0;
     }
 
     @Override
     public IBlockState getStateFromMeta(int number) {
-        return points() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? (spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState()).withProperty(FACING, Positions.toMc(front(number)))
+        return isTower() ? getDefaultState().withProperty(level(spec), part(number)) : points() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? (spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState()).withProperty(FACING, Positions.toMc(front(number)))
                 : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number))
                 : spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState();
     }
@@ -469,6 +535,8 @@ public class SpecBlock extends Block implements Ours {
     public java.util.ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int number, int fortune) {
         ItemStack loot = Ours.loot(spec, fortune, world.rand);
         java.util.ArrayList<ItemStack> out = new java.util.ArrayList<>();
+        if (part(number) > 0)
+            return out;
         out.add(loot != null ? loot : new ItemStack(this));
         return out;
     }
@@ -525,6 +593,10 @@ public class SpecBlock extends Block implements Ours {
             float from = spec.nature().margin() / 16f;
             setBlockBounds(from, from, from, 1 - from, 1 - from, 1 - from);
         }
+        if (isTower()) {
+            float in = spec.nature().tower().get(part(world.getBlockMetadata(x, y, z))) / 16f;
+            setBlockBounds(in, 0, in, 1 - in, 1, 1 - in);
+        }
         if (!isBud())
             return;
         double[] r = reach(Face.values()[world.getBlockMetadata(x, y, z) % 6]);
@@ -551,6 +623,38 @@ public class SpecBlock extends Block implements Ours {
     public void onNeighborBlockChange(World world, int x, int y, int z, Block from) {
         if (isBud() && !holds(world, x, y, z, world.getBlockMetadata(x, y, z)))
             world.func_147480_a(x, y, z, true);
+        int part = part(world.getBlockMetadata(x, y, z));
+        if (isTower() && (part > 0 && !isPart(world, x, y - 1, z, part - 1) || part < spec.nature().tower().size() - 1 && !isPart(world, x, y + 1, z, part + 1)))
+            world.func_147480_a(x, y, z, true);      // without the part above or below it, it is no more
+    }
+
+    // ── several blocks high ──
+
+    private boolean isPart(World world, int x, int y, int z, int part) {
+        return world.getBlock(x, y, z) == this && world.getBlockMetadata(x, y, z) == part;
+    }
+
+    // the others onto the lowest
+    final void raise(World world, int x, int y, int z) {
+        for (int i = 1; i < spec.nature().tower().size(); i++)
+            world.setBlock(x, y + i, z, this, i, 2);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(World world, int x, int y, int z) {
+        for (int i = 1; i < spec.nature().tower().size(); i++)
+            if (y + i >= world.getHeight() || !world.getBlock(x, y + i, z).isReplaceable(world, x, y + i, z))
+                return false;
+        return super.canPlaceBlockAt(world, x, y, z);
+    }
+
+    // in creative mode nothing is given, whichever part is broken
+    @Override
+    public void onBlockHarvested(World world, int x, int y, int z, int number, net.minecraft.entity.player.EntityPlayer player) {
+        int part = part(number);
+        if (part > 0 && player.capabilities.isCreativeMode && isPart(world, x, y - part, z, 0))
+            world.setBlockToAir(x, y - part, z);
+        super.onBlockHarvested(world, x, y, z, number, player);
     }
 
     private static final Face[] AGAINST_YAW = {Face.NORTH, Face.EAST, Face.SOUTH, Face.WEST};
@@ -559,7 +663,8 @@ public class SpecBlock extends Block implements Ours {
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         if (turns())
             world.setBlockMetadataWithNotify(x, y, z, AGAINST_YAW[MathHelper.floor_double(placer.rotationYaw * 4 / 360 + 0.5) & 3].ordinal(), 2);
-        else if (points() && !isBud())
+        raise(world, x, y, z);
+        if (points() && !isBud())
             world.setBlockMetadataWithNotify(x, y, z, net.minecraft.block.BlockPistonBase.determineOrientation(world, x, y, z, placer), 2);
     }
 

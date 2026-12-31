@@ -293,6 +293,8 @@ public final class ModernStructures implements Structures {
         // the blocks beside it are told only of a machine and of stairs, which turn by them: thousands of plain ones go in at once
         level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() || state.getBlock() instanceof Ours.Stairs ? net.minecraft.world.level.block.Block.UPDATE_ALL
                 : net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        if (state.getBlock() instanceof SpecBlock ours)
+            ours.raise(level(world), Positions.toMc(pos));
         return true;
     }
 

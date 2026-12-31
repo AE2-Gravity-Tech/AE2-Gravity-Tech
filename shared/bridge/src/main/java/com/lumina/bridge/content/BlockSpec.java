@@ -89,49 +89,58 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
 
     /** What stands behind it is seen, and two of the same have no faces between them. */
     public BlockSpec seeThrough() {
-        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(nature.shape, nature.height, nature.margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     public BlockSpec shaped(Shape shape) {
-        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     /** A crystal on a side of another block: so many sixteenths high, and so far in from that block's edges. */
     public BlockSpec asBud(int height, int margin) {
-        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(Shape.BUD, height, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     public BlockSpec giving(Loot loot) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     public BlockSpec growing(Growth growth) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     /** Nothing of it is drawn; so far in from its place's edges it is solid, but others may stand on all its sides as on a whole block. Cannot be mined nor pushed. */
     public BlockSpec asCore(int margin) {
-        return with(new Nature(Shape.CORE, 16 - 2 * margin, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(Shape.CORE, 16 - 2 * margin, margin, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     /** Nothing of it is drawn but its effect, it stands in nobody's way, and it can neither be pointed at nor broken. With no tab it has no item either. */
     public BlockSpec asGhost() {
-        return with(new Nature(Shape.GHOST, 0, 0, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works));
+        return with(new Nature(Shape.GHOST, 0, 0, true, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
     /** Has a second look for while its machine says that it works: {@link Site#working}. */
     public BlockSpec withWorkingLook() {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, true));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, true, nature.tower));
+    }
+
+    /**
+     * Several blocks high, placed and broken as one; the machine is in the lowest. Its looks tell the parts by "part", from 0 up.
+     *
+     * @param margins of each part, from below: so many sixteenths in from the edges its sides are
+     */
+    public BlockSpec asTower(Integer... margins) {
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, nature.fuse, nature.works, java.util.List.of(margins)));
     }
 
     /** What an explosion that takes it sets off. */
     public BlockSpec whenBlown(Blown blown) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, blown, nature.fuse, nature.works));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, blown, nature.fuse, nature.works, nature.tower));
     }
 
     /** Lit as TNT is, and burns as long; then this happens and no explosion. */
     public BlockSpec withFuse(Blown fuse) {
-        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, fuse, nature.works));
+        return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, nature.growth, nature.blown, fuse, nature.works, nature.tower));
     }
 
     /** Something that happens at a place, once. */
@@ -151,10 +160,11 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
      * @param blown  see {@link #whenBlown}
      * @param fuse   see {@link #withFuse}
      * @param works  see {@link #withWorkingLook}
+     * @param tower  see {@link #asTower}; empty for one that is a single block
      */
     public record Nature(Shape shape, int height, int margin, boolean clear, @Nullable Loot loot, @Nullable Growth growth,
-                         @Nullable Blown blown, @Nullable Blown fuse, boolean works) {
-        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null, null, null, false);
+                         @Nullable Blown blown, @Nullable Blown fuse, boolean works, java.util.List<Integer> tower) {
+        static final Nature PLAIN = new Nature(Shape.CUBE, 0, 0, false, null, null, null, null, false, java.util.List.of());
     }
 
     /**

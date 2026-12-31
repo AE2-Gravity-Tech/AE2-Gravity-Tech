@@ -15,4 +15,6 @@ gui.ae2_gvt.generator.
 gui.ae2_gvt.fusion.
 message.ae2_gvt.fusion.
 multiblock.ae2_gvt.fusion_chamber
-gui.ae2_gvt.collider.full
+gui.ae2_gvt.collider.
+multiblock.ae2_gvt.graviton_collider
+message.ae2_gvt.graviton_collider

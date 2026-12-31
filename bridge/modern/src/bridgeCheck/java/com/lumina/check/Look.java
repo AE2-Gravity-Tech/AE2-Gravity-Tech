@@ -88,6 +88,13 @@ final class Look {
         // LOOK=power: the generators, and the fusion generator from afar and near
         if ("power".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 6000;
+        // LOOK=gravitons: a collector and the collider
+        if ("gravitons".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 7000;
+        if (ticks >= 7000) {
+            gravitons(mc);
+            return;
+        }
         if (ticks >= 6000) {
             power(mc);
             return;
@@ -181,6 +188,33 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void gravitons(Minecraft mc) {
+        switch (++ticks) {
+            case 7001 -> stand(mc, 84.6, 103.2, 44.8, 150, 8);
+            case 7070 -> picture(mc, "graviton-tower.png");
+            case 7071 -> stand(mc, 82.5, 101.0, 42.6, 180, 18);
+            case 7100 -> picture(mc, "graviton-core.png");
+            case 7101 -> stand(mc, 110.5, 112, 75.5, 180, 42);
+            case 7210 -> mc.getSingleplayerServer().execute(() -> ShownGravitons.start(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), new OrderStage(mc.getSingleplayerServer().overworld())));
+            case 7250 -> picture(mc, "graviton-ring.png");
+            case 7251 -> stand(mc, 114.5, 105.2, 57.2, 40, 28);
+            case 7280 -> mc.getSingleplayerServer().execute(() -> ShownGravitons.empty(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 7283 -> picture(mc, "graviton-middle.png");
+            case 7284 -> stand(mc, 110.5, 102.4, 71.0, 180, 8);
+            case 7310 -> click(mc, new BlockPos(110, 102, 67), Direction.SOUTH);
+            case 7335 -> mc.getSingleplayerServer().execute(() -> ShownGravitons.empty(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 7350 -> picture(mc, "graviton-screen.png");
+            case 7351 -> mc.player.closeContainer();
+            case 7352 -> command(mc, "time set 18000");
+            case 7353 -> stand(mc, 118.5, 107, 71.5, 135, 24);
+            case 7380 -> mc.getSingleplayerServer().execute(() -> ShownGravitons.empty(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 7420 -> picture(mc, "graviton-night.png");
+            case 7430 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void power(Minecraft mc) {

@@ -25,8 +25,8 @@ final class MachineBlock extends SpecBlock implements EntityBlock {
     }
 
     @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new MachineEntity(this, pos, state);
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return part(state) > 0 ? null : new MachineEntity(this, pos, state);
     }
 
     @Override

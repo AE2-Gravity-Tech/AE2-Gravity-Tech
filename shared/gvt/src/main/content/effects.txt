@@ -9,3 +9,5 @@ starfield_bake
 starfield_sky sky
 factory_hole
 fusion_plasma
+collider_glow
+collector_lens bent

@@ -62,3 +62,5 @@ accretion_generator
 gravity_constrainer
 energy_port
 fusion_controller
+graviton_collector
+graviton_collider

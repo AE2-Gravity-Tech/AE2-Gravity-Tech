@@ -344,6 +344,11 @@ public final class StockAssembly extends Assembly {
         return null;
     }
 
+    /** The network may have more again: the next look is not put off. */
+    public void lookAgain(AssemblyRecipes machine) {
+        nextLook.remove(machine);
+    }
+
     /** A marked recipe that {@code cannot} be done yet, for a controller to get ready for; nothing is drawn for it. */
     public @Nullable AssemblyRecipe waiting(AssemblyRecipes machine, Predicate<AssemblyRecipe> cannot) {
         if (network() != null && working)

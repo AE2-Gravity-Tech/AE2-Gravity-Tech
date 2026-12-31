@@ -26,8 +26,8 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     }
 
     @Override
-    public TileEntity createNewTileEntity(World world, int number) {
-        return new MachineTile(this);
+    public @org.jetbrains.annotations.Nullable TileEntity createNewTileEntity(World world, int number) {
+        return part(number) > 0 ? null : new MachineTile(this);
     }
 
     private static boolean used(World world, TileEntity tile, EntityPlayer player, int side) {
@@ -43,6 +43,11 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     }
 
     //? if >=1.8 {
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return part(getMetaFromState(state)) == 0;
+    }
+
     @Override
     public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         super.onBlockPlacedBy(world, pos, state, placer, stack);
@@ -63,6 +68,11 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     }
     //?} else {
     /*@Override
+    public boolean hasTileEntity(int number) {
+        return part(number) == 0;
+    }
+
+    @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         super.onBlockPlacedBy(world, x, y, z, placer, stack);
         placed(world.getTileEntity(x, y, z), placer);

@@ -166,6 +166,8 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
     }
 
     void send() {
+        if (used == 0)
+            return;     // nothing of this layer now
         if (sent.capacity() < used * BYTES)
             sent = direct(corners.length);
         sent.clear();

@@ -399,6 +399,8 @@ public final class LegacyStructures implements Structures {
         if (wanted.half() != Half.WHOLE && block instanceof BlockSlab)
             state = state.withProperty(BlockSlab.HALF, wanted.half() == Half.UPPER ? BlockSlab.EnumBlockHalf.TOP : BlockSlab.EnumBlockHalf.BOTTOM);
         world.setBlockState(Positions.toMc(pos), state, block.hasTileEntity(state) ? 3 : 2);
+        if (block instanceof SpecBlock ours)
+            ours.raise(world, Positions.toMc(pos));
         //?} else {
         /*if (!net.minecraft.block.Block.blockRegistry.containsKey(here))
             return false;
@@ -406,6 +408,8 @@ public final class LegacyStructures implements Structures {
         int number = wanted.front() != null && block instanceof SpecBlock ours && (ours.turns() || ours.points()) ? wanted.front().ordinal()
                 : block instanceof Ours.Stairs ? Ours.number(wanted.front(), wanted.half() == Half.UPPER) : wanted.half() == Half.UPPER && block instanceof BlockSlab ? 8 : 0;
         world.setBlock(pos.x(), pos.y(), pos.z(), block, number, block.hasTileEntity(number) ? 3 : 2);
+        if (block instanceof SpecBlock ours)
+            ours.raise(world, pos.x(), pos.y(), pos.z());
         *///?}
         // the game itself says nothing of a chunk that no player has been near yet
         if (worlds.containsKey(world))

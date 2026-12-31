@@ -44,3 +44,6 @@ fusion/gravity_dust
 fusion/paradox_alloy_plate
 fusion/paradox_dust
 fusion/singularity
+graviton_collider/antigraviton
+graviton_collider/both
+graviton_collider/graviton

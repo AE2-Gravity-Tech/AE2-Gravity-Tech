@@ -7,9 +7,11 @@ import com.lumina.ae2_gvt.assembly.Assemblies;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.factory.FactoryRecipes;
 import com.lumina.ae2_gvt.factory.Gravitons;
+import com.lumina.ae2_gvt.factory.KindRecipes;
 import com.lumina.ae2_gvt.factory.LargeFactory;
 import com.lumina.ae2_gvt.fusion.FusionController;
-import com.lumina.ae2_gvt.fusion.Reactions;
+import com.lumina.ae2_gvt.graviton.Collector;
+import com.lumina.ae2_gvt.graviton.Collider;
 import com.lumina.ae2_gvt.hole.Hole;
 import com.lumina.ae2_gvt.hole.HoleRecipes;
 import com.lumina.ae2_gvt.hub.Hub;
@@ -44,6 +46,8 @@ public final class GravityTech implements ModContent {
         LargeFactory.register(registrar);
         Generator.register(registrar);
         FusionController.register(registrar);
+        Collector.register(registrar);
+        Collider.register(registrar);
     }
 
     @Override
@@ -55,9 +59,10 @@ public final class GravityTech implements ModContent {
         HubStructure.register();
         LargeFactory.start();
         FusionController.start();
+        Collider.start();
         HoleRecipes.start(platform);
         FactoryRecipes.start(platform);
-        Reactions.start(platform);
+        KindRecipes.start(platform);
         Rift.start(platform);
         Aftermath.start(platform.structures());
         Twinstar.start(platform);

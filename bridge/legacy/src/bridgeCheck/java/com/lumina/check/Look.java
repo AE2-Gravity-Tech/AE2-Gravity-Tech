@@ -91,6 +91,13 @@ public final class Look {
         // LOOK=power: the generators, and the fusion generator from afar and near
         if ("power".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 6000;
+        // LOOK=gravitons: a collector and the collider
+        if ("gravitons".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 7000;
+        if (ticks >= 7000) {
+            gravitons(mc);
+            return;
+        }
         if (ticks >= 6000) {
             power(mc);
             return;
@@ -233,6 +240,72 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private void gravitons(Minecraft mc) {
+        switch (++ticks) {
+            case 7001:
+                stand(mc, 84.6, 103.2, 44.8, 150, 8);
+                break;
+            case 7070:
+                picture(mc, "graviton-tower.png");
+                break;
+            case 7071:
+                stand(mc, 82.5, 101.0, 42.6, 180, 18);
+                break;
+            case 7100:
+                picture(mc, "graviton-core.png");
+                break;
+            case 7101:
+                stand(mc, 110.5, 112, 75.5, 180, 42);
+                break;
+            case 7210:
+                onServer(mc, () -> ShownGravitons.start(world(mc), stage(mc)));
+                break;
+            case 7250:
+                picture(mc, "graviton-ring.png");
+                break;
+            case 7251:
+                stand(mc, 114.5, 105.2, 57.2, 40, 28);
+                break;
+            case 7280:
+                onServer(mc, () -> ShownGravitons.empty(world(mc)));
+                break;
+            case 7283:
+                picture(mc, "graviton-middle.png");
+                break;
+            case 7284:
+                stand(mc, 110.5, 102.4, 71.0, 180, 8);
+                break;
+            case 7310:
+                click(mc, 110, 102, 67, 3);
+                break;
+            case 7335:
+                onServer(mc, () -> ShownGravitons.empty(world(mc)));
+                break;
+            case 7350:
+                picture(mc, "graviton-screen.png");
+                break;
+            case 7351:
+                close(mc);
+                break;
+            case 7352:
+                time(mc, 18000);
+                break;
+            case 7353:
+                stand(mc, 118.5, 107, 71.5, 135, 24);
+                break;
+            case 7380:
+                onServer(mc, () -> ShownGravitons.empty(world(mc)));
+                break;
+            case 7420:
+                picture(mc, "graviton-night.png");
+                break;
+            case 7430:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
 
     private void power(Minecraft mc) {
         switch (++ticks) {

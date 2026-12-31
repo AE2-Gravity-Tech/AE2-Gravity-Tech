@@ -23,3 +23,4 @@ gui/generator_plain
 gui/fusion_controller
 block/energy_port_overlay
 block/antigravity_window_lit
+gui/graviton_collider

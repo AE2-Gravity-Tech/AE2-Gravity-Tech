@@ -2,6 +2,7 @@ package com.lumina.ae2_gvt.fusion;
 
 import com.lumina.ae2_gvt.assembly.AssemblyRecipe;
 import com.lumina.ae2_gvt.factory.FactoryRecipe;
+import com.lumina.ae2_gvt.factory.KindRecipes;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkPattern.Stack;
 import org.jetbrains.annotations.Nullable;
@@ -18,6 +19,8 @@ import java.util.Set;
  * @param power       while it runs the energy burnt comes back so many times
  */
 record Reaction(FactoryRecipe makes, int temperature, double power) implements AssemblyRecipe {
+    static final KindRecipes<Reaction> ALL = new KindRecipes<>("fusion", (file, makes) -> new Reaction(makes, file.getInt("temperature"), file.getDouble("power")), Reaction::makes);
+
     @Override
     public String id() {
         return makes.id();

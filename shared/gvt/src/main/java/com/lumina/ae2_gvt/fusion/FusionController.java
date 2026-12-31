@@ -235,7 +235,7 @@ public final class FusionController implements Machine {
     }
 
     private @Nullable Reaction reaction(Order order) {
-        return Reactions.ALL.find(order.id);
+        return Reaction.ALL.find(order.id);
     }
 
     private boolean isHot(AssemblyRecipe recipe) {
@@ -253,12 +253,12 @@ public final class FusionController implements Machine {
                 if (assembly == null || assembly.network() == null || assembly instanceof StockAssembly != stock)
                     continue;
                 if (assembly instanceof StockAssembly from) {
-                    work = from.next(Reactions.ALL, this::isHot, MOST_RUNS, this);
+                    work = from.next(Reaction.ALL, this::isHot, MOST_RUNS, this);
                     if (work != null) {
                         reaction = reaction(work);
                         return;
                     }
-                    if (reaction == null && from.waiting(Reactions.ALL, r -> !isHot(r)) instanceof Reaction cold)
+                    if (reaction == null && from.waiting(Reaction.ALL, r -> !isHot(r)) instanceof Reaction cold)
                         reaction = cold;
                     continue;
                 }

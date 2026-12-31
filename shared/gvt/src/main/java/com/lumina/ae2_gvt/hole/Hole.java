@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.hole;
 
 import com.lumina.ae2_gvt.GravityTech;
+import com.lumina.ae2_gvt.graviton.Collector;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.material.Buds;
 import com.lumina.ae2_gvt.material.Materials;
@@ -34,6 +35,8 @@ public final class Hole implements Machine {
     /** What touches it; a little more than itself, for what lies on it. */
     public static final double RADIUS = 0.35;
     static final double TOUCH = RADIUS + 0.05;
+    /** Gravitons it lets go, a white one antigravitons: for each step a crystal on it grows, and when it is blown up. */
+    public static final int FOR_A_STEP = 16, WHEN_BLOWN = 128;
     /** One in so many random ticks. */
     private static final int GROWS = 5;
 
@@ -63,7 +66,10 @@ public final class Hole implements Machine {
     private static BlockSpec spec(String id, boolean white) {
         return BlockSpec.of(id, GravityTech.ID, BlockSpec.Material.STONE, -1, 0).asCore(MARGIN).withMachine(site -> new Hole(site, white))
                 .giving(new BlockSpec.Loot(Materials.full("chaos_matter"), false, false)).growing((world, pos, below) -> grow(world, pos, below, white))
-                .whenBlown(Ripples::burst);
+                .whenBlown((world, pos) -> {
+                    Ripples.burst(world, pos);
+                    Collector.release(world, pos, white, WHEN_BLOWN);
+                });
     }
 
     private static void grow(World world, Pos pos, IntUnaryOperator below, boolean white) {
@@ -72,6 +78,7 @@ public final class Hole implements Machine {
         if (Buds.grow(world, pos, Face.values()[below.applyAsInt(6)], white ? "antigravity" : "gravity")) {
             hole.nutrients--;
             hole.site.changed();
+            Collector.release(world, pos, white, FOR_A_STEP);
         }
     }
 

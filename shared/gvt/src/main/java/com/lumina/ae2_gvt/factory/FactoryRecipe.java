@@ -56,18 +56,24 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
         }
     }
 
+    /** Gravitons, as AE2 writes what is no item. */
+    private static @Nullable Key matter(Data in) {
+        return Hub.items.named(GravityTech.ID + ":" + in.getString("id"));
+    }
+
     /** Null when it makes something that is not in this game. */
     public static @Nullable FactoryRecipe read(Data in) {
         List<Stack> outputs = new ArrayList<>();
         for (Data out : in.getList("results")) {
-            Key key = Hub.items.named(out.getString("id"));
+            boolean matter = out.contains("#");
+            Key key = matter ? matter(out) : Hub.items.named(out.getString("id"));
             if (key == null)
                 return null;
-            outputs.add(new Stack(key, Math.max(1, out.getInt("count"))));
+            outputs.add(new Stack(key, Math.max(1, matter ? out.getLong("#") : out.getInt("count"))));
         }
         List<Part> inputs = Part.read(in.getList("ingredients"));
-        for (Data matter : in.getList("keys")) {        // gravitons, as AE2 writes what is no item
-            Key key = Hub.items.named(GravityTech.ID + ":" + matter.getString("id"));
+        for (Data matter : in.getList("keys")) {
+            Key key = matter(matter);
             if (key == null)
                 return null;
             inputs.add(new Part(key, Math.max(1, matter.getLong("#"))));

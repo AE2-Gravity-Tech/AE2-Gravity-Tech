@@ -77,7 +77,7 @@ final class Tower {
                 // the same from every side
                 .transforms(List.of(Transform.IDENTITY)).hatchKinds(HubStructure.PORT, ENERGY_PORT, Assemblies.PATTERN, Assemblies.STOCK)
                 .limit(TO_NETWORK, 1, Integer.MAX_VALUE).build(), Map.of("part", FRAME, "light", GravityTech.ID + ":" + LIT));
-        Assemblies.serve(ID, Reactions.ALL);
+        Assemblies.serve(ID, Reaction.ALL);
     }
 
     private static boolean isOne(Block block, String id) {

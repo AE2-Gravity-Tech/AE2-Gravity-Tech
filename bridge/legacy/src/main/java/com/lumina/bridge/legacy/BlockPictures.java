@@ -144,6 +144,13 @@ public final class BlockPictures {
                         return world.getBlock(x, y, z) == block && world.getBlockMetadata(x, y, z) == number;
                     }
                 });
+            if (block.isTower())
+                property(block, new Named("part", "0") {
+                    @Override
+                    public String getValue(IBlockAccess world, int x, int y, int z) {
+                        return String.valueOf(block.part(world.getBlockMetadata(x, y, z)));
+                    }
+                });
             if (block.spec.nature().works())
                 property(block, new Named("working", "false") {
                     @Override

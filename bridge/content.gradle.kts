@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 21)
+    inputs.property("rules", 22)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -42,8 +42,11 @@ val convert = tasks.register("contentResources") {
         }
         fun names(path: String) = newest.resolve(path).also { asked += it.relativeTo(from ?: taken).invariantSeparatorsPath }
 
+        val glass = "ae2:block/glass/quartz_glass_frame1111"       // AE2 has that in every version, in 1.7.10 the only frame there is
+
         /** Texture names of the models this AE2 does not have, as ours. */
-        fun named(texture: Any?) = if (number < 2100) standIns[texture] ?: texture else texture
+        fun named(texture: Any?) = if (texture == glass) (when (number) { 710 -> "appliedenergistics2:blocks/BlockQuartzGlassFrame"; 1202 -> "appliedenergistics2:blocks/glass/quartz_glass_frame1111"; else -> glass })
+            else if (number < 2100) standIns[texture] ?: texture else texture
 
         /** Its width in the height, where that is no picture for this version: before 1.13 all are square, or move. */
         fun squeezed(id: String): Double {
@@ -128,7 +131,7 @@ val convert = tasks.register("contentResources") {
             (json["textures"] as Map<*, *>?)?.let { t ->
                 json["textures"] = t.mapValues { named(it.value) }.onEach { texture(it.value as String) }
             }
-            check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") }) { "$id: AE2 has no such picture in $minecraft" }
+            check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") && it != glass }) { "$id: AE2 has no such picture in $minecraft" }
             if (number < 1300 && json["elements"] != null && json["textures"] != null && (json["textures"] as Map<*, *>).values.any { squeezed(it as String) > 1 })
                 json["elements"] = narrow(json)
             if (number >= 260100 || number < 1300)
