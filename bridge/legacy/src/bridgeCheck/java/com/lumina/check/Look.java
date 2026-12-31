@@ -97,6 +97,13 @@ public final class Look {
         // LOOK=elevator: the space elevator from afar and near, and its screens
         if ("elevator".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 8000;
+        // LOOK=wear: the antigravity armour, its modules, the quantum controllers and the detector in a hand
+        if ("wear".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 9000;
+        if (ticks >= 9000) {
+            wear(mc);
+            return;
+        }
         if (ticks >= 8000) {
             elevator(mc);
             return;
@@ -247,6 +254,100 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private static void dress(EntityPlayerMP player) {
+        com.lumina.bridge.key.Key[] pieces = ShownWear.pieces();
+        for (int i = 0; i < pieces.length; i++) {
+            net.minecraft.item.ItemStack stack = pieces[i].handle(Keys.ItemHandle.class).toStack(1);
+            //? if >=1.8 {
+            player.inventory.armorInventory.set(3 - i, stack);
+            //?} else {
+            /*player.inventory.armorInventory[3 - i] = stack;
+            *///?}
+        }
+        for (int slot = 0; slot < 9; slot++)
+            player.inventory.setInventorySlotContents(slot, Hub.items.named("ae2_gvt:gravity_wave_detector").handle(Keys.ItemHandle.class).toStack(1));
+        player.inventory.setInventorySlotContents(9, Hub.items.named("ae2_gvt:armor_module_night_vision").handle(Keys.ItemHandle.class).toStack(1));
+        player.inventory.setInventorySlotContents(10, Hub.items.named("ae2_gvt:armor_module_strength").handle(Keys.ItemHandle.class).toStack(1));
+        player.inventoryContainer.detectAndSendChanges();
+    }
+
+    private static void fly(Minecraft mc, boolean flies) {
+        //? if >=1.8 {
+        mc.player.capabilities.isFlying = flies;
+        //?} else {
+        /*mc.thePlayer.capabilities.isFlying = flies;
+        *///?}
+    }
+
+    private void wear(Minecraft mc) {
+        switch (++ticks) {
+            case 9001:
+                onServer(mc, () -> dress(onServer(mc)));
+                break;
+            case 9002:
+                stand(mc, 60.5, 102, 113.5, 180, 0);
+                break;
+            case 9040:
+                mc.gameSettings.thirdPersonView = 2;
+                break;
+            case 9060:
+                picture(mc, "wear.png");
+                break;
+            case 9061:
+                fly(mc, true);
+                break;
+            case 9062:
+                stand(mc, 60.5, 106, 113.5, 180, 0);
+                break;
+            case 9100:
+                picture(mc, "wear-fly.png");
+                break;
+            case 9101:
+                fly(mc, false);
+                break;
+            case 9102:
+                mc.gameSettings.thirdPersonView = 0;
+                break;
+            case 9103:
+                stand(mc, 61.5, 102, 115.5, 0, 20);
+                break;
+            case 9135:
+                picture(mc, "wear-quantum.png");
+                break;
+            case 9136:
+                click(mc, 61, 101, 120, 2);
+                break;
+            case 9165:
+                picture(mc, "wear-quantum-screen.png");
+                break;
+            case 9166:
+                close(mc);
+                break;
+            case 9170:
+                net.minecraft.client.settings.KeyBinding.onTick(org.lwjgl.input.Keyboard.KEY_M);
+                break;
+            case 9200:
+                picture(mc, "wear-modules.png");
+                break;
+            case 9201:
+                close(mc);
+                break;
+            case 9202:
+                stand(mc, 61.5, 102, 145.5, 0, 20);
+                break;
+            case 9204:
+                click(mc, 61, 101, 150, 2);
+                break;
+            case 9240:
+                picture(mc, "wear-slave-screen.png");
+                break;
+            case 9250:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
 
     private void elevator(Minecraft mc) {
         switch (++ticks) {

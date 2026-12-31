@@ -662,9 +662,9 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
         return node;
     }
 
-    private @Nullable IGridNode cabled() {
+    private @Nullable IGridNode cabled(int side) {
         for (Ae2Node node : nodes)
-            if (node.spec.cables())
+            if (node.spec.cables() && (node.spec.only() == null || node.spec.only().ordinal() == side))
                 return node.node;
         return null;
     }
@@ -672,7 +672,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     //? if >=1.8 {
     @Override
     public @Nullable IGridNode getGridNode(AEPartLocation side) {
-        return cabled();
+        return cabled(side.ordinal());
     }
 
     @Override
@@ -687,7 +687,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     //?} else {
     /*@Override
     public IGridNode getGridNode(ForgeDirection side) {
-        return cabled();
+        return cabled(side.ordinal());
     }
 
     @Override

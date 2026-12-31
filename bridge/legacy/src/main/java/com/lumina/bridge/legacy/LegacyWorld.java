@@ -82,6 +82,11 @@ final class LegacyWorld implements World {
     }
 
     @Override
+    public com.lumina.bridge.network.@Nullable Channels channels(Pos pos) {
+        return OwnController.channels(world, pos);
+    }
+
+    @Override
     public long getGameTime() {
         return world.getTotalWorldTime();
     }

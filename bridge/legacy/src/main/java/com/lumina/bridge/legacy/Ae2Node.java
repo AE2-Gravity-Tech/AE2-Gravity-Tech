@@ -134,6 +134,31 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
     }
 
     @Override
+    public boolean linkTo(com.lumina.bridge.port.World world, Pos controller) {
+        IGridNode there = OwnController.node(((LegacyWorld) world).world, controller);
+        if (gone || there == null)
+            return false;
+        for (IGridConnection c : node.getConnections())
+            if (c.getOtherSide(node) == there)
+                return true;
+        return linkTo(there);
+    }
+
+    private static List<IGridConnection> copy(Iterable<IGridConnection> of) {
+        List<IGridConnection> out = new ArrayList<>();
+        of.forEach(out::add);
+        return out;
+    }
+
+    @Override
+    public void unlinkAll() {
+        if (!gone)
+            for (IGridConnection c : copy(node.getConnections()))
+                if (!c.hasDirection())
+                    c.destroy();
+    }
+
+    @Override
     public boolean isLinked(NetworkNode other) {
         return to(other) != null;
     }
@@ -280,6 +305,8 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
 
     @Override
     public EnumSet<EnumFacing> getConnectableSides() {
+        if (spec.only() != null)
+            return EnumSet.of(com.lumina.bridge.Positions.toMc(spec.only()));
         return spec.cables() ? EnumSet.allOf(EnumFacing.class) : EnumSet.noneOf(EnumFacing.class);
     }
     //?} else {
@@ -295,6 +322,8 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
 
     @Override
     public EnumSet<ForgeDirection> getConnectableSides() {
+        if (spec.only() != null)
+            return EnumSet.of(com.lumina.bridge.Positions.toMc(spec.only()));
         return spec.cables() ? EnumSet.range(ForgeDirection.DOWN, ForgeDirection.EAST) : EnumSet.noneOf(ForgeDirection.class);
     }
     *///?}

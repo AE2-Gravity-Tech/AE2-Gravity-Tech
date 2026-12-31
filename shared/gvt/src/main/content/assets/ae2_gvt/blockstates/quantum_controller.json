@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "state=offline,type=block": {
+      "model": "ae2_gvt:block/quantum_controller/block_offline"
+    },
+    "state=online,type=block": {
+      "model": "ae2_gvt:block/quantum_controller/block_online"
+    },
+    "state=conflicted,type=block": {
+      "model": "ae2_gvt:block/quantum_controller/block_conflicted"
+    },
+    "state=offline,type=column_x": {
+      "model": "ae2_gvt:block/quantum_controller/column_x_offline"
+    },
+    "state=online,type=column_x": {
+      "model": "ae2_gvt:block/quantum_controller/column_x_online"
+    },
+    "state=conflicted,type=column_x": {
+      "model": "ae2_gvt:block/quantum_controller/column_x_conflicted"
+    },
+    "state=offline,type=column_y": {
+      "model": "ae2_gvt:block/quantum_controller/column_offline"
+    },
+    "state=online,type=column_y": {
+      "model": "ae2_gvt:block/quantum_controller/column_online"
+    },
+    "state=conflicted,type=column_y": {
+      "model": "ae2_gvt:block/quantum_controller/column_conflicted"
+    },
+    "state=offline,type=column_z": {
+      "model": "ae2_gvt:block/quantum_controller/column_z_offline"
+    },
+    "state=online,type=column_z": {
+      "model": "ae2_gvt:block/quantum_controller/column_z_online"
+    },
+    "state=conflicted,type=column_z": {
+      "model": "ae2_gvt:block/quantum_controller/column_z_conflicted"
+    },
+    "state=offline,type=inside_a": {
+      "model": "ae2_gvt:block/quantum_controller/inside_a"
+    },
+    "state=online,type=inside_a": {
+      "model": "ae2_gvt:block/quantum_controller/inside_a"
+    },
+    "state=conflicted,type=inside_a": {
+      "model": "ae2_gvt:block/quantum_controller/inside_a_conflicted"
+    },
+    "state=offline,type=inside_b": {
+      "model": "ae2_gvt:block/quantum_controller/inside_b"
+    },
+    "state=online,type=inside_b": {
+      "model": "ae2_gvt:block/quantum_controller/inside_b"
+    },
+    "state=conflicted,type=inside_b": {
+      "model": "ae2_gvt:block/quantum_controller/inside_b_conflicted"
+    }
+  }
+}

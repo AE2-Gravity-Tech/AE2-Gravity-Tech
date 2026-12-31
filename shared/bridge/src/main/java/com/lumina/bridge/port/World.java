@@ -58,6 +58,11 @@ public interface World {
         return side == null ? machine(pos) : null;
     }
 
+    /** Of the network whose ME controller, or one of our blocks, stands there; null for no network. */
+    default com.lumina.bridge.network.@org.jetbrains.annotations.Nullable Channels channels(Pos pos) {
+        return null;
+    }
+
     /** The position together with this world, to keep for later. */
     Place place(Pos pos);
 }

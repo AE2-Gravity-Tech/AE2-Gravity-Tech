@@ -536,7 +536,7 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     @Override
     public @Nullable IGridNode getGridNode(Direction side) {
         for (Ae2Node node : nodes)
-            if (node.spec.cables())
+            if (node.spec.cables() && (node.spec.only() == null || Positions.toMc(node.spec.only()) == side))
                 return node.node.getNode();
         return null;
     }

@@ -1,0 +1,9 @@
+{
+  "parent": "ae2:block/controller/controller_block_lights",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "block": "ae2_gvt:block/quantum_controller/inside_a_powered",
+    "lights": "ae2_gvt:block/quantum_controller/controller_conflict",
+    "particle": "ae2_gvt:block/quantum_controller/controller"
+  }
+}

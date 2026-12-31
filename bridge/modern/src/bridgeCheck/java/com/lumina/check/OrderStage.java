@@ -481,6 +481,28 @@ final class OrderStage implements OrderCheck.Stage {
         return level.getBlockState(Positions.toMc(pos)).toString();
     }
 
+    @Override
+    public com.lumina.bridge.content.Wearer wearer(Pos at, Key... worn) {
+        ServerPlayer player = player();
+        player.setPos(at.x() + 0.5, at.y(), at.z() + 0.5);
+        var places = List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET);
+        for (int i = 0; i < places.size(); i++)
+            player.setItemSlot(places.get(i), i < worn.length ? stack(worn[i], 1) : ItemStack.EMPTY);
+        return com.lumina.bridge.modern.Wearers.of(player);
+    }
+
+    @Override
+    public void wearerTick() {
+        player().tickCount++;
+        com.lumina.bridge.modern.Wearers.tick(player());
+    }
+
+    @Override
+    public float strike(String how, float amount) {
+        var by = player().damageSources();
+        return how.equals("fall") ? com.lumina.bridge.modern.Wearers.lands(player()) ? 0 : amount : com.lumina.bridge.modern.Wearers.hurt(player(), how.equals("fire") ? by.onFire() : by.magic(), amount);
+    }
+
     private ServerPlayer player() {
         return FakePlayerFactory.getMinecraft(level);
     }

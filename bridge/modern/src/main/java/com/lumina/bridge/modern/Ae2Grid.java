@@ -83,8 +83,7 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
     @Override
     public void onServerEndTick() {
         drives.tick(all.storage);
-        if (!hosts.isEmpty())
-            engine.tick();
+        engine.tick();
     }
 
     private final class Net implements Network {

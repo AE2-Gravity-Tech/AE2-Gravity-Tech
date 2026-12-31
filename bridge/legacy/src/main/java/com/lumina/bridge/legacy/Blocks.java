@@ -123,6 +123,31 @@ public final class Blocks implements Registrar {
         add(spec.id(), spec.tab(), item);
     }
 
+    final List<OwnController> controllers = new ArrayList<>();
+
+    @Override
+    public void controller(com.lumina.bridge.content.ControllerSpec spec) {
+        OwnController block = new OwnController(spec);
+        controllers.add(block);
+        block.setCreativeTab(tabs.get(spec.tab()));
+        //? if >=1.8 {
+        block.setTranslationKey(ModId.ID + "." + spec.id());
+        //?} else {
+        /*block.setBlockName(ModId.ID + "." + spec.id());
+        GameRegistry.registerBlock(block, spec.id());
+        *///?}
+    }
+
+    @Override
+    public void armor(com.lumina.bridge.content.ArmorSpec spec) {
+        add(spec.id(), spec.tab(), new WornItem(spec));
+    }
+
+    @Override
+    public void key(com.lumina.bridge.content.KeySpec spec) {
+        Wearers.KEYS.put(spec.id(), spec);
+    }
+
     java.util.Collection<Item> items() {
         return items.values();
     }
@@ -180,6 +205,8 @@ public final class Blocks implements Registrar {
     //? if >=1.8 {
     @SubscribeEvent
     public void blocks(RegistryEvent.Register<Block> event) {
+        for (OwnController block : controllers)
+            event.getRegistry().register(block.setRegistryName(ModId.ID, block.spec.id()));
         for (Block block : blocks) {
             event.getRegistry().register(block.setRegistryName(ModId.ID, Ours.of(block).id()));
             if (block instanceof Ours.Slab slab)
@@ -189,6 +216,8 @@ public final class Blocks implements Registrar {
 
     @SubscribeEvent
     public void items(RegistryEvent.Register<Item> event) {
+        for (OwnController block : controllers)
+            event.getRegistry().register(new ItemBlock(block).setRegistryName(block.getRegistryName()));
         for (Block block : blocks)
             if (Ours.of(block).tab() != null)
                 event.getRegistry().register((block instanceof Ours.Slab slab ? new net.minecraft.item.ItemSlab(slab, slab, slab.other) : new ItemBlock(block))

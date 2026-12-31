@@ -36,6 +36,7 @@ public final class BlockCheck {
     private GravitonCheck gravitons;
     private ElevatorCheck elevator;
     private StorageCheck storage;
+    private QuantumCheck quantum;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -80,12 +81,13 @@ public final class BlockCheck {
                 stage.load(GravitonCheck.RING, 12);
                 stage.load(ElevatorCheck.FOOT, 48);
                 stage.load(StorageCheck.DRIVE, 4);
+                stage.load(QuantumCheck.MASTER, 40);
             }
             // structures are looked for once a second
             if (world.getGameTime() - since < 60)
                 return null;
             after();
-            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world) + GravitonCheck.after(world) + ElevatorCheck.after(world, stage) + StorageCheck.after(world, stage);
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world) + GravitonCheck.after(world) + ElevatorCheck.after(world, stage) + StorageCheck.after(world, stage) + QuantumCheck.after(world, stage);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -97,10 +99,10 @@ public final class BlockCheck {
             return null;
         if (holes == null) {
             later();
-            passed += MaterialCheck.run(world, stage);
+            passed += MaterialCheck.run(world, stage) + WearCheck.run(world, stage);
             holes = new HoleCheck(world, stage);
         }
-        int more = storage != null ? storage.tick() : elevator != null ? elevator.tick() : gravitons != null ? gravitons.tick() : fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
+        int more = quantum != null ? quantum.tick() : storage != null ? storage.tick() : elevator != null ? elevator.tick() : gravitons != null ? gravitons.tick() : fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
         if (more == 0)
             return null;
         passed += more;
@@ -132,15 +134,21 @@ public final class BlockCheck {
             storage = new StorageCheck(world, stage);
             return null;
         }
+        if (quantum == null) {
+            quantum = new QuantumCheck(world, stage);
+            return null;
+        }
         return "blocks passed: " + passed + " answers";
     }
 
     /** For trying one part of it by itself: CHECK=storage. */
     private @org.jetbrains.annotations.Nullable String only(String name) {
         if (alone == null)
-            alone = name.equals("storage") ? new StorageCheck(world, stage)::tick : name.equals("elevator") ? new ElevatorCheck(world, stage)::tick : name.equals("gravitons") ? new GravitonCheck(world, stage)::tick
+            alone = name.equals("quantum") ? new QuantumCheck(world, stage)::tick : name.equals("storage") ? new StorageCheck(world, stage)::tick : name.equals("elevator") ? new ElevatorCheck(world, stage)::tick : name.equals("gravitons") ? new GravitonCheck(world, stage)::tick
                     : name.equals("fusion") ? new FusionCheck(world, stage)::tick : name.equals("power") ? new PowerCheck(world, stage)::tick : name.equals("large") ? new LargeFactoryCheck(world, stage)::tick
                     : new FactoryCheck(world, stage)::tick;
+        if (name.equals("quantum") && passed == 0)
+            passed = WearCheck.run(world, stage);
         int answers = alone.getAsInt();
         return answers == 0 ? null : name + " passed: " + answers + " answers";
     }

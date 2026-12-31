@@ -1,0 +1,26 @@
+{
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:singular_computing_unit",
+      "count": 4
+    },
+    {
+      "item": "ae2:engineering_processor",
+      "count": 16
+    },
+    {
+      "item": "minecraft:ender_chest",
+      "count": 1
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2_gvt:network_core",
+      "count": 1
+    }
+  ],
+  "time": 200,
+  "energy": 50000,
+  "antigravitons": 256
+}

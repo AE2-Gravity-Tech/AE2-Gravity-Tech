@@ -1,0 +1,26 @@
+{
+  "type": "ae2_gvt:gravity_processing",
+  "ingredients": [
+    {
+      "item": "ae2_gvt:imaginary_computing_unit",
+      "count": 8
+    },
+    {
+      "item": "ae2_gvt:singular_computing_unit",
+      "count": 4
+    },
+    {
+      "item": "ae2_gvt:antigravity_circuit",
+      "count": 16
+    }
+  ],
+  "results": [
+    {
+      "id": "ae2_gvt:sensor_core",
+      "count": 1
+    }
+  ],
+  "time": 200,
+  "energy": 50000,
+  "antigravitons": 256
+}

@@ -175,6 +175,37 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public com.lumina.bridge.content.Wearer wearer(Pos at, Key... worn) {
+        EntityPlayerMP player = player();
+        player.setPosition(at.x() + 0.5, at.y(), at.z() + 0.5);
+        for (int i = 0; i < 4; i++) {
+            ItemStack stack = i < worn.length ? worn[i].handle(Keys.ItemHandle.class).toStack(1) : null;
+            //? if >=1.8 {
+            player.inventory.armorInventory.set(3 - i, stack == null ? ItemStack.EMPTY : stack);
+            //?} else {
+            /*player.inventory.armorInventory[3 - i] = stack;
+            *///?}
+        }
+        return com.lumina.bridge.legacy.Wearers.of(player);
+    }
+
+    @Override
+    public void wearerTick() {
+        player().ticksExisted++;
+        com.lumina.bridge.legacy.Wearers.tick(player());
+    }
+
+    @Override
+    public float strike(String how, float amount) {
+        //? if >=1.8 {
+        net.minecraft.util.DamageSource by = how.equals("fire") ? net.minecraft.util.DamageSource.ON_FIRE : net.minecraft.util.DamageSource.MAGIC;
+        //?} else {
+        /*net.minecraft.util.DamageSource by = how.equals("fire") ? net.minecraft.util.DamageSource.onFire : net.minecraft.util.DamageSource.magic;
+        *///?}
+        return how.equals("fall") ? com.lumina.bridge.legacy.Wearers.lands(player()) ? 0 : amount : com.lumina.bridge.legacy.Wearers.hurt(player(), by, amount);
+    }
+
+    @Override
     public void patterns(Pos provider, List<Key> patterns) {
         TileInterface tile = (TileInterface) tile(provider);
         for (int i = 0; i < patterns.size(); i++) {

@@ -40,6 +40,11 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
         return new BlockSpec(id, tab, material, hardness, resistance, false, 0, Turn.NONE, false, false, null, null, null, null, Nature.PLAIN);
     }
 
+    /** Nobody has it: it is only what another block becomes. */
+    public BlockSpec inNoTab() {
+        return new BlockSpec(id, null, material, hardness, resistance, needsTool, light, turn, band, formed, joined, over, effect, machine, nature);
+    }
+
     public BlockSpec withTool() {
         return new BlockSpec(id, tab, material, hardness, resistance, true, light, turn, band, formed, joined, over, effect, machine, nature);
     }

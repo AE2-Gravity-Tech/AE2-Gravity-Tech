@@ -50,6 +50,8 @@ class Ae2Node implements NetworkNode, IActionHost {
         if (spec.dense())
             flags.add(GridFlags.DENSE_CAPACITY);
         node = GridHelper.createManagedNode(this, LISTENER).setInWorldNode(spec.cables()).setFlags(flags.toArray(new GridFlags[0])).setIdlePowerUsage(1);
+        if (spec.only() != null)
+            node.setExposedOnSides(java.util.EnumSet.of(Positions.toMc(spec.only())));
         if (spec.source() != null) {
             node.setIdlePowerUsage(0);
             node.addService(appeng.api.storage.IStorageProvider.class, mounts -> mounts.mount(new CellItem.Added(spec.source().storage(), net.minecraft.network.chat.Component.empty())));
@@ -155,6 +157,31 @@ class Ae2Node implements NetworkNode, IActionHost {
         IGridConnection c = to(other);
         if (c != null)
             c.destroy();
+    }
+
+    @Override
+    public boolean linkTo(com.lumina.bridge.port.World world, Pos controller) {
+        IGridNode own = node.getNode(), there = OwnController.node(((ModernWorld) world).level(), controller);
+        if (own == null || there == null)
+            return false;
+        for (IGridConnection c : own.getConnections())
+            if (c.getOtherSide(own) == there)
+                return true;
+        try {
+            GridHelper.createConnection(own, there);
+            return true;
+        } catch (IllegalStateException e) {     // the other's security, or it is just going
+            return false;
+        }
+    }
+
+    @Override
+    public void unlinkAll() {
+        IGridNode own = node.getNode();
+        if (own != null)
+            for (IGridConnection c : List.copyOf(own.getConnections()))
+                if (!c.isInWorld())
+                    c.destroy();
     }
 
     @Override

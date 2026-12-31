@@ -25,12 +25,21 @@ import net.minecraft.world.InteractionResultHolder;
 import java.util.List;
 
 /** An item with a {@link Tool}. */
-final class ToolItem extends Item {
+public final class ToolItem extends Item {
     private final Tool tool;
+
+    /** Those whose picture points somewhere. */
+    static final java.util.List<ToolItem> NEEDLES = new java.util.ArrayList<>();
+
+    public static java.util.List<ToolItem> needles() {
+        return NEEDLES;
+    }
 
     ToolItem(Tool tool, Properties properties) {
         super(properties);
         this.tool = tool;
+        if (tool.isNeedle())
+            NEEDLES.add(this);
     }
 
     private record Stack(ItemStack stack, Player by) implements Tool.Held {
@@ -49,6 +58,19 @@ final class ToolItem extends Item {
             if (!by.getAbilities().instabuild)
                 stack.shrink(1);
         }
+    }
+
+    /** The picture of one that points somewhere, for who holds it. On the player's computer. */
+    public int picture(ItemStack stack, net.minecraft.world.entity.@org.jetbrains.annotations.Nullable Entity by) {
+        net.minecraft.world.entity.Entity who = by != null ? by : com.lumina.bridge.modern.client.ClientEntry.player();
+        if (who == null)
+            return 0;
+        //? if >=26.1 {
+        /*String world = who.level().dimension().identifier().toString();
+        *///?} else {
+        String world = who.level().dimension().location().toString();
+        //?}
+        return com.lumina.bridge.look.Needle.picture(tool.pointsAt(read(stack), world), who.getX(), who.getZ(), who.getYRot());
     }
 
     /** What ours keep on a stack. */
@@ -99,7 +121,7 @@ final class ToolItem extends Item {
 
     private void held(ItemStack stack, net.minecraft.world.entity.Entity by) {
         if (by instanceof ServerPlayer player && player.tickCount % HELD_TICKS == 0 && (player.getMainHandItem() == stack || player.getOffhandItem() == stack))
-            tool.held(new ModernPlayer(player), new Stack(stack, player), Worlds.of((ServerLevel) player.level()));
+            tool.held(new ModernPlayer(player), new Stack(stack, player), Worlds.of((ServerLevel) player.level()), Positions.of(player.blockPosition()));
     }
 
     //? if >=26.1 {

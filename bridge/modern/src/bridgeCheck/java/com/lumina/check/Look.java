@@ -94,6 +94,13 @@ final class Look {
         // LOOK=elevator: the space elevator from afar and near, and its screens
         if ("elevator".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 8000;
+        // LOOK=wear: the antigravity armour, its modules, the quantum controllers and the detector in a hand
+        if ("wear".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 9000;
+        if (ticks >= 9000) {
+            wear(mc);
+            return;
+        }
         if (ticks >= 8000) {
             elevator(mc);
             return;
@@ -195,6 +202,50 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private static void dress(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+            var slots = new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                    net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET};
+            var pieces = ShownWear.pieces();
+            for (int i = 0; i < pieces.length; i++)
+                player.setItemSlot(slots[i], pieces[i].handle(AEItemKey.class).toStack(1));
+            for (int slot = 0; slot < 9; slot++)
+                player.getInventory().setItem(slot, Hub.items.named("ae2_gvt:gravity_wave_detector").handle(AEItemKey.class).toStack(1));
+            player.getInventory().setItem(9, Hub.items.named("ae2_gvt:armor_module_night_vision").handle(AEItemKey.class).toStack(1));
+            player.getInventory().setItem(10, Hub.items.named("ae2_gvt:armor_module_strength").handle(AEItemKey.class).toStack(1));
+            player.inventoryMenu.broadcastChanges();
+        });
+    }
+
+    private void wear(Minecraft mc) {
+        switch (++ticks) {
+            case 9001 -> dress(mc);
+            case 9002 -> stand(mc, 60.5, 102, 113.5, 180, 0);
+            case 9040 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+            case 9060 -> picture(mc, "wear.png");
+            case 9061 -> mc.player.getAbilities().flying = true;
+            case 9062 -> stand(mc, 60.5, 106, 113.5, 180, 0);
+            case 9100 -> picture(mc, "wear-fly.png");
+            case 9101 -> mc.player.getAbilities().flying = false;
+            case 9102 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            case 9103 -> stand(mc, 61.5, 102, 115.5, 0, 20);
+            case 9135 -> picture(mc, "wear-quantum.png");
+            case 9136 -> click(mc, new BlockPos(61, 101, 120), Direction.NORTH);
+            case 9165 -> picture(mc, "wear-quantum-screen.png");
+            case 9166 -> mc.player.closeContainer();
+            case 9170 -> com.lumina.bridge.modern.Wearers.press("armor_modules", null);
+            case 9200 -> picture(mc, "wear-modules.png");
+            case 9201 -> mc.player.closeContainer();
+            case 9202 -> stand(mc, 61.5, 102, 145.5, 0, 20);
+            case 9204 -> click(mc, new BlockPos(61, 101, 150), Direction.NORTH);
+            case 9240 -> picture(mc, "wear-slave-screen.png");
+            case 9250 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void elevator(Minecraft mc) {

@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 24)
+    inputs.property("rules", 26)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -236,6 +236,74 @@ val convert = tasks.register("contentResources") {
             }
         }
 
+        /** What points somewhere: a model for each of 16 ways, with a ring round it that is not there or has run a third, two or all of its way. 1.7.10 has flat pictures, seen from above. */
+        fun needle(id: String) {
+            val base = read(source("assets/$ns/models/item/${id}_base.json"))
+            val hand = (read(source("assets/$ns/models/item/${id}_pointer.json"))["elements"] as List<*>)[0] as Map<*, *>
+            fun numbers(of: Any?) = (of as List<*>).map { (it as Number).toDouble() }
+            if (number == 710) {
+                val sheet = javax.imageio.ImageIO.read(source("assets/$ns/textures/item/$id.png"))
+                fun colour(face: Any?, u: Double, v: Double): Int {
+                    val uv = numbers((face as Map<*, *>)["uv"])
+                    return sheet.getRGB(((uv[0] + (uv[2] - uv[0]) * u).toInt()).coerceIn(0, 15), ((uv[1] + (uv[3] - uv[1]) * v).toInt()).coerceIn(0, 15))
+                }
+                for (way in -1 until 16) {
+                    val picture = java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                    // turned as in a slot, where the others are shown by half a quarter more
+                    val turn = Math.toRadians((way.coerceAtLeast(0) + 2) * 22.5)
+                    for (px in 0 until 16)
+                        for (py in 0 until 16) {
+                            val x = 4 + (px + 0.5) / 2; val z = 4 + (py + 0.5) / 2
+                            var top = -1.0
+                            for (e in base["elements"] as List<*>) {
+                                e as Map<*, *>
+                                val (a, b) = numbers(e["from"]) to numbers(e["to"])
+                                if (x >= a[0] && x < b[0] && z >= a[2] && z < b[2] && b[1] > top) {
+                                    top = b[1]
+                                    picture.setRGB(px, py, colour((e["faces"] as Map<*, *>)["up"], (x - a[0]) / (b[0] - a[0]), (z - a[2]) / (b[2] - a[2])))
+                                }
+                            }
+                            val dx = x - 8; val dz = z - 8
+                            val hx = dx * Math.cos(turn) - dz * Math.sin(turn) + 8; val hz = dx * Math.sin(turn) + dz * Math.cos(turn) + 8
+                            val (a, b) = numbers(hand["from"]) to numbers(hand["to"])
+                            if (hx >= a[0] - 0.2 && hx < b[0] + 0.2 && hz >= a[2] && hz < b[2] && top <= b[1])
+                                picture.setRGB(px, py, colour((hand["faces"] as Map<*, *>)["up"], ((hx - a[0]) / (b[0] - a[0])).coerceIn(0.0, 0.99), (hz - a[2]) / (b[2] - a[2])))
+                        }
+                    val path = "assets/$ns/textures/items/$id${if (way < 0) "" else "_$way"}.png"
+                    to.resolve(path).parentFile.mkdirs()
+                    javax.imageio.ImageIO.write(picture, "png", to.resolve(path))
+                }
+                return
+            }
+            texture("$ns:item/$id")
+            texture("$ns:item/${id}_ring")
+            fun name(way: Int, ring: Int) = "$ns:item/$id/${way}_$ring"
+            for (way in 0 until 16)
+                for (ring in 0 until 4) {
+                    // a quarter turn is another box; what is left the game can turn itself
+                    val quarters = (way + 1) / 4
+                    val rest = (way - quarters * 4) * 22.5
+                    var a = numbers(hand["from"]); var b = numbers(hand["to"])
+                    var faces = hand["faces"] as Map<*, *>
+                    repeat(quarters) {
+                        fun turned(p: List<Double>) = listOf(8 + (p[2] - 8), p[1], 8 - (p[0] - 8))
+                        val c = turned(a); val d = turned(b)
+                        a = listOf(minOf(c[0], d[0]), c[1], minOf(c[2], d[2])); b = listOf(maxOf(c[0], d[0]), d[1], maxOf(c[2], d[2]))
+                        faces = mapOf("west" to faces["north"], "south" to faces["west"], "east" to faces["south"], "north" to faces["east"], "up" to faces["up"], "down" to faces["down"])
+                    }
+                    val turned = mapOf("from" to a, "to" to b, "faces" to faces) + (if (rest == 0.0) mapOf() else mapOf("rotation" to mapOf("origin" to listOf(8, 8, 8), "axis" to "y", "angle" to rest)))
+                    val out = 3.0 * ring / 3
+                    val wave = if (ring == 0) listOf() else listOf(mapOf("from" to listOf(8 - out, 1.05, 8 - out), "to" to listOf(8 + out, 1.05, 8 + out), "faces" to mapOf("up" to mapOf("uv" to listOf(0, 0, 16, 16), "texture" to "#ring"))))
+                    write("assets/$ns/models/item/$id/${way}_$ring.json", JsonOutput.toJson(mapOf("parent" to "minecraft:block/block", "textures" to mapOf("0" to "$ns:item/$id", "ring" to "$ns:item/${id}_ring", "particle" to "$ns:item/$id"),
+                        "display" to base["display"], "elements" to (base["elements"] as List<*>) + turned + wave) + (if (number == 2001 || number == 2101) mapOf("render_type" to "minecraft:cutout") else mapOf())))
+                }
+            val all = (0 until 16).flatMap { way -> (0 until 4).map { ring -> way * 4 + ring to name(way, ring) } }
+            write("assets/$ns/models/item/$id.json", JsonOutput.toJson(mapOf("parent" to name(0, 0), "overrides" to all.map { (at, model) -> mapOf("predicate" to mapOf("$ns:points" to at / 64.0), "model" to model) })))
+            if (number >= 260100)
+                write("assets/$ns/items/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:range_dispatch", "property" to "$ns:points",
+                    "entries" to all.map { (at, model) -> mapOf("threshold" to at, "model" to mapOf("type" to "minecraft:model", "model" to model)) }))))
+        }
+
         val listed = content.resolve("items.txt").readLines().filter { it.isNotBlank() }.associate { it.substringBefore(" = ") to it.substringAfter(" = ", "") }
         val items = listed.keys
         for ((item, drawnAs) in listed) {
@@ -256,6 +324,10 @@ val convert = tasks.register("contentResources") {
                 part(item)
                 continue
             }
+            if (newest.resolve("assets/$ns/models/item/${item}_pointer.json").exists()) {
+                needle(item)
+                continue
+            }
             model("$ns:item/$item")
             if (number >= 260100)
                 write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item") +
@@ -263,6 +335,71 @@ val convert = tasks.register("contentResources") {
             if (number == 710)      // where the game itself looks for them
                 listOf("", ".mcmeta").map { to.resolve("assets/$ns/textures/item/$item.png$it") }.filter { it.exists() }
                     .forEach { it.copyTo(to.resolve("assets/$ns/textures/items/${it.name}")) }
+        }
+
+        // armour: faces on the parts of a body out of a model for GeckoLib, and one strip with the armour in the left half and what glows of it in the right
+        for (model in listOf("antigravity_armor")) {
+            val geometry = (read(source("assets/$ns/geo/item/$model.geo.json"))["minecraft:geometry"] as List<*>)[0] as Map<*, *>
+            fun numbers(of: Any?) = (of as List<*>).map { (it as Number).toDouble() }
+            // where the joints are, with y downwards from the shoulders, and whose it is
+            val joints = mapOf("armorHead" to Triple("HEAD HEAD", 0.0, 0.0), "armorBody" to Triple("CHEST BODY", 0.0, 0.0), "armorRightArm" to Triple("CHEST RIGHT_ARM", -5.0, 2.0),
+                "armorLeftArm" to Triple("CHEST LEFT_ARM", 5.0, 2.0), "armorRightLeg" to Triple("LEGS RIGHT_LEG", -1.9, 12.0), "armorLeftLeg" to Triple("LEGS LEFT_LEG", 1.9, 12.0),
+                "armorRightBoot" to Triple("FEET RIGHT_LEG", -1.9, 12.0), "armorLeftBoot" to Triple("FEET LEFT_LEG", 1.9, 12.0))
+            val lines = mutableListOf<String>()
+            for (bone in geometry["bones"] as List<*>) {
+                bone as Map<*, *>
+                val (whose, jointX, jointY) = joints[bone["name"]] ?: continue
+                for (cube in bone["cubes"] as List<*>) {
+                    cube as Map<*, *>
+                    val (x, y, z) = numbers(cube["origin"])
+                    val (wide, high, deep) = numbers(cube["size"])
+                    val pivot = cube["pivot"]?.let(::numbers) ?: listOf(0.0, 0.0, 0.0)
+                    val turn = (cube["rotation"]?.let(::numbers) ?: listOf(0.0, 0.0, 0.0)).map(Math::toRadians)
+                    // x is written the other way round from how it is turned
+                    fun turned(px: Double, py: Double, pz: Double): DoubleArray {
+                        var (a, b, c) = Triple(-px, py, pz)
+                        val (sx, cx) = Math.sin(-turn[0]) to Math.cos(-turn[0])
+                        val b1 = b * cx - c * sx; val c1 = b * sx + c * cx; b = b1; c = c1
+                        val (sy, cy) = Math.sin(-turn[1]) to Math.cos(-turn[1])
+                        val a1 = a * cy + c * sy; val c2 = -a * sy + c * cy; a = a1; c = c2
+                        val (sz, cz) = Math.sin(turn[2]) to Math.cos(turn[2])
+                        val a2 = a * cz - b * sz; val b2 = a * sz + b * cz
+                        return doubleArrayOf(-a2, b2, c)
+                    }
+                    fun corner(px: Double, py: Double, pz: Double) = turned(px - pivot[0], py - pivot[1], pz - pivot[2]).let { doubleArrayOf(it[0] + pivot[0] - jointX, 24 - (it[1] + pivot[1]) - jointY, it[2] + pivot[2]) }
+                    val (x2, y2, z2) = Triple(x + wide, y + high, z + deep)
+                    // for each face: which way it looks, and its corners from the picture's upper left one, to the right first
+                    val faces = mapOf(
+                        "north" to (doubleArrayOf(0.0, 0.0, -1.0) to listOf(corner(x, y2, z), corner(x2, y2, z), corner(x2, y, z), corner(x, y, z))),
+                        "south" to (doubleArrayOf(0.0, 0.0, 1.0) to listOf(corner(x2, y2, z2), corner(x, y2, z2), corner(x, y, z2), corner(x2, y, z2))),
+                        "east" to (doubleArrayOf(-1.0, 0.0, 0.0) to listOf(corner(x, y2, z2), corner(x, y2, z), corner(x, y, z), corner(x, y, z2))),
+                        "west" to (doubleArrayOf(1.0, 0.0, 0.0) to listOf(corner(x2, y2, z), corner(x2, y2, z2), corner(x2, y, z2), corner(x2, y, z))),
+                        "up" to (doubleArrayOf(0.0, 1.0, 0.0) to listOf(corner(x, y2, z2), corner(x2, y2, z2), corner(x2, y2, z), corner(x, y2, z))),
+                        "down" to (doubleArrayOf(0.0, -1.0, 0.0) to listOf(corner(x, y, z), corner(x2, y, z), corner(x2, y, z2), corner(x, y, z2))))
+                    for ((side, drawn) in cube["uv"] as Map<*, *>) {
+                        drawn as Map<*, *>
+                        val (u, v) = numbers(drawn["uv"])
+                        val (du, dv) = numbers(drawn["uv_size"])
+                        val (looks, corners) = faces[side]!!
+                        val normal = turned(looks[0], looks[1], looks[2])
+                        val size = 128.0
+                        val at = listOf(u to v, u + du to v, u + du to v + dv, u to v + dv)
+                        lines += "$whose " + (listOf(normal[0], -normal[1], normal[2]) + corners.flatMapIndexed { i, c -> c.toList() + listOf(at[i].first / size, at[i].second / size) }).joinToString(" ") { String.format(java.util.Locale.ROOT, "%.5f", it) }
+                    }
+                }
+            }
+            write("assets/$ns/worn/$model.txt", lines.joinToString("\n"))
+            val (plain, glows) = listOf(model, "${model}_glowmask").map { javax.imageio.ImageIO.read(source("assets/$ns/textures/item/$it.png")) }
+            val both = java.awt.image.BufferedImage(plain.width * 2, plain.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            for (y in 0 until plain.height)
+                for (x in 0 until plain.width) {
+                    both.setRGB(x, y, plain.getRGB(x, y))
+                    both.setRGB(x + plain.width, y, glows.getRGB(x, y))
+                }
+            to.resolve("assets/$ns/textures/worn").mkdirs()
+            javax.imageio.ImageIO.write(both, "png", to.resolve("assets/$ns/textures/worn/$model.png"))
+            if (number >= 260100)
+                write("assets/$ns/equipment/$model.json", JsonOutput.toJson(mapOf("layers" to listOf("humanoid", "humanoid_leggings").associateWith { listOf(mapOf("texture" to "$ns:$model")) })))
         }
 
         // pictures no model names
@@ -333,8 +470,18 @@ val convert = tasks.register("contentResources") {
             "minecraft:nether_quartz_ore" to "minecraft:quartz_ore", "ae2:annihilation_core" to "ae2:materials.annihilationCore", "ae2:formation_core" to "ae2:materials.formationCore",
             "ae2:quartz_glass" to "ae2:blocks.quartzGlass", "ae2:energy_acceptor" to "ae2:blocks.energyAcceptor", "ae2:charged_certus_quartz_crystal" to "ae2:materials.certusQuartzCrystalCharged",
             "ae2:sky_dust" to "ae2:materials.skyDust", "ae2:matter_ball" to "ae2:materials.matterBall", "ae2:storage_bus" to "ae2:parts.storageBus", "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
+        val before = if (number < 1300) mapOf("ae2:advanced_card" to "ae2:materials.advCard", "ae2:blank_pattern" to "ae2:materials.blankPattern", "ae2:memory_card" to "ae2:items.memoryCard",
+            "minecraft:lodestone" to "minecraft:compass", "minecraft:netherite_pickaxe" to "minecraft:diamond_pickaxe", "minecraft:turtle_scute" to "minecraft:obsidian", "minecraft:breeze_rod" to "minecraft:blaze_rod",
+            "minecraft:cobweb" to "minecraft:web", "minecraft:netherite_ingot" to "ore:blockDiamond", "minecraft:netherite_block" to "ore:blockDiamond", "minecraft:netherite_scrap" to "ore:gemDiamond",
+            "minecraft:enchanted_golden_apple" to "minecraft:golden_apple", "minecraft:honey_bottle" to "minecraft:sugar", "minecraft:pufferfish" to "minecraft:fish", "minecraft:smithing_table" to "minecraft:anvil",
+            "minecraft:lightning_rod" to "minecraft:iron_block", "minecraft:blue_ice" to "minecraft:packed_ice", "minecraft:wind_charge" to "minecraft:fireworks", "minecraft:spyglass" to "minecraft:clock",
+            "minecraft:glow_ink_sac" to "minecraft:glowstone_dust") +
+            if (number == 710) mapOf("minecraft:totem_of_undying" to "minecraft:golden_apple", "minecraft:magma_block" to "minecraft:lava_bucket", "minecraft:nautilus_shell" to "minecraft:gold_ingot", "minecraft:elytra" to "minecraft:feather",
+                "minecraft:heart_of_the_sea" to "ore:gemDiamond", "minecraft:rabbit_hide" to "minecraft:leather", "minecraft:slime_block" to "minecraft:slime_ball", "minecraft:sea_lantern" to "minecraft:glowstone", "minecraft:rabbit_foot" to "minecraft:emerald")
+            else mapOf("minecraft:magma_block" to "minecraft:magma", "minecraft:nautilus_shell" to "minecraft:prismarine_shard", "minecraft:heart_of_the_sea" to "minecraft:sea_lantern", "minecraft:slime_block" to "minecraft:slime")
+        else if (number == 2001) mapOf("minecraft:turtle_scute" to "minecraft:scute", "minecraft:breeze_rod" to "minecraft:blaze_rod", "minecraft:wind_charge" to "minecraft:phantom_membrane") else mapOf()
         fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
-        fun old(of: Any?) = name(of).let { oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
+        fun old(of: Any?) = name(of).let { before[it] ?: oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
         fun part(of: Any?): Any = name(of).let { if (number >= 260100) it else if (it.startsWith("#")) mapOf("tag" to if (number == 2001) forge[it.drop(1)] ?: it.drop(1) else it.drop(1)) else mapOf("item" to it) }
         // the mod's own kinds, read by the bridge: the same everywhere but for the names of what goes in
         val own = mutableListOf<Any>()
@@ -349,7 +496,7 @@ val convert = tasks.register("contentResources") {
                 of is List<*> -> of.map(::named)
                 number < 1300 && of is Map<*, *> && "id" in of && of["id"].toString().startsWith("ae2:") -> of + ("id" to old(mapOf("item" to of["id"])))
                 of is Map<*, *> && ("item" in of || "tag" in of) -> if (number < 1300) mapOf("item" to old(of), "count" to (of["count"] ?: 1))
-                    else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
+                    else if ("item" in of && of["item"] in before) of + ("item" to before[of["item"]]) else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
                 else -> of
             }
             json.remove("neoforge:conditions")

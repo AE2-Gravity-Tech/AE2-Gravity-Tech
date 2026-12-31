@@ -187,3 +187,9 @@ universal_cells/upgrade/universal_storage_cell_4m_to_16m
 universal_cells/upgrade/universal_storage_cell_4m_to_256m
 universal_cells/upgrade/universal_storage_cell_4m_to_64m
 universal_cells/upgrade/universal_storage_cell_64m_to_256m
+armor/armor/antigravity_boots
+armor/armor/antigravity_chestplate
+armor/armor/antigravity_helmet
+armor/armor/antigravity_leggings
+machines/quantum_controller
+machines/gravity_wave_detector

@@ -27,3 +27,6 @@ item.ae2_gvt.universal_cell
 item.ae2_gvt.black_hole_storage_cell
 item.ae2_gvt.recovery_cell
 gui.ae2_gvt.machine_access.recover_energy
+gui.ae2_gvt.armor_
+key.ae2_gvt.armor_
+gui.ae2_gvt.quantum.

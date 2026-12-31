@@ -53,6 +53,9 @@ public final class LegacyEntry implements Platform {
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         CellItem.start();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Wearers());
+        if (event.getSide().isClient())
+            LegacyKeys.start();
         ModContent.startAll(this);
         Recipes.tags();
         //? if <1.8
@@ -151,6 +154,11 @@ public final class LegacyEntry implements Platform {
     @Override
     public Items items() {
         return LegacyItems.INSTANCE;
+    }
+
+    @Override
+    public java.util.List<Pos> natural(String id, World world, Pos from, int chunks) {
+        return LegacyLand.spots(id, ((LegacyWorld) world).world, from, chunks);
     }
 
     @Override

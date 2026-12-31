@@ -47,6 +47,15 @@ public interface Platform {
         return java.util.List.of();
     }
 
+    /**
+     * Where the game leaves one of our natural things, the nearest first; whether it is still there is not known. Loads next to nothing. The heights are 0.
+     *
+     * @param chunks how far
+     */
+    default java.util.List<Pos> natural(String id, World world, Pos from, int chunks) {
+        return java.util.List.of();
+    }
+
     Structures structures();
 
     /** Where the world that is played is kept. Only while a server runs. */

@@ -57,6 +57,9 @@ final class Blocks implements Registrar {
     private final Map<BlockSpec, Block> blocks = new LinkedHashMap<>();
     private final List<ItemSpec> items = new ArrayList<>();
     private final List<PartSpec> parts = new ArrayList<>();
+    private final List<OwnController> controllers = new ArrayList<>();
+    private final List<com.lumina.bridge.content.ControllerSpec> controllerSpecs = new ArrayList<>();
+    private final List<com.lumina.bridge.content.ArmorSpec> armor = new ArrayList<>();
     private final Map<String, List<Item>> tabs = new LinkedHashMap<>();
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
@@ -113,6 +116,21 @@ final class Blocks implements Registrar {
     @Override
     public void item(ItemSpec spec) {
         items.add(spec);
+    }
+
+    @Override
+    public void controller(com.lumina.bridge.content.ControllerSpec spec) {
+        controllerSpecs.add(spec);
+    }
+
+    @Override
+    public void armor(com.lumina.bridge.content.ArmorSpec spec) {
+        armor.add(spec);
+    }
+
+    @Override
+    public void key(com.lumina.bridge.content.KeySpec spec) {
+        Wearers.KEYS.put(spec.id(), spec);
     }
 
     @Override
@@ -199,6 +217,33 @@ final class Blocks implements Registrar {
             to.register(id(spec.id()), block);
             return block;
         }));
+        event.register(Registries.BLOCK, to -> controllerSpecs.forEach(spec -> {
+            BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(6).mapColor(MapColor.METAL);
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
+            OwnController block = new OwnController(spec, of);
+            to.register(id(spec.id()), block);
+            controllers.add(block);
+        }));
+        event.register(Registries.ITEM, to -> controllers.forEach(block -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(block.spec.id()))).useBlockDescriptionPrefix();*/
+            Item item = new BlockItem(block, of);
+            to.register(id(block.spec.id()), item);
+            tabs.computeIfAbsent(block.spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.BLOCK_ENTITY_TYPE, to -> controllers.forEach(block -> {
+            BlockEntityType<appeng.blockentity.networking.ControllerBlockEntity>[] type = new BlockEntityType[1];
+            //? if >=26.1 {
+            /*type[0] = new BlockEntityType<>((pos, state) -> new appeng.blockentity.networking.ControllerBlockEntity(type[0], pos, state), block);
+            *///?} else {
+            type[0] = BlockEntityType.Builder.of((pos, state) -> new appeng.blockentity.networking.ControllerBlockEntity(type[0], pos, state), block).build(null);
+            //?}
+            block.made(type[0]);
+            to.register(id(block.spec.id()), type[0]);
+            appeng.blockentity.AEBaseBlockEntity.registerBlockEntityItem(type[0], block.asItem());
+        }));
         event.register(Registries.STRUCTURE_TYPE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.type)));
         event.register(Registries.STRUCTURE_PIECE, to -> natural.forEach(kind -> to.register(id(kind.spec.id()), kind.piece)));
         event.register(Registries.CHUNK_GENERATOR, to -> worlds.forEach(own -> to.register(id(own.spec.id()), own.codec)));
@@ -237,6 +282,14 @@ final class Blocks implements Registrar {
             to.register(id(spec.id()), item);
             if (spec.tab() == null)
                 return;
+            tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
+        }));
+        event.register(Registries.ITEM, to -> armor.forEach(spec -> {
+            Item.Properties of = new Item.Properties();
+            //? if >=26.1
+            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            Item item = new WornItem(spec, of);
+            to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));
         event.register(Registries.ITEM, to -> Terminals.all().forEach(spec -> {
@@ -333,6 +386,14 @@ final class Blocks implements Registrar {
 
     //? if >=1.21 {
     private void capabilities(RegisterCapabilitiesEvent event) {
+        for (OwnController controller : controllers) {
+            event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, controller.type, (entity, none) -> entity);
+            //? if >=26.1 {
+            /*event.registerBlockEntity(Capabilities.Energy.BLOCK, controller.type, (entity, side) -> entity.getEnergyStorage(side));
+            *///?} else {
+            event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, controller.type, (entity, side) -> entity.getEnergyStorage(side));
+            //?}
+        }
         for (Block block : blocks.values())
             if (block instanceof MachineBlock machine) {
                 event.registerBlockEntity(AECapabilities.IN_WORLD_GRID_NODE_HOST, machine.type, (entity, none) -> entity);

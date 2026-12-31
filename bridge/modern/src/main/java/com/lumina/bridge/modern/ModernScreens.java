@@ -227,6 +227,16 @@ final class ModernScreens {
     /** Memory a tree may take as it is read; a list of all of a large network's products fits. */
     private static final long MOST_UNPACKED = 1L << 28;
 
+    private static void fromPlayer(ServerPlayer player, byte[] packet) {
+        if (!PageLine.isKey(packet, (key, at) -> Wearers.pressed(player, key.isEmpty() ? Wearers.PICKED : key, at)))
+            PageLine.fromPlayer(player.getUUID(), packet);
+    }
+
+    /** From the player's computer: a key, or a block picked. */
+    static void press(@org.jetbrains.annotations.Nullable String key, com.lumina.bridge.@org.jetbrains.annotations.Nullable Pos at) {
+        fromPlayer(new PagePart(PageLine.key(key, at)));
+    }
+
     private static void pageArrived(PagePart packet) {
         com.lumina.bridge.modern.client.PageScreen.arrived(packet.bytes, new PageEnds(ModernScreens::fromPlayer));
     }
@@ -237,7 +247,7 @@ final class ModernScreens {
                 .playToClient(Shown.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Shown>ofMember(Shown::write, Shown::read), (packet, context) -> context.enqueueWork(() -> packet.arrived(context.player())))
                 .playToServer(Act.TYPE, StreamCodec.<RegistryFriendlyByteBuf, Act>ofMember(Act::write, Act::read), (packet, context) -> context.enqueueWork(() -> packet.arrived((ServerPlayer) context.player())))
                 .playToClient(PagePart.TYPE, StreamCodec.<RegistryFriendlyByteBuf, PagePart>ofMember(PagePart::write, PagePart::read), (packet, context) -> context.enqueueWork(() -> pageArrived(packet)))
-                .playToServer(PagePartBack.TYPE, StreamCodec.<RegistryFriendlyByteBuf, PagePartBack>ofMember(PagePartBack::write, PagePartBack::read), (packet, context) -> context.enqueueWork(() -> PageLine.fromPlayer(context.player().getUUID(), packet.bytes)))
+                .playToServer(PagePartBack.TYPE, StreamCodec.<RegistryFriendlyByteBuf, PagePartBack>ofMember(PagePartBack::write, PagePartBack::read), (packet, context) -> context.enqueueWork(() -> fromPlayer((ServerPlayer) context.player(), packet.bytes)))
                 .playToClient(ModernLooks.Told.TYPE, StreamCodec.<RegistryFriendlyByteBuf, ModernLooks.Told>ofMember(ModernLooks.Told::write, ModernLooks.Told::read), (packet, context) -> context.enqueueWork(packet::arrived));
     }
 
@@ -307,7 +317,7 @@ final class ModernScreens {
         CHANNEL.registerMessage(3, PagePart.class, PagePart::write, PagePart::read, (packet, context) -> {
             context.get().enqueueWork(() -> {
                 if (context.get().getSender() != null)
-                    PageLine.fromPlayer(context.get().getSender().getUUID(), packet.bytes);
+                    fromPlayer(context.get().getSender(), packet.bytes);
                 else
                     pageArrived(packet);
             });

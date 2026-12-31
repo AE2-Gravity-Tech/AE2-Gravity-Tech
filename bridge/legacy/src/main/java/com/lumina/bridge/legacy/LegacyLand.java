@@ -1,5 +1,6 @@
 package com.lumina.bridge.legacy;
 
+import com.lumina.bridge.Pos;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -111,6 +112,21 @@ public final class LegacyLand {
             }
         }
 
+        /** Where the one of that square of chunks is. */
+        Pos in(long seed, int x, int z) {
+            Random random = new Random(x * 341873128712L + z * 132897987541L + seed + salt);
+            return Pos.of((x * spacing + random.nextInt(spacing - separation)) * 16 + 16, 0, (z * spacing + random.nextInt(spacing - separation)) * 16 + 16);
+        }
+
+        boolean isIn(World world) {
+            //? if >=1.8 {
+            boolean here = world.provider.getDimension() == 0;
+            //?} else {
+            /*boolean here = world.provider.dimensionId == 0;
+            *///?}
+            return here && world.getWorldInfo().getTerrainType() != WorldType.FLAT && world.getWorldInfo().isMapFeaturesEnabled();
+        }
+
         boolean isHere(long seed, int chunkX, int chunkZ) {
             int x = Math.floorDiv(chunkX, spacing), z = Math.floorDiv(chunkZ, spacing);
             Random random = new Random(x * 341873128712L + z * 132897987541L + seed + salt);
@@ -187,6 +203,28 @@ public final class LegacyLand {
     /** One of them there, whatever the chances. */
     public static void make(String id, World world, int x, int z) {
         SPOTS.get(id.substring(id.indexOf(':') + 1)).make(world, x, z, new Random(x));
+    }
+
+    /** The nearest first. */
+    static List<Pos> spots(String id, WorldServer world, Pos from, int chunks) {
+        Spots of = SPOTS.get(id.substring(id.indexOf(':') + 1));
+        List<Pos> out = new ArrayList<>();
+        if (of == null || !of.isIn(world))
+            return out;
+        int cellX = Math.floorDiv(from.x() >> 4, of.spacing), cellZ = Math.floorDiv(from.z() >> 4, of.spacing), cells = chunks / of.spacing + 1;
+        for (int x = cellX - cells; x <= cellX + cells; x++)
+            for (int z = cellZ - cells; z <= cellZ + cells; z++) {
+                Pos at = of.in(world.getSeed(), x, z);
+                if (far(at, from) <= (long) chunks * chunks * 256)
+                    out.add(at);
+            }
+        out.sort(java.util.Comparator.comparingLong(each -> far(each, from)));
+        return out;
+    }
+
+    private static long far(Pos a, Pos b) {
+        long dx = a.x() - b.x(), dz = a.z() - b.z();
+        return dx * dx + dz * dz;
     }
 
     static void add(NaturalSpec spec) {

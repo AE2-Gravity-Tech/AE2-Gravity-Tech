@@ -46,6 +46,8 @@ public final class BlockPictures {
 
     @SubscribeEvent
     public void models(ModelRegistryEvent event) {
+        for (OwnController controller : blocks.controllers)
+            net.minecraftforge.client.model.ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(controller), 0, new ModelResourceLocation(controller.getRegistryName(), "inventory"));
         for (net.minecraft.block.Block block : blocks.blocks) {
             if (Ours.of(block).tab() != null)
                 ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(block), 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
@@ -62,6 +64,9 @@ public final class BlockPictures {
             if (block instanceof Ours.Slab slab)
                 ModelLoader.setCustomStateMapper(slab.other, one);
         }
+        for (Item item : blocks.items())
+            if (item instanceof ToolItem tool && tool.isNeedle())
+                item.addPropertyOverride(new net.minecraft.util.ResourceLocation(ModId.ID, "points"), (stack, world, by) -> tool.picture(stack, by) / 64f);
         for (Item item : blocks.items()) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
             if (item instanceof MarkItem mark) {        // as the game draws that block
@@ -106,6 +111,20 @@ public final class BlockPictures {
         for (Item item : blocks.items())
             if (item instanceof MarkItem mark)
                 net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(item, new MarkPicture((Block) Block.blockRegistry.getObject(mark.drawnAs)));
+        for (OwnController controller : blocks.controllers) {
+            property(controller, new Named("state", "offline") {
+                @Override
+                public String getValue(IBlockAccess world, int x, int y, int z) {
+                    return new String[]{"offline", "online", "conflicted"}[world.getBlockMetadata(x, y, z) % 3];
+                }
+            });
+            property(controller, new Named("type", "block") {
+                @Override
+                public String getValue(IBlockAccess world, int x, int y, int z) {
+                    return controller.look(world, x, y, z);
+                }
+            });
+        }
         for (Block each : blocks.blocks) {
             if (!(each instanceof SpecBlock block))
                 continue;

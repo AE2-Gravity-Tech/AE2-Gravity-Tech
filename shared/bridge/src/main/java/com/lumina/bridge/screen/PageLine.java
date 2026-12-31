@@ -26,7 +26,7 @@ public final class PageLine {
     /** The old versions take no more in one packet from a player. */
     private static final int PART = 30_000;
     private static final int MOST_FROM_PLAYER = 1 << 20, MOST_FROM_SERVER = 1 << 25;
-    private static final byte OPEN = 0, TELL = 1, CLOSE = 2;
+    private static final byte OPEN = 0, TELL = 1, CLOSE = 2, KEY = 3;
 
     /** How a version writes a tree of values, and sends a packet to the other side. */
     public interface Ends {
@@ -90,6 +90,35 @@ public final class PageLine {
             parts.reset();
             return all.length == 0 ? new Data() : ends.unpack(all);
         }
+    }
+
+    /** From the player's computer: a key was pressed, or, with a place, a block picked there. */
+    public static byte[] key(@Nullable String id, com.lumina.bridge.@Nullable Pos at) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            DataOutputStream out = new DataOutputStream(bytes);
+            out.writeByte(KEY);
+            out.writeUTF(id == null ? "" : id);
+            out.writeBoolean(at != null);
+            if (at != null)
+                out.writeLong(at.packed());
+            return bytes.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** False when it is another packet. */
+    public static boolean isKey(byte[] packet, BiConsumer<String, com.lumina.bridge.@Nullable Pos> pressed) {
+        if (packet.length == 0 || packet[0] != KEY)
+            return false;
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(packet, 1, packet.length - 1))) {
+            String id = in.readUTF();
+            pressed.accept(id, in.readBoolean() ? new com.lumina.bridge.Pos(in.readLong()) : null);
+        } catch (IOException e) {
+            // no game of ours says that
+        }
+        return true;
     }
 
     // ── on the server ──

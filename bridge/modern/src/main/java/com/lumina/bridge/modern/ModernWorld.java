@@ -133,6 +133,11 @@ final class ModernWorld implements World {
     }
 
     @Override
+    public com.lumina.bridge.network.@Nullable Channels channels(Pos pos) {
+        return OwnController.channels(level(), pos);
+    }
+
+    @Override
     public @Nullable Key blockItem(Pos pos) {
         Item item = level().getBlockState(Positions.toMc(pos)).getBlock().asItem();
         return item == Items.AIR ? null : com.lumina.bridge.key.Keys.of(appeng.api.stacks.AEItemKey.of(item));

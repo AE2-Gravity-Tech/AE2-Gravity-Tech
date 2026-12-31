@@ -8,7 +8,8 @@
     "AEKeyMixin",
     "CraftingServiceMixin",
     "CraftingCPUMenuMixin",
-    "LevelChunkMixin"
+    "LevelChunkMixin",
+    "PlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

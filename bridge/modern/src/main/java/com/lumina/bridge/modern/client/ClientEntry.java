@@ -61,6 +61,22 @@ public final class ClientEntry {
         //?}
     }
 
+    private static final String POINTS = "points";
+
+    /** Those that point somewhere have a picture for each way. */
+    private static void needles() {
+        //? if <26.1 {
+        for (com.lumina.bridge.modern.ToolItem item : com.lumina.bridge.modern.ToolItem.needles())
+            net.minecraft.client.renderer.item.ItemProperties.register(item,
+                    //? if >=1.21 {
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.lumina.bridge.ModId.ID, POINTS),
+                    //?} else {
+                    /*new net.minecraft.resources.ResourceLocation(com.lumina.bridge.ModId.ID, POINTS),
+                    *///?}
+                    (stack, level, by, seed) -> item.picture(stack, by) / 64f);
+        //?}
+    }
+
     /** What they look like in a drive. */
     private static void cells() {
         for (com.lumina.bridge.modern.CellItem cell : com.lumina.bridge.modern.CellItem.all())
@@ -81,20 +97,48 @@ public final class ClientEntry {
     }
     //?}
 
+    //? if >=26.1 {
+    /*private record Points() implements net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty {
+        static final com.mojang.serialization.MapCodec<Points> CODEC = com.mojang.serialization.MapCodec.unit(new Points());
+
+        @Override
+        public float get(net.minecraft.world.item.ItemStack stack, net.minecraft.client.multiplayer.@org.jetbrains.annotations.Nullable ClientLevel level, net.minecraft.world.entity.@org.jetbrains.annotations.Nullable ItemOwner by, int seed) {
+            return stack.getItem() instanceof com.lumina.bridge.modern.ToolItem item ? item.picture(stack, by == null ? null : by.asLivingEntity()) : 0;
+        }
+
+        @Override
+        public com.mojang.serialization.MapCodec<Points> type() {
+            return CODEC;
+        }
+    }
+    *///?}
+
     public static void start(IEventBus bus) {
         bus.addListener(DressedModel::wrap);
         EffectRenderer.start(bus);
         Marks.start();
+        Keys.start(bus);
+        //? if >=26.4 {
+        /*bus.addListener((RegisterEvent event) -> event.register(ClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, to -> to.register(Identifier.fromNamespaceAndPath(ModId.ID, POINTS), Points.CODEC)));
+        *///?} elif >=26.1 {
+        /*bus.addListener((net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent event) -> event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(com.lumina.bridge.ModId.ID, POINTS), Points.CODEC));
+        *///?}
+        //? if >=1.21 {
+        bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
+                com.lumina.bridge.modern.WornItem.all().forEach(item -> event.registerItem(WornLook.of(item), item)));
+        //?}
         SceneRenderer.start(bus);
         //? if >=1.21 {
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             MatterPicture.start();
             cells();
+            needles();
         }));
         //?} else {
         /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             MatterPicture.start();
             cells();
+            needles();
         }));
         *///?}
         //? if >=26.4 {

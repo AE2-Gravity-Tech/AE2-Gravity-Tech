@@ -84,8 +84,6 @@ public final class Ae2Grid implements Ae2Engine {
     @Override
     public void onUpdateTick() {
         drives.tick(all.storage);
-        if (hosts.isEmpty())
-            return;
         for (Ae2Host host : hosts)
             host.tick();
         engine.tick();

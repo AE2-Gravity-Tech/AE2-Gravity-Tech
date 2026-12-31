@@ -168,6 +168,18 @@ public final class LegacyScreens implements IGuiHandler {
             CHANNEL.sendTo(packet, player);
     }
 
+    private static void fromPlayer(EntityPlayerMP player, byte[] packet) {
+        if (!PageLine.isKey(packet, (key, at) -> Wearers.pressed(player, key.isEmpty() ? Wearers.PICKED : key, at)))
+            PageLine.fromPlayer(player.getUniqueID(), packet);
+    }
+
+    /** From the player's computer: a key, or a block picked. */
+    static void press(@Nullable String key, com.lumina.bridge.@Nullable Pos at) {
+        PagePart packet = new PagePart();
+        packet.bytes = PageLine.key(key, at);
+        CHANNEL.sendToServer(packet);
+    }
+
     /** From the player's computer. */
     static void act(int window, String what, int value) {
         CHANNEL.sendToServer(new Act(window, what, value));
@@ -241,9 +253,9 @@ public final class LegacyScreens implements IGuiHandler {
         public @Nullable IMessage onMessage(PagePart packet, MessageContext context) {
             //? if >=1.8 {
             EntityPlayerMP player = context.getServerHandler().player;
-            player.getServerWorld().addScheduledTask(() -> PageLine.fromPlayer(player.getUniqueID(), packet.bytes));
+            player.getServerWorld().addScheduledTask(() -> fromPlayer(player, packet.bytes));
             //?} else {
-            /*PageLine.fromPlayer(context.getServerHandler().playerEntity.getUniqueID(), packet.bytes);      // on the server's thread already
+            /*fromPlayer(context.getServerHandler().playerEntity, packet.bytes);      // on the server's thread already
             *///?}
             return null;
         }

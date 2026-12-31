@@ -12,6 +12,15 @@ public interface Registrar {
 
     void item(ItemSpec spec);
 
+    default void controller(ControllerSpec spec) {
+    }
+
+    default void armor(ArmorSpec spec) {
+    }
+
+    default void key(KeySpec spec) {
+    }
+
     /** Only a look with a joined picture, for blocks of a formed structure to have; there is no such block. */
     default void look(BlockSpec spec) {
     }

@@ -247,6 +247,17 @@ public final class NetworkEngine implements NetworkService {
         return new HubCraft(this, what, amount);
     }
 
+    /** What was asked for by hand, until it is made or cannot be. */
+    private final List<Craft> wishes = new ArrayList<>();
+
+    /** Has one made for nobody in particular; false when no pattern of the network makes it. */
+    public boolean makeOne(Key what) {
+        if (network.patterns().stream().noneMatch(offer -> offer.pattern().outputs().stream().anyMatch(out -> out.key().equals(what))))
+            return false;
+        Craft craft = craft(what, 1);
+        return craft != null && wishes.add(craft);
+    }
+
     /** False for one that went with a hub. */
     boolean has(NetworkJob job) {
         return job instanceof EngineJob made ? hub.jobs().contains(made.job()) : job instanceof Replan retry && (retry.running() == null ? replans.contains(retry) : has(retry.running()));
@@ -381,6 +392,10 @@ public final class NetworkEngine implements NetworkService {
 
     @Override
     public void tick() {
+        wishes.removeIf(craft -> {
+            Craft.Stage stage = craft.look(true);
+            return stage == Craft.Stage.DONE || stage == Craft.Stage.FAILED;
+        });
         NetworkHost host = first();
         if (host == null)
             return;

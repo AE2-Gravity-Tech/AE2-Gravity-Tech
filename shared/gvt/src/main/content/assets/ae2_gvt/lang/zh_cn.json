@@ -74,5 +74,17 @@
   "gui.ae2_gvt.fusion.done": "完成",
   "gui.ae2_gvt.fusion.range": "可用范围：%s 到 %s K",
   "message.ae2_gvt.space_elevator.none": "这个世界没有太空电梯",
-  "message.ae2_gvt.cell_not_empty": "只有空的存储元件能拆开。"
+  "message.ae2_gvt.cell_not_empty": "只有空的存储元件能拆开。",
+  "gui.ae2_gvt.armor_modules.has": "已安装：%s",
+  "gui.ae2_gvt.armor_modules.has_off": "已安装，关闭中：%s",
+  "gui.ae2_gvt.armor_modules.none": "没有模组（按“反重力装甲模组”键安装）",
+  "gui.ae2_gvt.armor_modules.carry": "身上能装的模组（点击安装）：",
+  "gui.ae2_gvt.armor_modules.carry_none": "身上没有能装的模组",
+  "gui.ae2_gvt.armor_modules.build": "安装",
+  "gui.ae2_gvt.armor_network.ordered": "网络里没有 %s，已经下单做一个",
+  "block.ae2_gvt.quantum_controller_slave": "量子控制器（从控制器）",
+  "gui.ae2_gvt.quantum.offline": "没有网络",
+  "gui.ae2_gvt.quantum.role.off.hint": "当一般的 ME 控制器。",
+  "gui.ae2_gvt.quantum.role.master.hint": "这个频率的网络主体，同频率只能有一个。",
+  "gui.ae2_gvt.quantum.role.slave.hint": "连到同频率的主控制器，用它的频道，不限距离和维度。"
 }

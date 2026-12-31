@@ -44,6 +44,15 @@ public final class OrderCheck {
 
         boolean inDrive(Pos pos, int slot);
 
+        /** A player nobody sees, there, with that on from the head down; the same one each time. */
+        com.lumina.bridge.content.Wearer wearer(Pos at, Key... worn);
+
+        /** A tick of theirs. */
+        void wearerTick();
+
+        /** @param how "fall", "fire", "magic"; how much of it they would feel, before what the game itself takes off */
+        float strike(String how, float amount);
+
         void patterns(Pos provider, List<Key> patterns);
 
         HostNode host(Pos pos, NetworkHost host);

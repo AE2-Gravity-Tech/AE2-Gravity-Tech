@@ -57,4 +57,8 @@ public interface Player {
 
     /** The same for one that fills the window; a screen that is open is closed first. */
     void open(PageSpec page, Site machine);
+
+    /** The same for one that belongs to no machine. */
+    default void open(PageSpec page, com.lumina.bridge.screen.Desk desk) {
+    }
 }

@@ -1,5 +1,10 @@
 package com.lumina.bridge.modern;
 
+import com.lumina.bridge.Pos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import java.util.ArrayList;
+import java.util.HashMap;
 import com.lumina.bridge.content.Ground;
 import com.lumina.bridge.content.NaturalSpec;
 import com.lumina.bridge.content.OwnWorldSpec;
@@ -107,6 +112,79 @@ final class ModernLand {
     }
 
     // ── here and there in the game's worlds ──
+
+    /** For each world, by the chunk the game would put one in: whether it did. */
+    private static final Map<ServerLevel, Map<Long, Boolean>> PLACED = new java.util.WeakHashMap<>();
+
+    /** The nearest first. Each place is looked at once, which makes no more of its chunk than what stands where. */
+    static List<Pos> spots(String id, ServerLevel level, Pos from, int chunks) {
+        Structure structure = null;
+        var registry = level.registryAccess()
+                //? if >=26.1 {
+                /*.lookupOrThrow(Registries.STRUCTURE);
+        for (var each : registry.listElements().toList())
+            if (each.key().identifier().toString().equals(id))
+                structure = each.value();
+        if (structure == null)
+            return List.of();
+        var holder = registry.wrapAsHolder(structure);
+                *///?} else {
+                .registryOrThrow(Registries.STRUCTURE);
+        for (var each : registry.entrySet())
+            if (each.getKey().location().toString().equals(id))
+                structure = each.getValue();
+        if (structure == null)
+            return List.of();
+        var holder = registry.wrapAsHolder(structure);
+                //?}
+        var state = level.getChunkSource().getGeneratorState();
+        Map<Long, Boolean> known = PLACED.computeIfAbsent(level, l -> new HashMap<>());
+        List<Pos> out = new ArrayList<>();
+        for (var placement : state.getPlacementsForStructure(holder)) {
+            if (!(placement instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread))
+                continue;
+            int cellX = Math.floorDiv(from.x() >> 4, spread.spacing()), cellZ = Math.floorDiv(from.z() >> 4, spread.spacing()), cells = chunks / spread.spacing() + 1;
+            for (int x = cellX - cells; x <= cellX + cells; x++)
+                for (int z = cellZ - cells; z <= cellZ + cells; z++) {
+                    ChunkPos chunk = spread.getPotentialStructureChunk(state.getLevelSeed(), x * spread.spacing(), z * spread.spacing());
+                    Pos at = Pos.of(chunk.getMiddleBlockX(), 0, chunk.getMiddleBlockZ());
+                    if (far(at, from) > (long) chunks * chunks * 256)
+                        continue;
+                    Structure kind = structure;
+                    if (known.computeIfAbsent((long) at.x() << 32 | at.z() & 0xFFFFFFFFL, c -> isPlaced(level, chunk, kind, spread)))
+                        out.add(at);
+                }
+        }
+        out.sort(java.util.Comparator.comparingLong(each -> far(each, from)));
+        return out;
+    }
+
+    private static long far(Pos a, Pos b) {
+        long dx = a.x() - b.x(), dz = a.z() - b.z();
+        return dx * dx + dz * dz;
+    }
+
+    private static boolean isPlaced(ServerLevel level, ChunkPos chunk, Structure structure, net.minecraft.world.level.levelgen.structure.placement.StructurePlacement placement) {
+        var structures = level.structureManager();
+        //? if >=1.21 {
+        var found = structures.checkStructurePresence(chunk, structure, placement, false);
+        //?} else {
+        /*var found = structures.checkStructurePresence(chunk, structure, false);
+        *///?}
+        if (found == net.minecraft.world.level.levelgen.structure.StructureCheckResult.START_NOT_PRESENT)
+            return false;
+        //? if >=1.21 {
+        ChunkAccess access = level.getChunk(chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS);
+        //?} else {
+        /*ChunkAccess access = level.getChunk(chunk.getMinBlockX() >> 4, chunk.getMinBlockZ() >> 4, net.minecraft.world.level.chunk.ChunkStatus.STRUCTURE_STARTS);
+        *///?}
+        //? if >=26.4 {
+        /*var start = structures.getStartForStructure(structure, access);
+        *///?} else {
+        var start = structures.getStartForStructure(net.minecraft.core.SectionPos.bottomOf(access), structure, access);
+        //?}
+        return start != null && !start.getPieces().isEmpty();
+    }
 
     static final class Spot extends Structure {
         private final Kind kind;

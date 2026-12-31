@@ -126,6 +126,14 @@ record ModernPlayer(ServerPlayer player) implements Player {
         PageLine.open(this, page, machine, () -> !player.hasDisconnected() && at.isNear(player), ModernScreens.toPlayer(player));
     }
 
+    @Override
+    public void open(PageSpec page, com.lumina.bridge.screen.Desk desk) {
+        if (player instanceof GuiFakePlayer)
+            return;
+        player.closeContainer();
+        PageLine.open(this, page, desk, () -> !player.hasDisconnected() && player.isAlive(), ModernScreens.toPlayer(player));
+    }
+
     static Component component(Text text) {
         return Component.translatable(text.key(), text.with().stream()
                 .map(o -> o instanceof Text t ? component(t) : o instanceof Key k ? k.handle(AEKey.class).getDisplayName() : String.valueOf(o)).toArray());

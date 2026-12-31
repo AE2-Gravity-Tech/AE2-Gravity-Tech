@@ -38,8 +38,23 @@ public interface Tool {
     default void held(Player player, Held held, World world) {
     }
 
+    /** The same for one that has to know where. */
+    default void held(Player player, Held held, World world, Pos at) {
+        held(player, held, world);
+    }
+
     /** Right click on nothing. */
     default void usedInAir(Player player, Held held) {
+    }
+
+    /** Its picture points somewhere: see {@link #pointsAt}. */
+    default boolean isNeedle() {
+        return false;
+    }
+
+    /** Where to, in that world; null for nowhere. On the player's computer. */
+    default @Nullable Pos pointsAt(Data data, String world) {
+        return null;
     }
 
     /** The lines under its name. On the player's computer. */

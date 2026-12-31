@@ -61,6 +61,7 @@ public final class ModernEntry implements Platform {
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             CellItem.start();
             OtherStores.start();
+            WornItem.start();
         }));
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent event) -> event.enqueueWork(OtherStores::fillUp));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> ExactAmounts.tick(event.getServer()));
@@ -68,6 +69,7 @@ public final class ModernEntry implements Platform {
         /*bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             CellItem.start();
             OtherStores.start();
+            WornItem.start();
         }));
         bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent event) -> event.enqueueWork(OtherStores::fillUp));
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> {
@@ -75,6 +77,7 @@ public final class ModernEntry implements Platform {
                 ExactAmounts.tick(event.getServer());
         });
         *///?}
+        Wearers.start();
         ModContent.startAll(this);
         ModernStructures.INSTANCE.start();
     }
@@ -174,14 +177,13 @@ public final class ModernEntry implements Platform {
     }
 
     @Override
+    public java.util.List<Pos> natural(String id, World world, Pos from, int chunks) {
+        return ModernLand.spots(id, ((ModernWorld) world).level(), from, chunks);
+    }
+
+    @Override
     public @Nullable World world(String name) {
-        var server = ModernItems.server();
-        //? if >=26.1 {
-        /*var id = net.minecraft.resources.Identifier.tryParse(name);
-        *///?} else {
-        var id = net.minecraft.resources.ResourceLocation.tryParse(name);
-        //?}
-        return server == null || id == null ? null : Worlds.of(server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, id)));
+        return Worlds.named(name);
     }
 
     @Override

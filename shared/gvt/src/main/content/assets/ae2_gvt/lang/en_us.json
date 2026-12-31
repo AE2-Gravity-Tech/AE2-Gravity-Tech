@@ -74,5 +74,17 @@
   "gui.ae2_gvt.fusion.done": "Done",
   "gui.ae2_gvt.fusion.range": "From %s to %s K",
   "message.ae2_gvt.space_elevator.none": "There is no space elevator in this world",
-  "message.ae2_gvt.cell_not_empty": "Only an empty cell comes apart."
+  "message.ae2_gvt.cell_not_empty": "Only an empty cell comes apart.",
+  "gui.ae2_gvt.armor_modules.has": "Built in: %s",
+  "gui.ae2_gvt.armor_modules.has_off": "Built in, off: %s",
+  "gui.ae2_gvt.armor_modules.none": "No modules (the key for armor modules opens them)",
+  "gui.ae2_gvt.armor_modules.carry": "You carry (click to build in):",
+  "gui.ae2_gvt.armor_modules.carry_none": "You carry no module that fits",
+  "gui.ae2_gvt.armor_modules.build": "Build in",
+  "gui.ae2_gvt.armor_network.ordered": "The network has no %s; one is being made",
+  "block.ae2_gvt.quantum_controller_slave": "Quantum Controller (slave)",
+  "gui.ae2_gvt.quantum.offline": "no network",
+  "gui.ae2_gvt.quantum.role.off.hint": "A plain ME controller.",
+  "gui.ae2_gvt.quantum.role.master.hint": "The one network of this frequency; there may be only one master.",
+  "gui.ae2_gvt.quantum.role.slave.hint": "Joins the master of the same frequency and uses its channels, from any distance and dimension."
 }

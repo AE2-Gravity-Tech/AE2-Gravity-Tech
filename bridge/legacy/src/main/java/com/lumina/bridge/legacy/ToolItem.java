@@ -42,6 +42,57 @@ final class ToolItem extends Item {
         this.tool = tool;
     }
 
+    boolean isNeedle() {
+        return tool.isNeedle();
+    }
+
+    /** The picture of one that points somewhere, for who holds it. */
+    @SideOnly(Side.CLIENT)
+    int picture(ItemStack stack, net.minecraft.entity.@org.jetbrains.annotations.Nullable Entity by) {
+        //? if >=1.8 {
+        net.minecraft.entity.Entity who = by != null ? by : net.minecraft.client.Minecraft.getMinecraft().player;
+        //?} else {
+        /*net.minecraft.entity.Entity who = by != null ? by : net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        *///?}
+        return who == null ? 0 : com.lumina.bridge.look.Needle.picture(tool.pointsAt(new Stack(stack, null).data(), LegacyLand.name(who.dimension)), who.posX, who.posZ, who.rotationYaw);
+    }
+
+    //? if <1.8 {
+    /*private net.minecraft.util.IIcon[] ways;
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(net.minecraft.client.renderer.texture.IIconRegister register) {
+        super.registerIcons(register);
+        if (!isNeedle())
+            return;
+        ways = new net.minecraft.util.IIcon[com.lumina.bridge.look.Needle.WAYS];
+        for (int i = 0; i < ways.length; i++)
+            ways[i] = register.registerIcon(getIconString() + "_" + i);
+    }
+
+    // flat pictures: they show the way, but no ring
+    private net.minecraft.util.IIcon icon(ItemStack stack, EntityPlayer by, net.minecraft.util.IIcon usual) {
+        return ways == null ? usual : ways[picture(stack, by) / com.lumina.bridge.look.Needle.RINGS];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public net.minecraft.util.IIcon getIconIndex(ItemStack stack) {
+        return icon(stack, null, super.getIconIndex(stack));
+    }
+
+    @Override
+    public net.minecraft.util.IIcon getIcon(ItemStack stack, int pass, EntityPlayer player, ItemStack used, int left) {
+        return icon(stack, player, super.getIcon(stack, pass, player, used, left));
+    }
+
+    @Override
+    public net.minecraft.util.IIcon getIcon(ItemStack stack, int pass) {
+        return icon(stack, null, super.getIcon(stack, pass));
+    }
+    *///?}
+
     private record Stack(ItemStack stack, EntityPlayer by) implements Tool.Held {
         @Override
         public Data data() {
@@ -82,7 +133,7 @@ final class ToolItem extends Item {
     @Override
     public void onUpdate(ItemStack stack, World world, net.minecraft.entity.Entity by, int slot, boolean inHand) {
         if (inHand && by instanceof EntityPlayerMP player && world instanceof WorldServer server && player.ticksExisted % HELD_TICKS == 0)
-            tool.held(new LegacyPlayer(player), new Stack(stack, player), Worlds.of(server));
+            tool.held(new LegacyPlayer(player), new Stack(stack, player), Worlds.of(server), Pos.of((int) Math.floor(player.posX), (int) Math.floor(player.posY), (int) Math.floor(player.posZ)));
     }
 
     private boolean used(ItemStack stack, EntityPlayer player, World world, Pos pos, int side, float x, float y, float z) {

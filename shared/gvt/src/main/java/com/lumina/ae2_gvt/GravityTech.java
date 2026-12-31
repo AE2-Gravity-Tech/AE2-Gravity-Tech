@@ -3,6 +3,7 @@ package com.lumina.ae2_gvt;
 import com.lumina.ae2_gvt.access.Access;
 import com.lumina.ae2_gvt.annihilation.Aftermath;
 import com.lumina.ae2_gvt.annihilation.Blast;
+import com.lumina.ae2_gvt.armor.Armor;
 import com.lumina.ae2_gvt.assembly.Assemblies;
 import com.lumina.ae2_gvt.elevator.Elevator;
 import com.lumina.ae2_gvt.factory.Factory;
@@ -13,12 +14,14 @@ import com.lumina.ae2_gvt.factory.LargeFactory;
 import com.lumina.ae2_gvt.fusion.FusionController;
 import com.lumina.ae2_gvt.graviton.Collector;
 import com.lumina.ae2_gvt.graviton.Collider;
+import com.lumina.ae2_gvt.hole.Detector;
 import com.lumina.ae2_gvt.hole.Hole;
 import com.lumina.ae2_gvt.hole.HoleRecipes;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.ae2_gvt.power.Generator;
+import com.lumina.ae2_gvt.quantum.Quantum;
 import com.lumina.ae2_gvt.rift.Rift;
 import com.lumina.ae2_gvt.storage.Storage;
 import com.lumina.ae2_gvt.terminal.PatternTerminal;
@@ -39,6 +42,7 @@ public final class GravityTech implements ModContent {
         Materials.register(registrar);
         Materials.looks(registrar);
         Hole.register(registrar);
+        Detector.register(registrar);
         Blast.register(registrar);
         Rift.register(registrar);
         Access.register(registrar);
@@ -53,6 +57,8 @@ public final class GravityTech implements ModContent {
         Collider.register(registrar);
         Elevator.register(registrar);
         Storage.register(registrar);
+        Armor.register(registrar);
+        Quantum.register(registrar);
     }
 
     @Override
@@ -62,12 +68,14 @@ public final class GravityTech implements ModContent {
         Access.items = platform.items();
         Multiblocks.start(platform.structures());
         Storage.start(platform);
+        Quantum.start(platform);
         HubStructure.register();
         LargeFactory.start();
         FusionController.start();
         Collider.start();
         Elevator.start(platform);
         HoleRecipes.start(platform);
+        Detector.start(platform);
         FactoryRecipes.start(platform);
         KindRecipes.start(platform);
         Rift.start(platform);

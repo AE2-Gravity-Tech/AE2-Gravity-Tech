@@ -152,6 +152,14 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
         PageLine.open(this, page, machine, () -> at.isNear(player), LegacyScreens.toPlayer(player));
     }
 
+    @Override
+    public void open(PageSpec page, com.lumina.bridge.screen.Desk desk) {
+        if (player instanceof GuiFakePlayer)
+            return;
+        player.closeScreen();
+        PageLine.open(this, page, desk, () -> !player.isDead, LegacyScreens.toPlayer(player));
+    }
+
     /** Blocks' names have other keys in these versions; the name files are made the same way, in content.gradle.kts. */
     private static String key(Text text) {
         return text.key().startsWith("block.") ? "tile." + text.key().substring("block.".length()) + ".name" : text.key();

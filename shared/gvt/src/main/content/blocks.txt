@@ -66,3 +66,5 @@ graviton_collector
 graviton_collider
 space_elevator
 white_hole_energy_cell
+quantum_controller
+quantum_controller_slave
