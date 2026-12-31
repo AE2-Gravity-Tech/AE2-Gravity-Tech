@@ -9,6 +9,7 @@ import com.lumina.ae2_gvt.assembly.StockAssembly;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.factory.OnlySlots;
 import com.lumina.ae2_gvt.hub.Hub;
+import com.lumina.ae2_gvt.storage.Fe;
 import com.lumina.ae2_gvt.hub.HubPort;
 import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.bridge.Face;
@@ -214,12 +215,13 @@ public final class FusionController implements Machine {
             site.changed();
     }
 
-    /** What cables brought, then the network's energy; no more than half of that in a tick, or it would go dark. */
+    /** What cables brought, then the FE the network stores, then its own energy; no more than half of that in a tick, or it would go dark. */
     private long burn(@Nullable Network network) {
         if (free)
             return cap;
         long burnt = Math.min(cap, brought);
         brought -= burnt;
+        burnt += Fe.take(network, cap - burnt);
         if (burnt < cap && network != null) {
             double wanted = (cap - burnt) / Factory.FE_PER_AE, there = network.power().extract(Double.MAX_VALUE / 4, true) / 2;
             burnt = Math.min(cap, burnt + (long) (network.power().extract(Math.min(wanted, there), false) * Factory.FE_PER_AE));
@@ -295,13 +297,17 @@ public final class FusionController implements Machine {
         progress = 0;
     }
 
-    /** The network's own energy first, as far as it has room; then what cables may draw. */
+    /** The network's own energy first, as far as it has room; then what cables may draw; the rest is stored. */
     private void giveBack(@Nullable Network network) {
         long left = giving;
         if (network != null)
             left -= Math.min(left, (long) (network.power().insert(Math.min(left / Factory.FE_PER_AE, network.power().room())) * Factory.FE_PER_AE));
-        if (hasEnergyPort && left > 0)
-            toDraw += Math.min(left, Math.max(0, holdsToGive() - toDraw));
+        if (hasEnergyPort && left > 0) {
+            long drawn = Math.min(left, Math.max(0, holdsToGive() - toDraw));
+            toDraw += drawn;
+            left -= drawn;
+        }
+        Fe.store(network, left);
     }
 
     // ── the energy ports ──

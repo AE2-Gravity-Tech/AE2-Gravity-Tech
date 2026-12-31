@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.assembly;
 
+import com.lumina.ae2_gvt.storage.Storage;
 import com.lumina.ae2_gvt.hub.HubPort;
 import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.bridge.Pos;
@@ -203,7 +204,7 @@ public abstract class Assembly implements Machine {
             order.undelivered.forEach((key, amount) -> Order.add(rest, key, amount));
         }
         orders.clear();
-        rest.forEach(drops);
+        Storage.recover(rest, drops);
     }
 
     // ── saving ──

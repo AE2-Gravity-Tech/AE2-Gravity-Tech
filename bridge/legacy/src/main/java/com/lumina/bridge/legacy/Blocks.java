@@ -74,10 +74,10 @@ public final class Blocks implements Registrar {
 
     @Override
     public void item(ItemSpec spec) {
-        Item item = spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : new ToolItem(spec.tool());
+        Item item = spec.cell() != null ? new CellItem(spec.cell()) : spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : new ToolItem(spec.tool());
         item.setMaxStackSize(spec.stack());
         add(spec.id(), spec.tab(), item);
-        if (spec.drawnAs() != null)
+        if (spec.drawnAs() != null || spec.tab() == null)
             item.setCreativeTab(null);
     }
 
@@ -137,10 +137,14 @@ public final class Blocks implements Registrar {
         LegacyLife.watch(watch);
     }
 
+    /** How many of what is matter elsewhere a byte of a cell holds, by its name. */
+    static final Map<String, Integer> PER_BYTE = new HashMap<>();
+
     /** There is nothing in a network here but items and fluids. */
     @Override
     public void matter(com.lumina.bridge.content.MatterSpec spec) {
         add(spec.id(), null, new Item());
+        PER_BYTE.put(ModId.ID + ":" + spec.id(), spec.perByte());
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.lumina.ae2_gvt.access;
 
+import com.lumina.ae2_gvt.fusion.EnergyPort;
+import com.lumina.ae2_gvt.storage.Fe;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Place;
 import com.lumina.bridge.Pos;
@@ -13,6 +15,7 @@ import com.lumina.bridge.effect.Mark;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkNode;
 import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.port.Energy;
 import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.port.World;
@@ -81,7 +84,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         private int pulses;
         private long pulseAt;
         final Stock stock = new Stock();
-        private boolean recover = true;
+        private boolean recover = true, recoverEnergy = true;
         /** the faces it takes from, by their number */
         private int from = EVERY_FACE;
 
@@ -170,6 +173,41 @@ public final class MachineAccess implements Machine, IMachineAccess {
             return from;
         }
 
+        /** It gets as much FE as it takes, from what the network stores. */
+        private void charge(Contents network) {
+            World world = role == PortRole.OUTPUT || insertMode == InsertMode.OUTPUT ? null : getMachineWorld();
+            Energy to = world == null ? null : world.storage().energy(pos, face);
+            long wanted = to == null || !to.takes() ? 0 : to.insert(Integer.MAX_VALUE, true);
+            long there = wanted <= 0 ? 0 : network.extract(Fe.key(), wanted, true);
+            long taken = there <= 0 ? 0 : to.insert(there, false);
+            if (taken > 0)
+                network.extract(Fe.key(), taken, false);
+        }
+
+        /** The FE it gives out; not of one that takes some, too, as a battery does: it would be charged and drained again. */
+        private void drain(World world, Contents network) {
+            boolean both = insertMode == InsertMode.OUTPUT || world.machine(pos) instanceof EnergyPort;
+            for (Face f : Face.values()) {
+                Energy of = (from & 1 << f.ordinal()) == 0 ? null : world.storage().energy(pos, f);
+                if (of == null || !of.gives() || of.takes() && !both)
+                    continue;
+                long offered = of.extract(Integer.MAX_VALUE, true), room = offered <= 0 ? 0 : network.insert(Fe.key(), offered, true);
+                long taken = room <= 0 ? 0 : of.extract(room, false);
+                if (taken > 0)
+                    network.insert(Fe.key(), taken, false);
+            }
+        }
+
+        /** Takes the machine's FE back, too. */
+        void recoverEnergy(boolean on) {
+            recoverEnergy = on;
+            site.changed();
+        }
+
+        boolean recoversEnergy() {
+            return recoverEnergy;
+        }
+
         private void work(Contents network) {
             World world = getMachineWorld();
             if (world == null)
@@ -181,6 +219,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
                         faces.add(f);
                 java.util.Set<Key> keep = stock.keys();
                 world.storage().empty(pos, faces, key -> !keep.contains(key), network);
+                if (recoverEnergy)
+                    drain(world, network);
             }
             if (role != PortRole.OUTPUT)
                 stock.topUp(world.storage(), pos, face, network);
@@ -282,7 +322,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
             Data out = new Data().putInt("x", pos.x()).putInt("y", pos.y()).putInt("z", pos.z()).putInt("face", face.ordinal())
                     .putString("blockMode", blockMode.name()).putString("insertMode", insertMode.name()).putString("role", role.name())
                     .putInt("group", group).putInt("slot", slot).putInt("subRange", subRange).putBoolean("redstonePulse", pulse)
-                    .put("stock", stock.save()).putBoolean("recover", recover).putInt("recoverFaces", from);
+                    .put("stock", stock.save()).putBoolean("recover", recover).putBoolean("recoverEnergy", recoverEnergy).putInt("recoverFaces", from);
             if (also != null)
                 out.put("machine", Access.items.write(also));
             return out;
@@ -310,6 +350,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         l.pulse = in.getBoolean("redstonePulse");
         l.also = in.contains("machine") ? Access.items.read(in.getData("machine")) : null;
         l.stock.load(in.getList("stock"));
+        l.recoverEnergy = !in.contains("recoverEnergy") || in.getBoolean("recoverEnergy");
         l.recover = !in.contains("recover") || in.getBoolean("recover");
         l.from = in.contains("recoverFaces") ? in.getInt("recoverFaces") & EVERY_FACE : EVERY_FACE;
         return l;
@@ -547,6 +588,8 @@ public final class MachineAccess implements Machine, IMachineAccess {
             idle = 0;
             received.moveTo(network);
         }
+        for (Linked l : machines())
+            l.charge(network);
         if (stocks && now() % STOCK_TICKS == 0)
             for (Linked l : machines())
                 l.work(network);

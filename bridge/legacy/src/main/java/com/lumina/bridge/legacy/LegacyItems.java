@@ -38,6 +38,13 @@ final class LegacyItems implements Items {
     }
 
     @Override
+    public Key with(Key item, Data data) {
+        ItemStack stack = Stacks.of(item, 1);
+        stack.setTagCompound(Nbt.toNbt(data));
+        return Keys.of(stack);
+    }
+
+    @Override
     public Data write(Key key) {
         Keys.FluidHandle fluid = key.handle(Keys.FluidHandle.class);
         if (fluid != null)

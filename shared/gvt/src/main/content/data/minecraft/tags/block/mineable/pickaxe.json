@@ -59,6 +59,7 @@
     "ae2_gvt:fusion_controller",
     "ae2_gvt:graviton_collector",
     "ae2_gvt:graviton_collider",
-    "ae2_gvt:space_elevator"
+    "ae2_gvt:space_elevator",
+    "ae2_gvt:white_hole_energy_cell"
   ]
 }

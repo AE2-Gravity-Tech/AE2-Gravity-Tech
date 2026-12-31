@@ -67,7 +67,8 @@ public final class Hub {
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }
 
-    private static BlockSpec metal(String id) {
+    /** A machine's block. */
+    public static BlockSpec metal(String id) {
         return BlockSpec.of(id, TAB, Material.METAL, 2.2f, 11f);
     }
 

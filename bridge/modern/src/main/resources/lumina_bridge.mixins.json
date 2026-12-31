@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixinPriority": 2000,
   "mixins": [
+    "AEKeyMixin",
     "CraftingServiceMixin",
     "CraftingCPUMenuMixin",
     "LevelChunkMixin"

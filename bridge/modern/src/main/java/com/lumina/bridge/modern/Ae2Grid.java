@@ -44,6 +44,8 @@ import java.util.function.BiConsumer;
 /** AE2's side of the engine: a service of every ME network, which shows the network as a {@link Network}. */
 public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
     private final IGrid grid;
+    final Drives drives;
+    private final Net all;
     private final NetworkService engine;
     final Ae2Orders orders;
     /** in the order they came: the first one's node says where the network is */
@@ -51,7 +53,9 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
 
     public Ae2Grid(IGrid grid) {
         this.grid = grid;
-        this.engine = NetworkServices.create(new Net());
+        this.drives = new Drives(grid);
+        this.all = new Net();
+        this.engine = NetworkServices.create(all);
         this.orders = new Ae2Orders(engine);
     }
 
@@ -78,6 +82,7 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
 
     @Override
     public void onServerEndTick() {
+        drives.tick(all.storage);
         if (!hosts.isEmpty())
             engine.tick();
     }
@@ -147,6 +152,16 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
                 return grid.getStorageService().getInventory().extract(Keys.toAe(key), amount, simulate ? Actionable.SIMULATE : Actionable.MODULATE, source());
             }
         };
+
+        @Override
+        public List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+            return drives.big();
+        }
+
+        @Override
+        public boolean isEndless(Key key) {
+            return drives.isEndless(key);
+        }
 
         @Override
         public Contents storage() {

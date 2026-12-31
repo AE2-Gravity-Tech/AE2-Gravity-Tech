@@ -57,6 +57,24 @@ public final class ModernEntry implements Platform {
                 .filter(mod -> "1.2.3.0-fix8".equals(mod.getModInfo().getVersion().toString()))
                 .ifPresent(mod -> GtlLegacyBuffer.register());
         *///?}
+        //? if >=1.21 {
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            CellItem.start();
+            OtherStores.start();
+        }));
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent event) -> event.enqueueWork(OtherStores::fillUp));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> ExactAmounts.tick(event.getServer()));
+        //?} else {
+        /*bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            CellItem.start();
+            OtherStores.start();
+        }));
+        bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent event) -> event.enqueueWork(OtherStores::fillUp));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END)
+                ExactAmounts.tick(event.getServer());
+        });
+        *///?}
         ModContent.startAll(this);
         ModernStructures.INSTANCE.start();
     }
@@ -83,6 +101,31 @@ public final class ModernEntry implements Platform {
     @Override
     public void warn(String message, @Nullable Throwable error) {
         LOG.warn(message, error);
+    }
+
+    @Override
+    public java.nio.file.Path worldFolder() {
+        return ModernItems.server().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+    }
+
+    @Override
+    public void write(java.nio.file.Path file, com.lumina.bridge.data.Data data) throws java.io.IOException {
+        java.nio.file.Path part = file.resolveSibling(file.getFileName() + ".part");
+        try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(part)) {
+            net.minecraft.nbt.NbtIo.writeCompressed(com.lumina.bridge.data.Nbt.toNbt(data), out);
+        }
+        java.nio.file.Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Override
+    public com.lumina.bridge.data.Data read(java.nio.file.Path file) throws java.io.IOException {
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(file)) {
+            //? if >=1.21 {
+            return com.lumina.bridge.data.Nbt.fromNbt(net.minecraft.nbt.NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap()));
+            //?} else {
+            /*return com.lumina.bridge.data.Nbt.fromNbt(net.minecraft.nbt.NbtIo.readCompressed(in));
+            *///?}
+        }
     }
 
     @Override

@@ -17,6 +17,7 @@ import com.lumina.bridge.key.Key;
 import com.lumina.bridge.key.Keys;
 import com.lumina.bridge.port.Containers;
 import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.port.Energy;
 import com.lumina.bridge.port.FluidTanks;
 import com.lumina.bridge.port.ItemSlots;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 *///?} elif >=1.21 {
 import appeng.api.AECapabilities;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -43,6 +45,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 //?} else {
 /*import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -87,6 +90,100 @@ final class ModernContainers implements Containers {
         *///?}
         return h == null ? null : new Items(h);
     }
+
+    //? if >=26.1 {
+    /*@Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        var h = world.level().getCapability(Capabilities.Energy.BLOCK, Positions.toMc(pos), mc(face));
+        return h == null ? null : new Fe(h);
+    }
+
+    private record Fe(net.neoforged.neoforge.transfer.energy.EnergyHandler h) implements Energy {
+        @Override
+        public long insert(long amount, boolean simulate) {
+            try (Transaction t = Transaction.openRoot()) {
+                int in = h.insert((int) Math.min(Integer.MAX_VALUE, amount), t);
+                if (!simulate)
+                    t.commit();
+                return in;
+            }
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate) {
+            try (Transaction t = Transaction.openRoot()) {
+                int out = h.extract((int) Math.min(Integer.MAX_VALUE, amount), t);
+                if (!simulate)
+                    t.commit();
+                return out;
+            }
+        }
+
+        // it does not say: one that takes some now is one that takes
+        @Override
+        public boolean gives() {
+            return extract(1, true) > 0;
+        }
+
+        @Override
+        public boolean takes() {
+            return insert(1, true) > 0;
+        }
+
+        @Override
+        public long stored() {
+            return h.getAmountAsLong();
+        }
+
+        @Override
+        public long capacity() {
+            return h.getCapacityAsLong();
+        }
+    }
+    *///?} else {
+    @Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        //? if >=1.21 {
+        var h = world.level().getCapability(Capabilities.EnergyStorage.BLOCK, Positions.toMc(pos), mc(face));
+        //?} else {
+        /*var h = capability(pos, face, ForgeCapabilities.ENERGY);
+        *///?}
+        return h == null ? null : new Fe(h);
+    }
+
+    private record Fe(IEnergyStorage h) implements Energy {
+        @Override
+        public long insert(long amount, boolean simulate) {
+            return h.canReceive() ? h.receiveEnergy((int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+        }
+
+        @Override
+        public long extract(long amount, boolean simulate) {
+            return h.canExtract() ? h.extractEnergy((int) Math.min(Integer.MAX_VALUE, amount), simulate) : 0;
+        }
+
+        @Override
+        public boolean gives() {
+            return h.canExtract();
+        }
+
+        @Override
+        public boolean takes() {
+            return h.canReceive();
+        }
+
+        @Override
+        public long stored() {
+            return h.getEnergyStored();
+        }
+
+        @Override
+        public long capacity() {
+            return h.getMaxEnergyStored();
+        }
+    }
+
+    //?}
 
     @Override
     public @Nullable FluidTanks fluids(Pos pos, @Nullable Face face) {

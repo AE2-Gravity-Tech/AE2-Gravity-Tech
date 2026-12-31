@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 23)
+    inputs.property("rules", 24)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -131,7 +131,9 @@ val convert = tasks.register("contentResources") {
             (json["textures"] as Map<*, *>?)?.let { t ->
                 json["textures"] = t.mapValues { named(it.value) }.onEach { texture(it.value as String) }
             }
-            check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") && it != glass }) { "$id: AE2 has no such picture in $minecraft" }
+            check(number >= 2100 || (json["textures"] as Map<*, *>?).orEmpty().values.none { (it as String).startsWith("ae2:") && it != glass && it != "ae2:item/storage_cell_led" }) { "$id: AE2 has no such picture in $minecraft" }
+            if (number < 1300 && (json["textures"] as Map<*, *>?)?.get("layer1") == "ae2:item/storage_cell_led")      // whose light AE2 has no picture for there
+                json["textures"] = (json["textures"] as Map<*, *>) - "layer1"
             if (number < 1300 && json["elements"] != null && json["textures"] != null && (json["textures"] as Map<*, *>).values.any { squeezed(it as String) > 1 })
                 json["elements"] = narrow(json)
             if (number >= 260100 || number < 1300)
@@ -256,7 +258,8 @@ val convert = tasks.register("contentResources") {
             }
             model("$ns:item/$item")
             if (number >= 260100)
-                write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item"))))
+                write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item") +
+                    (if (item.contains("storage_cell") || item == "recovery_cell") mapOf("tints" to listOf(mapOf("type" to "minecraft:constant", "value" to -1), mapOf("type" to "ae2:storage_cell_state"))) else mapOf()))))
             if (number == 710)      // where the game itself looks for them
                 listOf("", ".mcmeta").map { to.resolve("assets/$ns/textures/item/$item.png$it") }.filter { it.exists() }
                     .forEach { it.copyTo(to.resolve("assets/$ns/textures/items/${it.name}")) }
@@ -328,7 +331,7 @@ val convert = tasks.register("contentResources") {
             "ae2:logic_processor" to "ae2:materials.logicProcessor", "ae2:calculation_processor" to "ae2:materials.calcProcessor", "ae2:engineering_processor" to "ae2:materials.engProcessor",
             "ae2:quartz_vibrant_glass" to "ae2:blocks.quartzVibrantGlass", "ae2:inscriber" to "ae2:blocks.inscriber",
             "minecraft:nether_quartz_ore" to "minecraft:quartz_ore", "ae2:annihilation_core" to "ae2:materials.annihilationCore", "ae2:formation_core" to "ae2:materials.formationCore",
-            "ae2:energy_acceptor" to "ae2:blocks.energyAcceptor", "ae2:charged_certus_quartz_crystal" to "ae2:materials.certusQuartzCrystalCharged",
+            "ae2:quartz_glass" to "ae2:blocks.quartzGlass", "ae2:energy_acceptor" to "ae2:blocks.energyAcceptor", "ae2:charged_certus_quartz_crystal" to "ae2:materials.certusQuartzCrystalCharged",
             "ae2:sky_dust" to "ae2:materials.skyDust", "ae2:matter_ball" to "ae2:materials.matterBall", "ae2:storage_bus" to "ae2:parts.storageBus", "ae2:pattern_access_terminal" to "ae2:parts.interfaceTerminal", "ae2:wireless_terminal" to "ae2:items.wirelessTerminal")
         fun name(of: Any?) = (of as Map<*, *>).let { if ("tag" in it) "#" + it["tag"] else it["item"] as String }
         fun old(of: Any?) = name(of).let { oldest[it] ?: if (it.startsWith("ae2_gvt:") || it.startsWith("minecraft:")) it else error("$it: what is that in $minecraft?") }
@@ -371,6 +374,11 @@ val convert = tasks.register("contentResources") {
         for (path in recipes) {
             val json = read(source("data/$ns/recipe/$path.json"))
             json.remove("neoforge:conditions")
+            if (json["type"] == "ae2:storage_cell_upgrade") {      // AE2's own kind, which its older versions do not have
+                if (number >= 2100)
+                    write("data/$ns/recipe/$path.json", JsonOutput.toJson(json))
+                continue
+            }
             val result = json["result"] as Map<*, *>
             fun parts(each: (Any?) -> Any) {
                 (json["key"] as Map<*, *>?)?.let { json["key"] = it.mapValues { (_, v) -> each(v) } }
@@ -395,7 +403,7 @@ val convert = tasks.register("contentResources") {
         }
         if (number < 1300)
             write("$ns/recipes.json", JsonOutput.toJson(listedOld))
-        write("$ns/recipes.txt", recipes.filter { number >= 1300 || read(source("data/$ns/recipe/$it.json"))["type"] != "minecraft:stonecutting" }.joinToString("\n"))
+        write("$ns/recipes.txt", recipes.filter { read(source("data/$ns/recipe/$it.json"))["type"].let { type -> (number >= 1300 || type != "minecraft:stonecutting") && (number >= 2100 || type != "ae2:storage_cell_upgrade") } }.joinToString("\n"))
         if (number == 2001) {       // folders and names had other names
             to.resolve("data").walkBottomUp().filter { it.isDirectory && it.parentFile.name == "tags" && it.name in setOf("block", "item") }.toList().forEach { it.renameTo(it.resolveSibling(it.name + "s")) }
             to.resolve("data/c/tags/blocks/budding_blocks.json").let { it.copyTo(to.resolve("data/forge/tags/blocks/budding.json")) }

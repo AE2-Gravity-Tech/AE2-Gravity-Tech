@@ -52,6 +52,7 @@ public final class LegacyEntry implements Platform {
         blocks.carried.forEach(appeng.api.AEApi.instance().registries().wireless()::registerWirelessHandler);
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
+        CellItem.start();
         ModContent.startAll(this);
         Recipes.tags();
         //? if <1.8
@@ -114,6 +115,27 @@ public final class LegacyEntry implements Platform {
     @Override
     public void warn(String message, @Nullable Throwable error) {
         LogManager.getLogger(ModId.ID).warn(message, error);
+    }
+
+    @Override
+    public java.nio.file.Path worldFolder() {
+        return net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory().toPath();
+    }
+
+    @Override
+    public void write(java.nio.file.Path file, com.lumina.bridge.data.Data data) throws java.io.IOException {
+        java.nio.file.Path part = file.resolveSibling(file.getFileName() + ".part");
+        try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(part)) {
+            net.minecraft.nbt.CompressedStreamTools.writeCompressed(com.lumina.bridge.data.Nbt.toNbt(data), out);
+        }
+        java.nio.file.Files.move(part, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    @Override
+    public com.lumina.bridge.data.Data read(java.nio.file.Path file) throws java.io.IOException {
+        try (java.io.InputStream in = java.nio.file.Files.newInputStream(file)) {
+            return com.lumina.bridge.data.Nbt.fromNbt(net.minecraft.nbt.CompressedStreamTools.readCompressed(in));
+        }
     }
 
     @Override

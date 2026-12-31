@@ -409,7 +409,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
     // ── energy ──
 
-    private @Nullable Energy energy(ForgeDirection side) {
+    @Nullable Energy energy(ForgeDirection side) {
         return level() instanceof WorldServer ? machine().energy(side == ForgeDirection.UNKNOWN ? null : Face.values()[side.ordinal()]) : null;
     }
 
@@ -646,7 +646,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
     @Override
     public NetworkNode node(NetworkNode.Spec spec) {
-        return join(new Ae2Node((WorldServer) level(), pos(), spec));
+        return join(spec.source() != null ? new Ae2Source((WorldServer) level(), pos(), spec) : new Ae2Node((WorldServer) level(), pos(), spec));
     }
 
     @Override

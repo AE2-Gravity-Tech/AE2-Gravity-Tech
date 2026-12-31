@@ -11,8 +11,19 @@ public interface NetworkNode {
      * @param cables  cables and AE2's blocks beside it reach it
      * @param channel needs one
      * @param dense   lets 32 channels through instead of 8
+     * @param source  what it adds to its network; null for nothing
      */
-    record Spec(boolean cables, boolean channel, boolean dense) {
+    record Spec(boolean cables, boolean channel, boolean dense, @Nullable Source source) {
+        public Spec(boolean cables, boolean channel, boolean dense) {
+            this(cables, channel, dense, null);
+        }
+    }
+
+    /**
+     * @param storage      lies in the network as what a drive holds does
+     * @param endlessPower the network never runs out of it
+     */
+    record Source(com.lumina.bridge.port.Contents storage, boolean endlessPower) {
     }
 
     /** The networks of both would go on once they are joined: not two that each have an ME controller. */

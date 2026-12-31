@@ -333,6 +333,11 @@ public final class ContainerStorage implements MachineStorage {
     }
 
     @Override
+    public @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        return containers.energy(pos, face);
+    }
+
+    @Override
     public void forget(Pos pos) {
         containers.forget(pos);
     }

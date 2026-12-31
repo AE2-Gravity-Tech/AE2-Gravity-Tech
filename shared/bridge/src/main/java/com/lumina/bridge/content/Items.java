@@ -13,6 +13,9 @@ public interface Items {
     /** Whether a recipe means it: an item by its name, or with a "#" before it all of a group. */
     boolean matches(Key key, String name);
 
+    /** An item that remembers something, as one with a {@link Tool} or a {@link Cell} does. */
+    Key with(Key item, Data data);
+
     Data write(Key key);
 
     /** Null when what it was is not in the game any more. */

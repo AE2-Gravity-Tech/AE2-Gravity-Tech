@@ -157,6 +157,24 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public void cell(Pos pos, int slot, Key cell) {
+        //? if >=1.8 {
+        ((net.minecraftforge.items.IItemHandlerModifiable) ((TileDrive) tile(pos)).getInternalInventory()).setStackInSlot(slot, cell == null ? ItemStack.EMPTY : cell.handle(Keys.ItemHandle.class).toStack(1));
+        //?} else {
+        /*((IInventory) tile(pos)).setInventorySlotContents(slot, cell == null ? null : cell.handle(Keys.ItemHandle.class).toStack(1));
+        *///?}
+    }
+
+    @Override
+    public boolean inDrive(Pos pos, int slot) {
+        //? if >=1.8 {
+        return !((TileDrive) tile(pos)).getInternalInventory().getStackInSlot(slot).isEmpty();
+        //?} else {
+        /*return ((IInventory) tile(pos)).getStackInSlot(slot) != null;
+        *///?}
+    }
+
+    @Override
     public void patterns(Pos provider, List<Key> patterns) {
         TileInterface tile = (TileInterface) tile(provider);
         for (int i = 0; i < patterns.size(); i++) {

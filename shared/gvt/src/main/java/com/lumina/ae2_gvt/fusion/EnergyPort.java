@@ -7,7 +7,7 @@ import com.lumina.bridge.port.Energy;
 import org.jetbrains.annotations.Nullable;
 
 /** Where cables of energy join the fusion generator: what they bring is burnt first, and what the reactions give they may draw. It holds nothing itself. */
-final class EnergyPort implements Machine, Energy {
+public final class EnergyPort implements Machine, Energy {
     private final Site site;
 
     EnergyPort(Site site) {

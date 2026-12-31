@@ -183,7 +183,11 @@ final class AccessView implements View {
         Setting recover = new Setting(AccessPanel.RECOVER, () -> isMachine() && stocks(),
                 () -> List.of(gui("recover"), gui(shown.getBoolean(AccessPanel.RECOVER) ? "recover_on" : "recover_off")));
         recover.icon = () -> shown.getBoolean(AccessPanel.RECOVER) ? BACK : NOT_BACK;
-        for (Setting each : List.of(mode, recover, role, slot, blocking, insert, together, group, range, pulse))
+        Setting energy = new Setting(AccessPanel.ENERGY, () -> isMachine() && stocks() && shown.getBoolean(AccessPanel.RECOVER),
+                () -> List.of(gui("recover_energy"), gui(shown.getBoolean(AccessPanel.ENERGY) ? "recover_energy_on" : "recover_energy_off")));
+        energy.icon = () -> shown.getBoolean(AccessPanel.ENERGY) ? List.of() : NOT_BACK;
+        energy.thing = () -> shown.getBoolean(AccessPanel.ENERGY) ? com.lumina.ae2_gvt.storage.Fe.key() : null;
+        for (Setting each : List.of(mode, recover, energy, role, slot, blocking, insert, together, group, range, pulse))
             controls.button(each);
     }
 

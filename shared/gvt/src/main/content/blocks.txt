@@ -65,3 +65,4 @@ fusion_controller
 graviton_collector
 graviton_collider
 space_elevator
+white_hole_energy_cell

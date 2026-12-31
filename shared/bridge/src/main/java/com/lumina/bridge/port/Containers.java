@@ -20,6 +20,11 @@ public interface Containers {
     /** What the block holds besides items and fluids, at {@code face}; {@code givesOnly}: only what can be taken from outside. */
     List<Contents> others(Pos pos, Face face, boolean givesOnly);
 
+    /** What cables of energy see there. */
+    default @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        return null;
+    }
+
     /** The block is not used any more. */
     void forget(Pos pos);
 

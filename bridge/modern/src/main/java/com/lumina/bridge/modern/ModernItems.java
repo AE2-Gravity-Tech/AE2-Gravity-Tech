@@ -41,7 +41,7 @@ final class ModernItems implements Items {
     public @Nullable Key named(String name) {
         Matter matter = Matter.named(name);
         if (matter != null)
-            return Keys.of(matter);
+            return Keys.of(matter.key());
         //? if >=26.1 {
         /*Identifier id = Identifier.tryParse(name);
         return id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null : Keys.of(AEItemKey.of(BuiltInRegistries.ITEM.getValue(id)));
@@ -49,6 +49,13 @@ final class ModernItems implements Items {
         ResourceLocation id = ResourceLocation.tryParse(name);
         return id == null || !BuiltInRegistries.ITEM.containsKey(id) ? null : Keys.of(AEItemKey.of(BuiltInRegistries.ITEM.get(id)));
         //?}
+    }
+
+    @Override
+    public Key with(Key item, Data data) {
+        net.minecraft.world.item.ItemStack stack = item.handle(AEItemKey.class).toStack(1);
+        ToolItem.write(stack, data);
+        return Keys.of(AEItemKey.of(stack));
     }
 
     @Override

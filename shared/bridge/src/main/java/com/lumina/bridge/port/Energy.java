@@ -15,6 +15,11 @@ public interface Energy {
         return false;
     }
 
+    /** Cables may bring it some. */
+    default boolean takes() {
+        return true;
+    }
+
     long stored();
 
     long capacity();

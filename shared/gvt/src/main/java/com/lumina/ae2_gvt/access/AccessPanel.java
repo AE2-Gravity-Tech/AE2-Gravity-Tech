@@ -32,7 +32,7 @@ final class AccessPanel implements Panel {
             OUTPUT = "output", LINKED = "linked", KEPT = "kept", FROM = "from", FED = "fed", TOTAL = "total", RUNS = "runs";
     /** What it is asked, with a number. */
     static final String PAGE = "page", SELECT = "select", MARK = "mark", REMOVE = "remove", ALSO = "also", BLOCK = "block", INSERT = "insert", ROLE = "role",
-            SLOT = "slot", GROUP = "group", RANGE = "range", PULSE = "pulse", SAME = "same", MODE = "mode", STOCK = "stock", RECOVER = "recover",
+            SLOT = "slot", GROUP = "group", RANGE = "range", PULSE = "pulse", SAME = "same", MODE = "mode", STOCK = "stock", RECOVER = "recover", ENERGY = "energy",
             FACE = "face", POINT = "point";
     /** The slot for the crafting card, there only for an ME interface. */
     static final String CARD = "card", CRAFTING = "crafting";
@@ -102,7 +102,7 @@ final class AccessPanel implements Panel {
                             .putInt(CRAFTING, access.crafting(key).ordinal());
                 kept.add(each);
             }
-            out.put(KEPT, kept).putBoolean(RECOVER, now.recovers()).putInt(FROM, now.from());
+            out.put(KEPT, kept).putBoolean(RECOVER, now.recovers()).putBoolean(ENERGY, now.recoversEnergy()).putInt(FROM, now.from());
             return;
         }
         MachineView view = access.look(now);
@@ -146,6 +146,10 @@ final class AccessPanel implements Panel {
             case RECOVER -> {
                 boolean on = now != null && !now.recovers();
                 set(now, l -> l.recover(on));
+            }
+            case ENERGY -> {
+                boolean on = now != null && !now.recoversEnergy();
+                set(now, l -> l.recoverEnergy(on));
             }
             case FACE -> {
                 Face face = value < 0 || value >= Face.values().length ? null : Face.values()[value];

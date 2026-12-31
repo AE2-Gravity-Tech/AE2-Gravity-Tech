@@ -31,6 +31,16 @@ public interface Network {
     /** All the network stores, under the hub's name. */
     Contents storage();
 
+    /** Those that count beyond a long; what they hold is in {@link #storage} too, as far as that counts. */
+    default List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+        return List.of();
+    }
+
+    /** Something in the network gives any amount of it. */
+    default boolean isEndless(Key key) {
+        return false;
+    }
+
     Power power();
 
     /** The hub's part of the network has power (and a channel, where it needs one). */

@@ -20,6 +20,7 @@ import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.ae2_gvt.power.Generator;
 import com.lumina.ae2_gvt.rift.Rift;
+import com.lumina.ae2_gvt.storage.Storage;
 import com.lumina.ae2_gvt.terminal.PatternTerminal;
 import com.lumina.bridge.ModContent;
 import com.lumina.bridge.Platform;
@@ -51,6 +52,7 @@ public final class GravityTech implements ModContent {
         Collector.register(registrar);
         Collider.register(registrar);
         Elevator.register(registrar);
+        Storage.register(registrar);
     }
 
     @Override
@@ -59,6 +61,7 @@ public final class GravityTech implements ModContent {
         Hub.items = platform.items();
         Access.items = platform.items();
         Multiblocks.start(platform.structures());
+        Storage.start(platform);
         HubStructure.register();
         LargeFactory.start();
         FusionController.start();

@@ -73,5 +73,6 @@
   "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "Marks up to 64 materials in the network that the machine has a recipe for.",
   "gui.ae2_gvt.fusion.done": "Done",
   "gui.ae2_gvt.fusion.range": "From %s to %s K",
-  "message.ae2_gvt.space_elevator.none": "There is no space elevator in this world"
+  "message.ae2_gvt.space_elevator.none": "There is no space elevator in this world",
+  "message.ae2_gvt.cell_not_empty": "Only an empty cell comes apart."
 }

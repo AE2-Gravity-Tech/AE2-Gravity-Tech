@@ -50,6 +50,47 @@ class Ae2Node implements NetworkNode, IActionHost {
         if (spec.dense())
             flags.add(GridFlags.DENSE_CAPACITY);
         node = GridHelper.createManagedNode(this, LISTENER).setInWorldNode(spec.cables()).setFlags(flags.toArray(new GridFlags[0])).setIdlePowerUsage(1);
+        if (spec.source() != null) {
+            node.setIdlePowerUsage(0);
+            node.addService(appeng.api.storage.IStorageProvider.class, mounts -> mounts.mount(new CellItem.Added(spec.source().storage(), net.minecraft.network.chat.Component.empty())));
+            if (spec.source().endlessPower())
+                node.addService(appeng.api.networking.energy.IAEPowerStorage.class, new EndlessPower());
+        }
+    }
+
+    private static final class EndlessPower implements appeng.api.networking.energy.IAEPowerStorage {
+        /** What AE2 is told it holds: it wants a number. */
+        private static final double SHOWN = 1e15;
+
+        @Override
+        public double injectAEPower(double amount, appeng.api.config.Actionable mode) {
+            return amount;      // it takes none
+        }
+
+        @Override
+        public double extractAEPower(double amount, appeng.api.config.Actionable mode, appeng.api.config.PowerMultiplier multiplier) {
+            return amount;
+        }
+
+        @Override
+        public double getAEMaxPower() {
+            return SHOWN;
+        }
+
+        @Override
+        public double getAECurrentPower() {
+            return SHOWN;
+        }
+
+        @Override
+        public boolean isAEPublicPowerStorage() {
+            return true;
+        }
+
+        @Override
+        public appeng.api.config.AccessRestriction getPowerFlow() {
+            return appeng.api.config.AccessRestriction.READ;
+        }
     }
 
     /** For a part of a cable, whose place in the network AE2 makes and takes away itself. */

@@ -45,6 +45,8 @@ import net.minecraftforge.oredict.OreDictionary;
 /** AE2's side of the engine: a cache of every ME network, which shows the network as a {@link Network}. */
 public final class Ae2Grid implements Ae2Engine {
     private final IGrid grid;
+    private final Drives drives;
+    private final Net all;
     private final NetworkService engine;
     /** in the order they came: the first one says where the network is */
     private final List<Ae2Host> hosts = new ArrayList<>();
@@ -53,7 +55,9 @@ public final class Ae2Grid implements Ae2Engine {
 
     public Ae2Grid(IGrid grid) {
         this.grid = grid;
-        this.engine = NetworkServices.create(new Net());
+        this.drives = new Drives(grid);
+        this.all = new Net();
+        this.engine = NetworkServices.create(all);
     }
 
     @Override
@@ -79,6 +83,7 @@ public final class Ae2Grid implements Ae2Engine {
 
     @Override
     public void onUpdateTick() {
+        drives.tick(all.storage);
         if (hosts.isEmpty())
             return;
         for (Ae2Host host : hosts)
@@ -153,6 +158,16 @@ public final class Ae2Grid implements Ae2Engine {
             found.forEach((details, mediums) -> out.add(new Offer(new Details(details, world()), details.getPriority(),
                     mediums.stream().anyMatch(m -> m instanceof Ae2Host))));
             return out;
+        }
+
+        @Override
+        public List<com.lumina.bridge.port.IBigStorage> bigStorages() {
+            return drives.big();
+        }
+
+        @Override
+        public boolean isEndless(Key key) {
+            return drives.isEndless(key);
         }
 
         @Override

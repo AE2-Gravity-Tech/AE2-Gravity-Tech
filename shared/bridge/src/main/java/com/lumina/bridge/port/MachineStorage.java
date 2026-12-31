@@ -47,6 +47,11 @@ public interface MachineStorage {
     default void empty(Pos pos, List<Face> faces, java.util.function.Predicate<Key> wanted, Contents to) {
     }
 
+    /** What cables of energy see at that side; null for nothing. */
+    default @Nullable Energy energy(Pos pos, @Nullable Face face) {
+        return null;
+    }
+
     /** Forgets what was learnt about the machine at the position (its slot roles). */
     void forget(Pos pos);
 

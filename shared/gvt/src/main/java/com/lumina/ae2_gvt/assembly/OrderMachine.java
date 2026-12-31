@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.assembly;
 
 import com.lumina.ae2_gvt.factory.Factory;
+import com.lumina.ae2_gvt.storage.Fe;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Machine;
@@ -198,10 +199,11 @@ public abstract class OrderMachine implements Machine, Energy {
         return false;
     }
 
-    /** What cables brought first; the network keeps half of what it can hold. */
+    /** What cables brought first, then the FE that is stored, then power, of which the network keeps half of what it can hold. */
     private long draw(long want, @Nullable Network from) {
         long got = Math.min(want, energy);
         energy -= got;
+        got += Fe.take(from, want - got);
         if (got < want && from != null) {
             Power power = from.power();
             double spare = (power.extract(Double.MAX_VALUE / 4, true) - power.room()) / 2, ask = Math.min((want - got) / Factory.FE_PER_AE, spare);

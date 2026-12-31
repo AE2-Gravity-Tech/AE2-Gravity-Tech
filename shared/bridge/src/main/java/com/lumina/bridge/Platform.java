@@ -49,6 +49,20 @@ public interface Platform {
 
     Structures structures();
 
+    /** Where the world that is played is kept. Only while a server runs. */
+    default java.nio.file.Path worldFolder() {
+        throw new UnsupportedOperationException();
+    }
+
+    /** A file as the game writes its own; all at once or not at all. */
+    default void write(java.nio.file.Path file, com.lumina.bridge.data.Data data) throws java.io.IOException {
+        throw new UnsupportedOperationException();
+    }
+
+    default com.lumina.bridge.data.Data read(java.nio.file.Path file) throws java.io.IOException {
+        throw new UnsupportedOperationException();
+    }
+
     /** By its {@link World#name name}; null when there is none. */
     default @Nullable World world(String name) {
         return null;

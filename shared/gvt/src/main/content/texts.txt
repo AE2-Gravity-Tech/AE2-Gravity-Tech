@@ -22,3 +22,8 @@ multiblock.ae2_gvt.space_elevator
 gui.ae2_gvt.space_elevator.
 message.ae2_gvt.space_elevator.
 tooltip.ae2_gvt.mining_probe.
+ae2_gvt.key_type.fe
+item.ae2_gvt.universal_cell
+item.ae2_gvt.black_hole_storage_cell
+item.ae2_gvt.recovery_cell
+gui.ae2_gvt.machine_access.recover_energy

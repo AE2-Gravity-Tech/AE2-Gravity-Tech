@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "a": {
+      "item": "ae2_gvt:gravity_dust"
+    },
+    "b": {
+      "tag": "ae2_gvt:gravity_crystals"
+    },
+    "c": {
+      "item": "ae2_gvt:gravity_processor"
+    }
+  },
+  "pattern": [
+    "aba",
+    "bcb",
+    "aba"
+  ],
+  "result": {
+    "count": 1,
+    "id": "ae2_gvt:graviton_cell_component_1k"
+  }
+}

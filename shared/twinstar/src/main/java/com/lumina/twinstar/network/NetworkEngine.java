@@ -154,7 +154,7 @@ public final class NetworkEngine implements NetworkService {
     NetworkEngine(Network network, Executor worker) {
         this.worker = worker;
         this.network = network;
-        this.store = new NetworkStock(network.storage());
+        this.store = new NetworkStock(network);
         theory.setUnits(units);
         hub.setOnDone(job -> {
             writeRecords(job);
@@ -592,6 +592,7 @@ public final class NetworkEngine implements NetworkService {
     private StockSnapshot stock() {
         class Counts implements BiConsumer<Key, Long> {
             AmountArray amounts = new AmountArray(index.size());
+            final BitSet endless = new BitSet();
 
             @Override
             public void accept(Key key, Long n) {
@@ -599,14 +600,16 @@ public final class NetworkEngine implements NetworkService {
                 if (id >= amounts.size())
                     amounts = amounts.resized(Math.max(id + 1, Math.max(16, amounts.size() * 2)));
                 if (n > 0)
-                    amounts.add(id, Amount.of(n));
+                    amounts.add(id, store.exact(key, n));
+                if (n > 0 && network.isEndless(key))
+                    endless.set(id);
             }
         }
         Counts counts = new Counts();
         network.storage().forEach(counts);
         int size = index.size();
         AmountArray amounts = counts.amounts;
-        return new StockSnapshot(amounts.size() == size ? amounts : amounts.resized(size), new BitSet());
+        return new StockSnapshot(amounts.size() == size ? amounts : amounts.resized(size), counts.endless);
     }
 
     // ── orders ──

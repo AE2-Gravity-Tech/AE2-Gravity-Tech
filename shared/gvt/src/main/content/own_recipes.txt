@@ -57,3 +57,5 @@ mining_rock/stone
 mining_rock/deepslate
 mining_rock/netherrack
 mining_rock/sky_stone
+fusion/black_hole_storage_cell
+fusion/white_hole_energy_cell

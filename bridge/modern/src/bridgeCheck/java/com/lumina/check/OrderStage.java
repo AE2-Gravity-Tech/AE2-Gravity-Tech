@@ -97,6 +97,16 @@ final class OrderStage implements OrderCheck.Stage {
     }
 
     @Override
+    public void cell(Pos pos, int slot, @org.jetbrains.annotations.Nullable Key cell) {
+        ((DriveBlockEntity) level.getBlockEntity(Positions.toMc(pos))).getInternalInventory().setItemDirect(slot, cell == null ? ItemStack.EMPTY : stack(cell, 1));
+    }
+
+    @Override
+    public boolean inDrive(Pos pos, int slot) {
+        return !((DriveBlockEntity) level.getBlockEntity(Positions.toMc(pos))).getInternalInventory().getStackInSlot(slot).isEmpty();
+    }
+
+    @Override
     public void patterns(Pos provider, List<Key> patterns) {
         var logic = ((PatternProviderBlockEntity) level.getBlockEntity(Positions.toMc(provider))).getLogic();
         for (int i = 0; i < patterns.size(); i++)

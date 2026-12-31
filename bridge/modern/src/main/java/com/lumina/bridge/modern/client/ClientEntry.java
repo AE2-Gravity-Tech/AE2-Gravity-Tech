@@ -23,12 +23,10 @@ public final class ClientEntry {
     private ClientEntry() {
     }
 
-    //? if <1.21 {
-    /*// here, since a server cannot even look at a class that names it
+    /** Here, since a server cannot even look at a class that names it. */
     public static net.minecraft.world.entity.player.Player player() {
         return net.minecraft.client.Minecraft.getInstance().player;
     }
-    *///?}
 
     //? if >=1.21 {
     /** Those the server this player is on has sent. */
@@ -63,10 +61,21 @@ public final class ClientEntry {
         //?}
     }
 
+    /** What they look like in a drive. */
+    private static void cells() {
+        for (com.lumina.bridge.modern.CellItem cell : com.lumina.bridge.modern.CellItem.all())
+            appeng.api.client.StorageCellModels.registerModel(cell, appeng.core.AppEng.makeId("block/drive/cells/" + cell.look() + "_item_cell"));
+    }
+
     //? if <26.1 {
     private static final appeng.client.render.StaticItemColor UNCOLOURED = new appeng.client.render.StaticItemColor(appeng.api.util.AEColor.TRANSPARENT);
 
     /** As AE2 colours its own; opaque, which newer versions ask for. */
+    private static int cellColour(net.minecraft.world.item.ItemStack stack, int layer) {
+        var cell = layer != 1 ? null : appeng.api.storage.StorageCells.getCellInventory(stack, null);
+        return cell == null ? -1 : 0xFF000000 | cell.getStatus().getStateColor();
+    }
+
     private static int partColour(net.minecraft.world.item.ItemStack stack, int layer) {
         return 0xFF000000 | UNCOLOURED.getColor(stack, layer);
     }
@@ -78,9 +87,15 @@ public final class ClientEntry {
         Marks.start();
         SceneRenderer.start(bus);
         //? if >=1.21 {
-        bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> MatterPicture.start()));
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            MatterPicture.start();
+            cells();
+        }));
         //?} else {
-        /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> MatterPicture.start()));
+        /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            MatterPicture.start();
+            cells();
+        }));
         *///?}
         //? if >=26.4 {
         /*// by the name of its menu
@@ -94,7 +109,10 @@ public final class ClientEntry {
         /*bus.addListener((RegisterMenuScreensEvent event) -> appeng.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
         *///?} else {
         bus.addListener((RegisterMenuScreensEvent event) -> appeng.init.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
-        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(ClientEntry::partColour, Terminals.parts()));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> {
+            event.register(ClientEntry::partColour, Terminals.parts());
+            event.register(ClientEntry::cellColour, com.lumina.bridge.modern.CellItem.all().toArray(new net.minecraft.world.level.ItemLike[0]));
+        });
         appeng.api.parts.PartModels.registerModels(Terminals.models());
         bus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) ->
                 com.lumina.bridge.modern.MarkItem.ALL.forEach(mark -> event.registerItem(MarkPicture.of(mark), mark)));
@@ -104,7 +122,10 @@ public final class ClientEntry {
             MenuScreens.register(ScreenSide.type(), MachineScreen::new);
             appeng.init.client.InitScreens.register(Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE);
         }));
-        bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) -> event.register(ClientEntry::partColour, Terminals.parts()));
+        bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) -> {
+            event.register(ClientEntry::partColour, Terminals.parts());
+            event.register(ClientEntry::cellColour, com.lumina.bridge.modern.CellItem.all().toArray(new net.minecraft.world.level.ItemLike[0]));
+        });
         appeng.api.parts.PartModels.registerModels(Terminals.models());
         *///?}
     }

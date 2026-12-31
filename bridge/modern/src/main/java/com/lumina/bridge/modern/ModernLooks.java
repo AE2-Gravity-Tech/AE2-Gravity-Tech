@@ -135,6 +135,10 @@ public final class ModernLooks {
 
         /** On the player's computer. */
         void arrived() {
+            if (shown != null && shown.contains(ExactAmounts.EXACT)) {
+                ExactAmounts.arrived(shown);
+                return;
+            }
             if (shown != null && shown.contains(SCENE)) {
                 ClientEntry.told(at, shown.getData(SCENE));
                 return;

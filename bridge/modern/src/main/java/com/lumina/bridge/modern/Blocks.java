@@ -233,8 +233,10 @@ final class Blocks implements Registrar {
                 MarkItem.ALL.add(mark);
                 return;
             }
-            Item item = spec.tool() == null ? new Item(of) : new ToolItem(spec.tool(), of);
+            Item item = spec.cell() != null ? new CellItem(spec.cell(), of) : spec.tool() == null ? new Item(of) : new ToolItem(spec.tool(), of);
             to.register(id(spec.id()), item);
+            if (spec.tab() == null)
+                return;
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
         }));
         event.register(Registries.ITEM, to -> Terminals.all().forEach(spec -> {

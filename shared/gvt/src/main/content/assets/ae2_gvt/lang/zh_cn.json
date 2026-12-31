@@ -73,5 +73,6 @@
   "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "自动标记网络里机器用得到的材料，最多 64 种。",
   "gui.ae2_gvt.fusion.done": "完成",
   "gui.ae2_gvt.fusion.range": "可用范围：%s 到 %s K",
-  "message.ae2_gvt.space_elevator.none": "这个世界没有太空电梯"
+  "message.ae2_gvt.space_elevator.none": "这个世界没有太空电梯",
+  "message.ae2_gvt.cell_not_empty": "只有空的存储元件能拆开。"
 }

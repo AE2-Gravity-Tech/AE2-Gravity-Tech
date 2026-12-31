@@ -39,6 +39,11 @@ public final class OrderCheck {
         /** Puts a storage cell into the drive at {@code pos}. */
         void cell(Pos pos);
 
+        /** The same with one of ours, in that place of the drive; null takes out what is there. */
+        void cell(Pos pos, int slot, Key cell);
+
+        boolean inDrive(Pos pos, int slot);
+
         void patterns(Pos provider, List<Key> patterns);
 
         HostNode host(Pos pos, NetworkHost host);
