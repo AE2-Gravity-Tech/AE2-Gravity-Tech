@@ -497,7 +497,20 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     }
     //?}
 
+    java.util.List<com.lumina.bridge.content.Text> about() {
+        return level instanceof ServerLevel ? machine().about() : java.util.List.of();
+    }
+
     // ── whole patterns from a provider beside it ──
+
+    public boolean takesPatterns() {
+        return machine().takesPatterns();
+    }
+
+    /** So many runs of it at once; {@code one} is what one run takes. */
+    public boolean pushCopies(IPatternDetails pattern, KeyCounter[] one, int runs) {
+        return machine().push(Ae2Grid.read(pattern), Ae2Provider.sum(one), runs);
+    }
 
     @Nullable ICraftingMachine handed(@Nullable Direction side) {
         return level instanceof ServerLevel && machine().takesPatterns() ? new Handed(this) : null;

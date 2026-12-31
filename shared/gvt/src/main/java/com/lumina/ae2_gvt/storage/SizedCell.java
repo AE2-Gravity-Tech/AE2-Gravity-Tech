@@ -19,6 +19,11 @@ import java.util.function.Predicate;
  */
 record SizedCell(String look, double drain, CellSpace room, @Nullable Predicate<Key> only, List<String> parts, List<Text> hint, @Nullable String cards) implements Cell {
     @Override
+    public CellSpace room() {
+        return room.maxKeys() > 0 ? room : new CellSpace(room.totalBytes(), room.bytesPerKey(), com.lumina.ae2_gvt.Settings.CELL_TYPES.number());
+    }
+
+    @Override
     public boolean isListed() {
         return true;
     }
@@ -40,7 +45,7 @@ record SizedCell(String look, double drain, CellSpace room, @Nullable Predicate<
         Inside(Held held) {
             this.held = held;
             this.rules = held.rules();
-            shares = !rules.shares() ? 0 : rules.listed() > 0 && !rules.isFuzzy() && !rules.isInverted() ? Math.min(rules.listed(), room.maxKeys()) : room.maxKeys();
+            shares = !rules.shares() ? 0 : rules.listed() > 0 && !rules.isFuzzy() && !rules.isInverted() ? Math.min(rules.listed(), room().maxKeys()) : room().maxKeys();
             held.amounts().forEach(this::count);
         }
 
@@ -64,8 +69,8 @@ record SizedCell(String look, double drain, CellSpace room, @Nullable Predicate<
         private long roomFor(Key key) {
             int perByte = held.perByte(key);
             Long there = held.amounts().get(key);
-            long fits = room.room(types(), amountBytes(), there == null, stored.getOrDefault(held.sort(key), 0L), perByte);
-            return shares == 0 ? fits : Math.min(fits, Math.max(0, room.evenShare(shares, perByte) - (there == null ? 0 : there)));
+            long fits = room().room(types(), amountBytes(), there == null, stored.getOrDefault(held.sort(key), 0L), perByte);
+            return shares == 0 ? fits : Math.min(fits, Math.max(0, room().evenShare(shares, perByte) - (there == null ? 0 : there)));
         }
 
         @Override
@@ -102,13 +107,13 @@ record SizedCell(String look, double drain, CellSpace room, @Nullable Predicate<
         public State state() {
             if (types() == 0)
                 return State.EMPTY;
-            long free = room.free(types(), amountBytes());
-            return free <= 0 ? State.FULL : free > room.bytesPerKey() && types() < room.maxKeys() ? State.SOME : State.NO_NEW;
+            long free = room().free(types(), amountBytes());
+            return free <= 0 ? State.FULL : free > room().bytesPerKey() && types() < room().maxKeys() ? State.SOME : State.NO_NEW;
         }
 
         @Override
         public Space space() {
-            return new Space(room.used(types(), amountBytes()), room.totalBytes(), types(), room.maxKeys());
+            return new Space(room().used(types(), amountBytes()), room().totalBytes(), types(), room().maxKeys());
         }
     }
 }

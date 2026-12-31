@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.hole;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.graviton.Collector;
 import com.lumina.ae2_gvt.hub.Hub;
@@ -38,7 +39,6 @@ public final class Hole implements Machine {
     /** Gravitons it lets go, a white one antigravitons: for each step a crystal on it grows, and when it is blown up. */
     public static final int FOR_A_STEP = 16, WHEN_BLOWN = 128;
     /** One in so many random ticks. */
-    private static final int GROWS = 5;
 
     private final Site site;
     private final boolean white;
@@ -68,18 +68,23 @@ public final class Hole implements Machine {
                 .giving(new BlockSpec.Loot(Materials.full("chaos_matter"), false, false)).growing((world, pos, below) -> grow(world, pos, below, white))
                 .whenBlown((world, pos) -> {
                     Ripples.burst(world, pos);
-                    Collector.release(world, pos, white, WHEN_BLOWN);
+                    Collector.release(world, pos, white, Settings.HOLE_BLAST_GRAVITONS.number());
                 });
     }
 
     private static void grow(World world, Pos pos, IntUnaryOperator below, boolean white) {
-        if (below.applyAsInt(GROWS) != 0 || !(world.machine(pos) instanceof Hole hole) || hole.nutrients <= 0)
+        if (below.applyAsInt(Settings.HOLE_GROWTH_ODDS.number()) != 0 || !(world.machine(pos) instanceof Hole hole) || hole.nutrients <= 0)
             return;
         if (Buds.grow(world, pos, Face.values()[below.applyAsInt(6)], white ? "antigravity" : "gravity")) {
             hole.nutrients--;
             hole.site.changed();
-            Collector.release(world, pos, white, FOR_A_STEP);
+            Collector.release(world, pos, white, Settings.HOLE_STAGE_GRAVITONS.number());
         }
+    }
+
+    @Override
+    public java.util.List<com.lumina.bridge.content.Text> about() {
+        return java.util.List.of(com.lumina.bridge.content.Text.of("ae2_gvt.tooltip.hole.nutrients", nutrients));
     }
 
     public long nutrients() {

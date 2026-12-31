@@ -58,7 +58,35 @@ public final class HoleRecipes {
     public record Collapse(Part center, List<Part> parts, List<Made> results, String block, double radius, boolean repeat, String spares, int priority) {
     }
 
-    static List<Conversion> conversions() {
+    /** One of them for those who only show it. */
+    public record Shown(String id, boolean blast, boolean white, List<List<com.lumina.bridge.network.NetworkPattern.Stack>> in, List<com.lumina.bridge.network.NetworkPattern.Stack> out) {
+    }
+
+    private static List<com.lumina.bridge.network.NetworkPattern.Stack> options(Part part) {
+        List<com.lumina.bridge.network.NetworkPattern.Stack> out = new ArrayList<>();
+        platform.items().all(part.name).forEach(key -> out.add(new com.lumina.bridge.network.NetworkPattern.Stack(key, part.count)));
+        return out;
+    }
+
+    public static List<Shown> shown() {
+        List<Shown> out = new ArrayList<>();
+        for (Conversion each : conversions())
+            out.add(new Shown("hole_" + out.size(), false, each.white && !each.black, List.of(options(each.from)), List.of(new com.lumina.bridge.network.NetworkPattern.Stack(each.to.key, each.to.count))));
+        for (Collapse each : collapses()) {
+            List<List<com.lumina.bridge.network.NetworkPattern.Stack>> in = new ArrayList<>();
+            in.add(options(each.center));
+            each.parts.forEach(part -> in.add(options(part)));
+            List<com.lumina.bridge.network.NetworkPattern.Stack> made = new ArrayList<>();
+            each.results.forEach(result -> made.add(new com.lumina.bridge.network.NetworkPattern.Stack(result.key, result.count)));
+            Key block = each.block.isEmpty() ? null : platform.items().named(each.block);
+            if (block != null)
+                made.add(new com.lumina.bridge.network.NetworkPattern.Stack(block, 1));
+            out.add(new Shown("blast_" + out.size(), true, false, in, made));
+        }
+        return out;
+    }
+
+    static synchronized List<Conversion> conversions() {
         List<Data> now = platform.recipes("hole_conversion");
         if (now != readFrom) {
             List<Conversion> out = new ArrayList<>();
@@ -75,7 +103,7 @@ public final class HoleRecipes {
     }
 
     /** What is tried first comes first. */
-    static List<Collapse> collapses() {
+    static synchronized List<Collapse> collapses() {
         List<Data> now = platform.recipes("explosion");
         if (now != readFromToo) {
             List<Collapse> out = new ArrayList<>();

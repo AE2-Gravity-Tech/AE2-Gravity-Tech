@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.graviton;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.factory.Gravitons;
 import com.lumina.bridge.Pos;
@@ -25,7 +26,6 @@ import java.util.WeakHashMap;
 public final class Collector implements Machine {
     static final String ID = GravityTech.ID + ":graviton_collector";
     /** Blocks along each axis. */
-    private static final int RANGE = 16;
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, true, false);
     /** Those in loaded chunks, of all worlds. */
     private static final Set<Collector> ALL = Collections.newSetFromMap(new WeakHashMap<>());
@@ -59,7 +59,7 @@ public final class Collector implements Machine {
         List<Collector> all = new ArrayList<>(ALL);
         for (Collector each : all) {
             Pos at = each.site.pos();
-            if (each.site.world() == world && Math.abs(at.x() - from.x()) <= RANGE && Math.abs(at.y() - from.y()) <= RANGE && Math.abs(at.z() - from.z()) <= RANGE
+            if (each.site.world() == world && Math.abs(at.x() - from.x()) <= Settings.COLLECTOR_RANGE.number() && Math.abs(at.y() - from.y()) <= Settings.COLLECTOR_RANGE.number() && Math.abs(at.z() - from.z()) <= Settings.COLLECTOR_RANGE.number()
                     && each.node != null && each.node.isActive() && each.node.service() instanceof NetworkEngine engine && engine.network() != null)
                 engine.network().storage().insert(white ? Gravitons.antigraviton() : Gravitons.graviton(), amount, false);
         }

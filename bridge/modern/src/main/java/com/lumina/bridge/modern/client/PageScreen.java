@@ -52,6 +52,7 @@ public final class PageScreen extends Screen implements Window {
         super(Component.empty());
         this.page = page;
         this.tell = tell;
+        com.lumina.bridge.screen.Hovers.typing = false;
         typing = new EditBox(Minecraft.getInstance().font, 0, 0, 1, 1, Component.empty());
         page.opened(this);
     }
@@ -59,6 +60,15 @@ public final class PageScreen extends Screen implements Window {
     public static void arrived(byte[] packet, PageLine.Ends ends) {
         PageLine.fromServer(packet, ends, (page, tell) -> show(new PageScreen(page, tell)));
     }
+
+    /** One that no server knows of; closed, it leads back. */
+    static void open(Page page, Screen back) {
+        PageScreen screen = new PageScreen(page, said -> { });
+        screen.back = back;
+        show(screen);
+    }
+
+    private @Nullable Screen back;
 
     private static void show(@Nullable Screen screen) {
         //? if >=26.4 {
@@ -378,7 +388,7 @@ public final class PageScreen extends Screen implements Window {
 
     @Override
     public void close() {
-        show(null);
+        show(back);
     }
 
     @Override
@@ -398,6 +408,7 @@ public final class PageScreen extends Screen implements Window {
 
     @Override
     public void typing(boolean on) {
+        com.lumina.bridge.screen.Hovers.typing = on;
         typing.setVisible(true);
         typing.setFocused(on);
         setFocused(on ? typing : null);

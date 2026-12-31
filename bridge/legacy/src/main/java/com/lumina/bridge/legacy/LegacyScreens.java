@@ -173,6 +173,11 @@ public final class LegacyScreens implements IGuiHandler {
             PageLine.fromPlayer(player.getUniqueID(), packet);
     }
 
+    static void sync(EntityPlayerMP player) {
+        for (Data each : com.lumina.bridge.recipe.Synced.messages())
+            send(player, new LegacyLooks.Told(com.lumina.bridge.Pos.of(0, 0, 0), new Data().put("synced", each)));
+    }
+
     /** From the player's computer: a key, or a block picked. */
     static void press(@Nullable String key, com.lumina.bridge.@Nullable Pos at) {
         PagePart packet = new PagePart();
@@ -276,13 +281,13 @@ public final class LegacyScreens implements IGuiHandler {
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(window);
-            ByteBufUtils.writeTag(buf, Nbt.toNbt(data));
+            Nbt.write(buf, data);
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
             window = buf.readInt();
-            data = Nbt.fromNbt(ByteBufUtils.readTag(buf));
+            data = Nbt.read(buf);
         }
     }
 

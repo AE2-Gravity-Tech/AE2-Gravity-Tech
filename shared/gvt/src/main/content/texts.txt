@@ -30,3 +30,12 @@ gui.ae2_gvt.machine_access.recover_energy
 gui.ae2_gvt.armor_
 key.ae2_gvt.armor_
 gui.ae2_gvt.quantum.
+gui.ae2_gvt.world.
+gui.ae2_gvt.fusion.jei.
+ae2_gvt.jei.pattern_needs
+gui.ae2_gvt.factory.jei.
+gui.ae2_gvt.collider.jei.
+gui.ae2_gvt.space_elevator.jei.
+ae2_gvt.tooltip.
+gui.ae2_gvt.video
+pack.ae2_gvt.

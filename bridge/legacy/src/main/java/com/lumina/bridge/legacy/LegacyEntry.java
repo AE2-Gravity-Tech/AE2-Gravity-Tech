@@ -94,6 +94,16 @@ public final class LegacyEntry implements Platform {
     private java.util.Map<String, java.util.List<com.lumina.bridge.data.Data>> recipes;
 
     @Override
+    public java.util.List<com.google.gson.JsonObject> files(String kind) {
+        return kind.equals("factory_borrow") ? Recipes.borrowed() : java.util.Collections.emptyList();
+    }
+
+    @Override
+    public java.util.List<com.google.gson.JsonObject> others(String type) {
+        return type.equals("ae2:inscriber") ? Recipes.inscribed() : java.util.Collections.emptyList();
+    }
+
+    @Override
     public java.util.List<com.lumina.bridge.data.Data> recipes(String kind) {
         if (recipes == null)
             recipes = Recipes.own();

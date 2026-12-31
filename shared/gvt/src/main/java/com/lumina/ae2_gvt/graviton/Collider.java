@@ -43,6 +43,10 @@ public final class Collider extends OrderMachine {
         Ring.register();
     }
 
+    public static java.util.List<FactoryRecipe> all() {
+        return RECIPES.all();
+    }
+
     @Override
     protected Run run(AssemblyRecipe recipe) {
         FactoryRecipe r = (FactoryRecipe) recipe;
@@ -66,6 +70,8 @@ public final class Collider extends OrderMachine {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(SCREEN, site);
         return true;
     }

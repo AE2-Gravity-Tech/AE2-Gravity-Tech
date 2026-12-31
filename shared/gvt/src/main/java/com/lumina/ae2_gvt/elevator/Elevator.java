@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.elevator;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.assembly.AssemblyRecipe;
 import com.lumina.ae2_gvt.assembly.OrderMachine;
@@ -24,13 +25,12 @@ import java.util.Random;
 /** The space elevator's controller: sends probes out for ores, several kinds at once. */
 public final class Elevator extends OrderMachine {
     public static final ScreenSpec SCREEN = OrderPanel.screen("space_elevator", "multiblock.ae2_gvt.space_elevator", "gui.ae2_gvt.space_elevator.connect", null);
-    private static final int LINES = 8;
     private static final List<String> PROBES = List.of("gravity", "antigravity", "paradox");
 
     private final Random random = new Random();
 
     private Elevator(Site site) {
-        super(site, ElevatorStructure.ID, Mining.ALL, LINES);
+        super(site, ElevatorStructure.ID, Mining.ALL, Settings.ELEVATOR_LINES.number());
     }
 
     public static void register(Registrar registrar) {
@@ -83,6 +83,8 @@ public final class Elevator extends OrderMachine {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(SCREEN, site);
         return true;
     }

@@ -63,6 +63,7 @@ public final class Hub {
         registrar.screen(HubPanel.SCREEN);
         registrar.page(HubPanel.PATTERN_GRAPH);
         registrar.page(HubPanel.STOCK_REQUESTS);
+        registrar.page(HubPanel.NETWORK);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }

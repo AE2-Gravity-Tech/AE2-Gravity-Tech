@@ -54,8 +54,12 @@ final class Stock {
         return want;
     }
 
-    /** Fills the machine up from the network, through that side; with no side where the machine shows nothing there. */
-    void topUp(MachineStorage storage, Pos machine, Face face, Contents network) {
+    /**
+     * Fills the machine up from the network, through that side; with no side where the machine shows nothing there.
+     *
+     * @param used told what went in
+     */
+    void topUp(MachineStorage storage, Pos machine, Face face, Contents network, java.util.function.BiConsumer<Key, Long> used) {
         wanted().forEach((key, amount) -> {
             long missing = amount - storage.count(machine, key::equals);
             if (missing <= 0)
@@ -65,6 +69,7 @@ final class Stock {
             long fits = there <= 0 ? 0 : storage.room(machine, at, key, there);
             long taken = fits <= 0 ? 0 : network.extract(key, fits, false);
             long in = taken <= 0 ? 0 : storage.insert(machine, at, key, taken);
+            used.accept(key, in);
             if (in < taken)
                 network.insert(key, taken - in, false);
         });

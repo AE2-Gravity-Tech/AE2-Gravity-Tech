@@ -83,7 +83,7 @@ public final class HubView implements View {
 
             @Override
             public List<Text> hint() {
-                return List.of(Text.of("gui.twinstar.requests.open"), Text.of("gui.twinstar.requests.open.tooltip"));
+                return List.of(Text.of("gui.twinstar.network.open"), Text.of("gui.twinstar.network.open.tooltip"));
             }
 
             @Override

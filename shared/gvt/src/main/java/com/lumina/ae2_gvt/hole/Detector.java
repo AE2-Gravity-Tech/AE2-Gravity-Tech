@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.hole;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.bridge.Platform;
 import com.lumina.bridge.Pos;
@@ -21,7 +22,7 @@ import java.util.Set;
 /** The gravity wave detector: in a hand it points at the nearest black hole that fell from the sky and is still there. */
 public final class Detector implements Tool, Structures.Watcher {
     private static final String ID = "gravity_wave_detector", HOLE = GravityTech.ID + ":black_hole", AT = "at", WORLD = "world";
-    private static final int CHUNKS = 64, LOOK_TICKS = 40;
+    private static final int LOOK_TICKS = 40;
     private static Platform platform;
     /** For each world, the places whose hole is no more. */
     private static final Map<String, Detector> SEEN = new HashMap<>();
@@ -49,7 +50,7 @@ public final class Detector implements Tool, Structures.Watcher {
     /** Null when there is none within reach. */
     public static @Nullable Pos nearest(World world, Pos from) {
         Detector seen = SEEN.get(world.name());
-        for (Pos each : platform.natural(HOLE, world, from, CHUNKS))
+        for (Pos each : platform.natural(HOLE, world, from, Settings.DETECTOR_CHUNKS.number()))
             if (seen == null || seen.isThere(each))
                 return each;
         return null;

@@ -20,10 +20,10 @@ val standIns = listOf("side", "back", "bottom").associate { "ae2:block/generics/
 val convert = tasks.register("contentResources") {
     val out = layout.buildDirectory.dir("generated/content")
     inputs.dir(content)
-    inputs.files(fileTree(newest) { include("assets/$ns/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
+    inputs.files(fileTree(newest) { include("assets/$ns/**", "resourcepacks/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 26)
+    inputs.property("rules", 31)
     outputs.dir(out)
     outputs.file(used)
     doLast {
@@ -120,6 +120,13 @@ val convert = tasks.register("contentResources") {
                 return
             val path = "assets/$ns/models/${id.substringAfter(":")}.json"
             val json = read(source(path))
+            if (json["parent"] == "ae2:block/controller/controller_block_lights") {     // AE2 has it in 1.21.1 only: a cube, and its lights over it
+                val all = sides + listOf("up", "down")
+                fun cube(texture: String, more: Map<String, Any>) = mapOf("from" to listOf(0, 0, 0), "to" to listOf(16, 16, 16), "faces" to all.associateWith {
+                    mapOf("texture" to texture, "uv" to listOf(0, 0, 16, 16), "cullface" to it) + more })
+                json["parent"] = "minecraft:block/block"
+                json["elements"] = listOf(cube("#lights", mapOf("neoforge_data" to mapOf("block_light" to 15, "sky_light" to 15))) + ("shade" to false), cube("#block", mapOf()))
+            }
             (json["parent"] as String?)?.let { model(it) }
             val parent = (json["parent"] as String?)?.removePrefix("minecraft:block/")
             if (number == 710 && parent in parents) {
@@ -166,6 +173,9 @@ val convert = tasks.register("contentResources") {
                 json["variants"] = variants.entries.associate { (state, v) ->
                     (if (state == "") "normal" else state) to looks(v).map { it + ("model" to (it["model"] as String).replace(":block/", ":")) }
                 }
+            // an item has no looks of its own in 1.7.10; a hole is drawn by code, so its state may as well name those of the item
+            if (number == 710 && block in setOf("black_hole", "white_hole"))
+                json["variants"] = mapOf("" to mapOf("model" to "$ns:block/${block}_core"))
             write(path, JsonOutput.toJson(json))
             model("$ns:item/$block")
             if (number >= 260100)
@@ -305,7 +315,17 @@ val convert = tasks.register("contentResources") {
         }
 
         val listed = content.resolve("items.txt").readLines().filter { it.isNotBlank() }.associate { it.substringBefore(" = ") to it.substringAfter(" = ", "") }
-        val items = listed.keys
+        // only the mod for this one version grows them
+        val crystals = if (number == 2101) content.resolve("crystals.txt").readLines().filter { it.isNotBlank() } else listOf()
+        for (crystal in crystals)
+            for (part in listOf("", "_1", "_2").filter { it.isEmpty() || crystal.endsWith("_seed") }) {
+                val model = source("assets/$ns/models/item/$crystal$part.json")
+                write("assets/$ns/models/item/$crystal$part.json", model.readText())
+                texture((read(model)["textures"] as Map<*, *>)["layer0"] as String)
+            }
+        if (number == 2101)
+            content.resolve("others-1.21.1").copyRecursively(to.resolve("data"))
+        val items = listed.keys + crystals
         for ((item, drawnAs) in listed) {
             if (drawnAs.isNotEmpty()) {     // as a block that the game draws by code
                 val like = drawnAs.substringAfter(":")
@@ -438,7 +458,7 @@ val convert = tasks.register("contentResources") {
                     write("assets/$of/lang/$language.json", JsonOutput.prettyPrint(JsonOutput.toJson(lines)))
                 else
                     write("assets/$of/lang/${if (number == 710) language.substring(0, 3) + language.substring(3).uppercase() else language}.lang",
-                        lines.entries.joinToString("\n", postfix = "\n") { (key, text) -> (if (key.startsWith("block.")) key.replaceFirst("block.", "tile.") + ".name" else if (key.startsWith("item.")) "$key.name" else key) + "=" + text })
+                        lines.entries.joinToString("\n", postfix = "\n") { (key, text) -> (if (key.startsWith("block.")) key.replaceFirst("block.", "tile.") + ".name" else if (key.startsWith("item.") && key.count { it == '.' } == 2) "$key.name" else key) + "=" + if (number == 710) text.toString().replace("（", " (").replace("）", ") ").trimEnd() else text })
         }
 
         if (number < 1300)
@@ -485,6 +505,13 @@ val convert = tasks.register("contentResources") {
         fun part(of: Any?): Any = name(of).let { if (number >= 260100) it else if (it.startsWith("#")) mapOf("tag" to if (number == 2001) forge[it.drop(1)] ?: it.drop(1) else it.drop(1)) else mapOf("item" to it) }
         // the mod's own kinds, read by the bridge: the same everywhere but for the names of what goes in
         val own = mutableListOf<Any>()
+        fun converted(of: Any?): Any? = when {
+            of is List<*> -> of.map(::converted)
+            number < 1300 && of is Map<*, *> && "id" in of && of["id"].toString().startsWith("ae2:") -> of + ("id" to old(mapOf("item" to of["id"])))
+            of is Map<*, *> && ("item" in of || "tag" in of) -> if (number < 1300) mapOf("item" to old(of), "count" to (of["count"] ?: 1))
+                else if ("item" in of && of["item"] in before) of + ("item" to before[of["item"]]) else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
+            else -> of
+        }
         for (path in content.resolve("own_recipes.txt").readLines().filter { it.isNotBlank() }) {
             @Suppress("UNCHECKED_CAST")
             val json = slurper.parseText(source("data/$ns/recipe/$path.json").readText().replace("lumina_multiblock:", "$ns:").let {
@@ -492,25 +519,49 @@ val convert = tasks.register("contentResources") {
                 if (number < 1300 && path == "factory/stock_assembly") it.replace("ae2:interface", "ae2:storage_bus") else it
             }) as MutableMap<String, Any?>
             val kind = (json.remove("type") as String).substringAfter(":")
-            fun named(of: Any?): Any? = when {
-                of is List<*> -> of.map(::named)
-                number < 1300 && of is Map<*, *> && "id" in of && of["id"].toString().startsWith("ae2:") -> of + ("id" to old(mapOf("item" to of["id"])))
-                of is Map<*, *> && ("item" in of || "tag" in of) -> if (number < 1300) mapOf("item" to old(of), "count" to (of["count"] ?: 1))
-                    else if ("item" in of && of["item"] in before) of + ("item" to before[of["item"]]) else if (number == 2001 && "tag" in of) of + ("tag" to (forge[of["tag"]] ?: of["tag"])) else of
-                else -> of
-            }
             json.remove("neoforge:conditions")
             if (kind == "mining_rock") {     // plain names
                 fun plain(of: Any?) = if (number < 1300) old(mapOf("item" to of)) else of as String
                 json["rock"] = plain(json["rock"])
                 json["ores"] = (json["ores"] as List<*>).map { mapOf("item" to plain(it)) }
             }
-            val out = if (kind == "mining_rock") json + ("id" to path) else json.mapValues { named(it.value) } + ("id" to path)
+            val out = if (kind == "mining_rock") json + ("id" to path) else json.mapValues { converted(it.value) } + ("id" to path)
             if (number < 1300)
                 own += out + ("kind" to kind)
             else
                 write("data/$ns/gvt_recipe/$kind/${path.substringAfterLast("/")}.json", JsonOutput.toJson(out))
         }
+        // what has to do with other mods, as the branch for each version has it; from 26 on they are as for 1.21.1, where those mods are there at all
+        val others = content.resolve("others/${if (number == 2001) "1.20.1" else "1.21.1"}")
+        val borrowed = mutableListOf<Any>()
+        others.walkTopDown().filter { it.isFile }.sorted().forEach { file ->
+            val path = file.relativeTo(others).invariantSeparatorsPath
+            val json = read(file)
+            val needs = ((json["neoforge:conditions"] ?: json["conditions"]) as List<*>?)?.map { (it as Map<*, *>)["modid"] }.orEmpty()
+            when {
+                path.startsWith("factory_borrow/") -> {
+                    json.remove("neoforge:conditions")
+                    json.remove("conditions")
+                    if (number >= 1300)
+                        write("data/$ns/gvt_recipe/$path", JsonOutput.toJson(json))
+                    else if (json["from"] == "ae2:inscriber")
+                        borrowed += json
+                }
+                number < 1300 -> if (path.startsWith("factory/") && needs.isEmpty() && (json["results"] as List<*>).all { (it as Map<*, *>)["id"].toString().startsWith("ae2:") }) {
+                    json.remove("type")
+                    own += json.mapValues { converted(it.value) } + mapOf("id" to path.removeSuffix(".json"), "kind" to "gravity_processing")
+                }
+                path.startsWith("factory/") -> {
+                    json.remove("neoforge:conditions")
+                    json.remove("conditions")
+                    json.remove("type")
+                    write("data/$ns/gvt_recipe/gravity_processing/other_${path.substringAfterLast("/")}", JsonOutput.toJson(json + mapOf("id" to path.removeSuffix(".json"))))
+                }
+                number < 260100 -> write("data/$ns/${if (number == 2001) "recipes" else "recipe"}/$path", file.readText())
+            }
+        }
+        if (number < 1300)
+            write("$ns/factory_borrow.json", JsonOutput.toJson(borrowed))
         if (number < 1300)
             write("$ns/gvt_recipe.json", JsonOutput.toJson(own))
         if (number < 1300)      // our tags are names of the ore dictionary
@@ -551,6 +602,54 @@ val convert = tasks.register("contentResources") {
         if (number < 1300)
             write("$ns/recipes.json", JsonOutput.toJson(listedOld))
         write("$ns/recipes.txt", recipes.filter { read(source("data/$ns/recipe/$it.json"))["type"].let { type -> (number >= 1300 || type != "minecraft:stonecutting") && (number >= 2100 || type != "ae2:storage_cell_upgrade") } }.joinToString("\n"))
+        // the pictures from before they were drawn anew
+        if (number >= 1300) {
+            newest.resolve("resourcepacks").copyRecursively(to.resolve("resourcepacks"))
+            asked += newest.resolve("resourcepacks").walkTopDown().filter { it.isFile }.map { it.relativeTo(from ?: taken).invariantSeparatorsPath }
+            // the format of each version, as the game wants it told
+            val format = when { number >= 260400 -> 104; number >= 260100 -> 84; number >= 2100 -> 34; else -> 15 }
+            write("resourcepacks/classic/pack.mcmeta", JsonOutput.toJson(mapOf("pack" to mapOf("pack_format" to format, "min_format" to format, "max_format" to format, "description" to mapOf("translate" to "pack.$ns.classic.description")))))
+        }
+
+        // AE2's guide: a recipe its tags cannot show, since it is none of the game's, is written out
+        if (number >= 1300) {
+            val shown = recipes.map { read(source("data/$ns/recipe/$it.json")) }.mapNotNull { (it["result"] as? Map<*, *>)?.get("id") }.toSet()
+            val done = content.resolve("own_recipes.txt").readLines().filter { it.isNotBlank() }.map { read(source("data/$ns/recipe/$it.json")) }
+                .filter { (it["type"] as String).substringAfter(":") in setOf("gravity_processing", "fusion", "graviton_collider", "explosion") }
+            val where = mapOf("gravity_processing" to "gravity_processing_factory", "fusion" to "fusion_controller", "graviton_collider" to "graviton_collider")
+            fun many(of: Any?) = (of as List<*>? ?: listOf<Any>()).map { it as Map<*, *> }
+            fun link(of: Map<*, *>): String = "${(of["count"] ?: of["#"] ?: 1)} × " + (of["tag"]?.let { "#$it" } ?: "<ItemLink id=\"${(of["item"] ?: of["id"]).toString().let { if (":" in it) it else "$ns:$it" }}\" />")
+            fun recipe(id: String, language: String): String {
+                if (id in shown)
+                    return "<RecipeFor id=\"$id\" />"
+                val of = done.firstOrNull { r -> many(r["results"]).any { (it["id"] as String).let { made -> if (":" in made) made else "$ns:$made" } == id } || r["block"] == id } ?: return ""
+                val machine = where[(of["type"] as String).substringAfter(":")]
+                val head = when (language) {
+                    "_zh_tw" -> if (machine != null) "用<ItemLink id=\"$ns:$machine\" />製作：" else "放在一起引爆："
+                    "_zh_cn" -> if (machine != null) "用<ItemLink id=\"$ns:$machine\" />制作：" else "放在一起引爆："
+                    else -> if (machine != null) "Made in the <ItemLink id=\"$ns:$machine\" />:" else "Blown up together:"
+                }
+                val parts = listOfNotNull(of["center"] as? Map<*, *>) + many(of["ingredients"]) + many(of["keys"])
+                return "\n\n$head\n\n" + parts.joinToString("\n") { "* " + link(it) } + "\n\n→ " + (many(of["results"]).joinToString("、") { link(it) }.ifEmpty { "<ItemLink id=\"$id\" />" }) + "\n\n"
+            }
+            val pages = (listOf(content, newest).flatMap { root -> root.resolve("assets/$ns/ae2guide").walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath } }).distinct()
+            for (path in pages) {
+                val file = source(path)
+                if (!path.endsWith(".md")) {
+                    file.copyTo(to.resolve(path).apply { parentFile.mkdirs() }, overwrite = true)
+                    continue
+                }
+                // a row holds things only: what is written out goes below it
+                var text = file.readText().replace("\r\n", "\n")
+                val language = path.substringAfter("ae2guide/").substringBefore("/")
+                text = Regex("<Row[^>]*>.*?</Row>", RegexOption.DOT_MATCHES_ALL).replace(text) { row ->
+                    val below = StringBuilder()
+                    Regex("<Recipes?For id=\"([^\"]+)\" */>").replace(row.value) { recipe(it.groupValues[1], language).let { made -> if (made.startsWith("<")) it.value else { below.append(made); "" } } } + below
+                }
+                text = Regex("<Recipes?For id=\"([^\"]+)\" */>").replace(text) { recipe(it.groupValues[1], language).let { made -> if (made.startsWith("<")) it.value else made } }
+                write(path, text)
+            }
+        }
         if (number == 2001) {       // folders and names had other names
             to.resolve("data").walkBottomUp().filter { it.isDirectory && it.parentFile.name == "tags" && it.name in setOf("block", "item") }.toList().forEach { it.renameTo(it.resolveSibling(it.name + "s")) }
             to.resolve("data/c/tags/blocks/budding_blocks.json").let { it.copyTo(to.resolve("data/forge/tags/blocks/budding.json")) }

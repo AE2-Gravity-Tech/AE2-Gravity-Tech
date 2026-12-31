@@ -22,6 +22,8 @@ import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.ae2_gvt.power.Generator;
 import com.lumina.ae2_gvt.quantum.Quantum;
+import com.lumina.ae2_gvt.building.Builder;
+import com.lumina.ae2_gvt.recipe.RecipePages;
 import com.lumina.ae2_gvt.rift.Rift;
 import com.lumina.ae2_gvt.storage.Storage;
 import com.lumina.ae2_gvt.terminal.PatternTerminal;
@@ -58,17 +60,24 @@ public final class GravityTech implements ModContent {
         Elevator.register(registrar);
         Storage.register(registrar);
         Armor.register(registrar);
+        RecipePages.register(registrar);
+        Builder.register(registrar);
+        registrar.videoPage("gui.ae2_gvt.video", LookPage::new);
+        registrar.grown("gravity", "antigravity", "paradox");
         Quantum.register(registrar);
     }
 
     @Override
     public void start(Platform platform) {
+        Settings.start(platform);
         Options.start(platform);
+        Started.start(platform);
         Hub.items = platform.items();
         Access.items = platform.items();
         Multiblocks.start(platform.structures());
         Storage.start(platform);
         Quantum.start(platform);
+        Builder.start(platform);
         HubStructure.register();
         LargeFactory.start();
         FusionController.start();

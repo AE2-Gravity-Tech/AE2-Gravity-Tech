@@ -29,6 +29,8 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 //? if >=1.8 {
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import com.lumina.bridge.Positions;
 
 import net.minecraft.block.state.IBlockState;
@@ -43,7 +45,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 //?} else {
-/*import cpw.mods.fml.common.FMLCommonHandler;
+/*import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -188,6 +192,7 @@ public final class LegacyStructures implements Structures {
 
     @SubscribeEvent
     public void joined(PlayerEvent.PlayerLoggedInEvent event) {
+        LegacyScreens.sync((EntityPlayerMP) event.player);
         arrived(event.player);
     }
 
@@ -420,6 +425,41 @@ public final class LegacyStructures implements Structures {
     @Override
     public String named(String id) {
         return id.equals(SMOOTH) ? PLAIN : id;
+    }
+
+    @Override
+    public com.lumina.bridge.key.@Nullable Key item(String id) {
+        return LegacyItems.INSTANCE.named(HERE.getOrDefault(id, id));
+    }
+
+    /** Its picture on the sheet of them all; null when there is no such block. */
+    @SideOnly(Side.CLIENT)
+    static float @Nullable [] picture(Block of) {
+        String here = HERE.getOrDefault(of.id(), of.id());
+        //? if >=1.8 {
+        net.minecraft.block.Block block = net.minecraft.block.Block.REGISTRY.getObject(new ResourceLocation(here));
+        if (block == net.minecraft.init.Blocks.AIR)
+            return null;
+        net.minecraft.client.renderer.texture.TextureAtlasSprite picture = net.minecraft.client.Minecraft.getMinecraft().getBlockRendererDispatcher().getBlockModelShapes().getTexture(block.getDefaultState());
+        //?} else {
+        /*net.minecraft.block.Block block = (net.minecraft.block.Block) net.minecraft.block.Block.blockRegistry.getObject(here);
+        net.minecraft.util.IIcon picture = block == null ? null : block.getIcon(2, 0);
+        if ((block instanceof SpecBlock || block instanceof OwnController) && net.minecraft.item.Item.getItemFromBlock(block) != null) {      // one with a model
+            com.gtnewhorizon.gtnhlib.client.model.ItemContext as = new com.gtnewhorizon.gtnhlib.client.model.ItemContext();
+            as.set(new net.minecraft.item.ItemStack(block), new java.util.Random());
+            as.quadFacing = com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing.NEG_Z;
+            com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel model = com.gtnewhorizon.gtnhlib.client.model.loading.ModelRegistry.getBakedModel(as);
+            picture = model.getParticle(as);
+            for (com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView quad : model.getQuads(as))
+                if (quad.celeritas$getSprite() instanceof net.minecraft.util.IIcon drawn) {
+                    picture = drawn;
+                    break;
+                }
+        }
+        if (picture == null)
+            return null;
+        *///?}
+        return new float[]{picture.getMinU(), picture.getMinV(), picture.getMaxU(), picture.getMaxV()};
     }
 
     @Override

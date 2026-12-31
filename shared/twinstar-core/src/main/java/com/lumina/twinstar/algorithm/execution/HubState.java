@@ -87,6 +87,10 @@ public final class HubState {
     @FunctionalInterface
     public interface UsageSink {
         void used(IMachine machine, Key key, long amount);
+
+        /** A block that is no hub took so many runs of a pattern. */
+        default void sent(PatternSite site, Pattern pattern, long runs) {
+        }
     }
 
     private @Nullable UsageSink usage;
@@ -1266,6 +1270,8 @@ public final class HubState {
                                 partial = true;
                             }
                         }
+                        if (accepted && usage != null)
+                            usage.sent(prov, pat, take);
                         if (trace != null && (!accepted || partial))
                             trace.stop = partial ? "PARTIAL" : "REFUSED";
                         if (most > 1)

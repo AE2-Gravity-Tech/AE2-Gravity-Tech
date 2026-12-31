@@ -265,15 +265,15 @@ public final class ModernStructures implements Structures {
         level(world).getChunk(chunkX, chunkZ);
     }
 
-    @Override
-    public boolean place(World world, Pos pos, Block block) {
+    /** As it stands by itself; null when there is no such block here. */
+    public static @Nullable BlockState state(Block block) {
         //? if >=26.1 {
         /*Identifier id = Identifier.tryParse(block.id());
         *///?} else {
         ResourceLocation id = ResourceLocation.tryParse(block.id());
         //?}
-        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id) || pos.y() < lowest(world) || pos.y() >= highest(world))
-            return false;
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id))
+            return null;
         //? if >=26.1 {
         /*BlockState state = BuiltInRegistries.BLOCK.getValue(id).defaultBlockState();
         *///?} else {
@@ -283,13 +283,21 @@ public final class ModernStructures implements Structures {
             state = state.setValue(SpecBlock.FACING, Positions.toMc(block.front()));
         if (block.front() != null && state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.LOOKS))
             state = state.setValue(SpecBlock.LOOKS, Positions.toMc(block.front()));
-        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
-            state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
-                    level(world).getFluidState(Positions.toMc(pos)).getType() == net.minecraft.world.level.material.Fluids.WATER);
         if (block.half() == Half.UPPER && state.getBlock() instanceof Ours.Stairs)
             state = state.setValue(net.minecraft.world.level.block.StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP);
         if (block.half() != Half.WHOLE && state.hasProperty(SlabBlock.TYPE))
             state = state.setValue(SlabBlock.TYPE, block.half() == Half.UPPER ? SlabType.TOP : SlabType.BOTTOM);
+        return state;
+    }
+
+    @Override
+    public boolean place(World world, Pos pos, Block block) {
+        BlockState state = pos.y() < lowest(world) || pos.y() >= highest(world) ? null : state(block);
+        if (state == null)
+            return false;
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
+            state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
+                    level(world).getFluidState(Positions.toMc(pos)).getType() == net.minecraft.world.level.material.Fluids.WATER);
         // the blocks beside it are told only of a machine and of stairs, which turn by them: thousands of plain ones go in at once
         level(world).setBlock(Positions.toMc(pos), state, state.hasBlockEntity() || state.getBlock() instanceof Ours.Stairs ? net.minecraft.world.level.block.Block.UPDATE_ALL
                 : net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
@@ -301,6 +309,11 @@ public final class ModernStructures implements Structures {
     @Override
     public String named(String id) {
         return id;
+    }
+
+    @Override
+    public com.lumina.bridge.key.@Nullable Key item(String id) {
+        return new ModernItems().named(id);
     }
 
     @Override

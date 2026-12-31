@@ -34,6 +34,69 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public boolean isCreative() {
+        return player.isCreative();
+    }
+
+    private net.minecraft.server.level.ServerLevel level() {
+        return (net.minecraft.server.level.ServerLevel) player.level();
+    }
+
+    @Override
+    public boolean isHere(com.lumina.bridge.port.World world) {
+        return !player.hasDisconnected() && !player.isRemoved() && Worlds.of(level()).equals(world);
+    }
+
+    @Override
+    public com.lumina.bridge.Face looks() {
+        return com.lumina.bridge.Positions.of(player.getDirection());
+    }
+
+    @Override
+    public boolean build(com.lumina.bridge.Pos pos, com.lumina.bridge.content.Structures.Block block) {
+        net.minecraft.core.BlockPos at = com.lumina.bridge.Positions.toMc(pos);
+        if (!level().mayInteract(player, at))
+            return false;
+        //? if >=1.21 {
+        var before = net.neoforged.neoforge.common.util.BlockSnapshot.create(level().dimension(), level(), at);
+        //?} else {
+        /*var before = net.minecraftforge.common.util.BlockSnapshot.create(level().dimension(), level(), at);
+        *///?}
+        if (!ModernStructures.INSTANCE.place(Worlds.of(level()), pos, block))
+            return false;
+        //? if >=1.21 {
+        if (!net.neoforged.neoforge.event.EventHooks.onBlockPlace(player, before, net.minecraft.core.Direction.UP))
+            return true;
+        before.restore(net.minecraft.world.level.block.Block.UPDATE_ALL);
+        //?} else {
+        /*if (!net.minecraftforge.event.ForgeEventFactory.onBlockPlace(player, before, net.minecraft.core.Direction.UP))
+            return true;
+        before.restore(true, true);
+        *///?}
+        return false;
+    }
+
+    @Override
+    public boolean mayTake(com.lumina.bridge.Pos pos) {
+        net.minecraft.core.BlockPos at = com.lumina.bridge.Positions.toMc(pos);
+        //? if >=1.21 {
+        return level().mayInteract(player, at) && !net.neoforged.neoforge.common.CommonHooks.fireBlockBreak(level(), player.gameMode.getGameModeForPlayer(), player, at, level().getBlockState(at)).isCanceled();
+        //?} else {
+        /*return level().mayInteract(player, at) && net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(), player.gameMode.getGameModeForPlayer(), player, at) >= 0;
+        *///?}
+    }
+
+    @Override
+    public void show(com.lumina.bridge.Pos at, com.lumina.bridge.data.Data what) {
+        ModernScreens.send(player, new ModernLooks.Told(at, new com.lumina.bridge.data.Data().put(ModernLooks.SCENE, what)));
+    }
+
+    @Override
+    public String world() {
+        return Worlds.of((net.minecraft.server.level.ServerLevel) player.level()).name();
+    }
+
+    @Override
     public void hint(Text text) {
         hint(component(text));
     }

@@ -119,3 +119,4 @@ armor_module_saturation
 armor_module_cleanse
 armor_module_dig_affinity
 gravity_wave_detector
+builder

@@ -179,6 +179,27 @@ public final class Ae2Grid implements Ae2Engine {
         }
 
         @Override
+        public @Nullable com.lumina.bridge.Place place(Object machine) {
+            return Places.of(machine);
+        }
+
+        @Override
+        public Set<com.lumina.bridge.Place> places() {
+            Set<com.lumina.bridge.Place> out = new java.util.HashSet<>();
+            for (IGridNode node : grid.getNodes()) {
+                com.lumina.bridge.Place at = Places.of(node.getMachine());
+                if (at != null)
+                    out.add(at);
+            }
+            return out;
+        }
+
+        @Override
+        public List<Holder> holders(Key key) {
+            return Places.holders(grid, key);
+        }
+
+        @Override
         public Power power() {
             return Ae2Network.power(grid.getCache(IEnergyGrid.class));
         }

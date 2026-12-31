@@ -96,6 +96,7 @@ final class Drawing implements Canvas {
 
     @Override
     public void key(Key key, int left, int top, int size) {
+        com.lumina.bridge.screen.Hovers.add(key, leftPos + left, topPos + top, size);
         float scale = size / 16f;
         //? if >=26.1 {
         /*graphics.pose().pushMatrix();

@@ -555,7 +555,13 @@ public class SpecBlock extends Block implements Ours {
 
     @Override
     public int getRenderType() {
-        return isCore() || isGhost() ? -1 : super.getRenderType();
+        return isGhost() ? -1 : super.getRenderType();
+    }
+
+    // in the world only: the item is a cube
+    @Override
+    public boolean canRenderInPass(int pass) {
+        return !isCore() && super.canRenderInPass(pass);
     }
 
     @Override

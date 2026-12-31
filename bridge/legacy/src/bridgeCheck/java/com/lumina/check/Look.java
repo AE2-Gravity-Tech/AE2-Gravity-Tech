@@ -100,6 +100,27 @@ public final class Look {
         // LOOK=wear: the antigravity armour, its modules, the quantum controllers and the detector in a hand
         if ("wear".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 9000;
+        // LOOK=viewer, with -Pwith=jei or emi: our pages of recipes
+        if ("viewer".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 10000;
+        // LOOK=network: what there is to know of a network
+        if ("network".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 11000;
+        // LOOK=building: what is to be built, and the builder's modes
+        if ("building".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 12000;
+        if (ticks >= 12000) {
+            building(mc);
+            return;
+        }
+        if (ticks >= 11000) {
+            network(mc);
+            return;
+        }
+        if (ticks >= 10000) {
+            viewer(mc);
+            return;
+        }
         if (ticks >= 9000) {
             wear(mc);
             return;
@@ -285,6 +306,9 @@ public final class Look {
             case 9001:
                 onServer(mc, () -> dress(onServer(mc)));
                 break;
+            case 9020:
+                onServer(mc, () -> dress(onServer(mc)));
+                break;
             case 9002:
                 stand(mc, 60.5, 102, 113.5, 180, 0);
                 break;
@@ -349,7 +373,180 @@ public final class Look {
         }
     }
 
+    private static void viewed(String page) {
+        for (String each : new String[]{"com.lumina.bridge.legacy.JeiPages", "com.lumina.bridge.legacy.NEILuminaConfig"})
+            try {
+                Class.forName(each).getMethod("show", String.class).invoke(null, page);
+                return;
+            } catch (ReflectiveOperationException | LinkageError other) {
+                System.out.println("look: " + each + " " + (other.getCause() == null ? other : other.getCause()));
+            }
+    }
+
+    private void viewer(Minecraft mc) {
+        switch (++ticks) {
+            case 10001:
+                stand(mc, 60.5, 102, 113.5, 180, 0);
+                break;
+            case 10100:
+                viewed("gravity_processing");
+                break;
+            case 10130:
+                picture(mc, "viewer-gravity_processing.png");
+                break;
+            case 10140:
+                viewed("fusion");
+                break;
+            case 10170:
+                picture(mc, "viewer-fusion.png");
+                break;
+            case 10180:
+                viewed("graviton_collider");
+                break;
+            case 10210:
+                picture(mc, "viewer-graviton_collider.png");
+                break;
+            case 10220:
+                viewed("space_mining");
+                break;
+            case 10250:
+                picture(mc, "viewer-space_mining.png");
+                break;
+            case 10260:
+                viewed("world_interaction");
+                break;
+            case 10290:
+                picture(mc, "viewer-world_interaction.png");
+                break;
+            case 10300:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private void network(Minecraft mc) {
+        switch (++ticks) {
+            case 11001:
+                stand(mc, 402, 11.4, 403.5, 180, 12);
+                break;
+            case 11150:
+                click(mc, 400, 10, 400, 3);
+                break;
+            case 11172:
+                com.lumina.bridge.legacy.MachineGui.ask(mc.currentScreen, "requests");
+                break;
+            case 11215:
+                hand = new PageHand(mc.currentScreen);
+                break;
+            case 11216:
+                picture(mc, "network-finder.png");
+                break;
+            case 11217:
+                hand.click(40, 60);
+                break;
+            case 11219:
+                hand.key(com.lumina.bridge.screen.Page.Press.ENTER);
+                break;
+            case 11242:
+                hand.tab(2);
+                break;
+            case 11258:
+                hand.click(40, 60);
+                break;
+            case 11272:
+                picture(mc, "network-where.png");
+                break;
+            case 11240:
+                picture(mc, "network-places.png");
+                break;
+            case 11274:
+                hand.tab(3);
+                break;
+            case 11290:
+                picture(mc, "network-usage.png");
+                break;
+            case 11291:
+                hand.click(40, 100);
+                break;
+            case 11302:
+                picture(mc, "network-machine.png");
+                break;
+            case 11303:
+                hand.tab(4);
+                break;
+            case 11320:
+                hand.click(40, 60);
+                break;
+            case 11345:
+                picture(mc, "network-theory.png");
+                break;
+            case 11346:
+                hand.tab(5);
+                break;
+            case 11380:
+                picture(mc, "network-requests.png");
+                break;
+            case 11390:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private void building(Minecraft mc) {
+        switch (++ticks) {
+            case 12001:
+                stand(mc, 60.5, 103, 192.5, 180, 10);
+                break;
+            case 12020:
+                onServer(mc, () -> ShownBuilding.put(world(mc)));
+                break;
+            case 12060:
+                mc.gameSettings.thirdPersonView = 0;
+                break;
+            case 12064:
+                onServer(mc, () -> ShownBuilding.show(world(mc), com.lumina.bridge.legacy.MachineGui.player(onServer(mc)), com.lumina.bridge.Pos.of(60, 102, 180)));
+                break;
+            case 12090:
+                picture(mc, "building.png");
+                break;
+            case 12091:
+                onServer(mc, () -> ShownBuilding.show(world(mc), com.lumina.bridge.legacy.MachineGui.player(onServer(mc)), com.lumina.bridge.Pos.of(60, 102, 180)));
+                break;
+            case 12110:
+                picture(mc, "building-layer.png");
+                break;
+            case 12111:
+                onServer(mc, () -> ShownBuilding.put(world(mc)));
+                break;
+            case 12112:
+                stand(mc, 300.5, 170, 470.5, 180, 20);
+                break;
+            case 12160:
+                onServer(mc, () -> ShownBuilding.show(world(mc), com.lumina.bridge.legacy.MachineGui.player(onServer(mc)), com.lumina.bridge.Pos.of(300, 150, 300)));
+                break;
+            case 12220:
+                picture(mc, "building-hub.png");
+                break;
+            case 12221:
+                onServer(mc, () -> ShownBuilding.page(com.lumina.bridge.legacy.MachineGui.player(onServer(mc))));
+                break;
+            case 12250:
+                picture(mc, "building-page.png");
+                break;
+            case 12260:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
     private void elevator(Minecraft mc) {
+        //? if <1.8 {
+        /*if ((ticks == 8128 || ticks == 8188) && ++held % 500 != 0)       // it takes its time to draw so much
+            return;
+        *///?}
         switch (++ticks) {
             case 8001:
                 stand(mc, 175.5, 150, 375.5, 135, 2);

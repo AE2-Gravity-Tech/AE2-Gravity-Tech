@@ -89,6 +89,62 @@ public final class Recipes {
     }
 
     /** "ore:" a name of the ore dictionary, "ae2:" a method of one of AE2's lists, otherwise an item. */
+    /** Which of AE2's kinds the factories take over. */
+    static List<JsonObject> borrowed() {
+        try (Reader in = new InputStreamReader(Recipes.class.getResourceAsStream("/" + ModId.ID + "/factory_borrow.json"), StandardCharsets.UTF_8)) {
+            List<JsonObject> out = new ArrayList<>();
+            for (JsonElement each : new JsonParser().parse(in).getAsJsonArray())
+                out.add(each.getAsJsonObject());
+            return out;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** What AE2's inscriber does, as newer versions write it. */
+    static List<JsonObject> inscribed() {
+        List<JsonObject> out = new ArrayList<>();
+        for (appeng.api.features.IInscriberRecipe each : AEApi.instance().registries().inscriber().getRecipes()) {
+            if (each.getInputs().isEmpty() || Stacks.isEmpty(each.getOutput()))
+                continue;
+            JsonObject in = new JsonObject(), result = new JsonObject(), json = new JsonObject();
+            in.add("middle", names(each.getInputs()));
+            if (each.getTopOptional().isPresent())
+                in.add("top", names(java.util.Collections.singletonList(each.getTopOptional().get())));
+            if (each.getBottomOptional().isPresent())
+                in.add("bottom", names(java.util.Collections.singletonList(each.getBottomOptional().get())));
+            result.addProperty("id", name(each.getOutput()));
+            result.addProperty("count", Stacks.count(each.getOutput()));
+            json.add("ingredients", in);
+            json.add("result", result);
+            json.addProperty("mode", each.getProcessType().name().toLowerCase(java.util.Locale.ROOT));
+            json.addProperty("id", "ae2:inscriber/" + (name(each.getOutput()) + "/" + name(each.getInputs().get(0))).replace(':', '_'));
+            out.add(json);
+        }
+        return out;
+    }
+
+    private static com.google.gson.JsonArray names(List<ItemStack> of) {
+        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+        of.forEach(each -> out.add(new com.google.gson.JsonPrimitive(name(each))));
+        return out;
+    }
+
+    /** One that {@link #part} knows again: the same number means another thing for many items. */
+    private static String name(ItemStack stack) {
+        String id = Stacks.key(stack).id();
+        if (id.startsWith(ModId.ID + ":"))
+            return id;
+        String name = "stack:" + id + ":" + stack.getItemDamage() + (stack.hasTagCompound() ? ":" + Integer.toHexString(stack.getTagCompound().hashCode()) : "");
+        PARTS.putIfAbsent(name, Stacks.withCount(stack.copy(), 1));
+        return name;
+    }
+
+    /** By what {@link #name} said; null when it did not. */
+    static ItemStack known(String name) {
+        return name.startsWith("stack:") ? PARTS.get(name) : null;
+    }
+
     private static Object part(String name) {
         if (name.startsWith("ore:"))
             return name.substring(4);
@@ -131,6 +187,12 @@ public final class Recipes {
     *///?}
 
     static ItemStack ae2(String name) {
+        if (name.equals("fluix_block"))      // the one block the mod itself speaks of
+            //? if >=1.8 {
+            return ae2("blocks.fluixBlock");
+            //?} else {
+            /*return ae2("blocks.fluix");
+            *///?}
         String[] at = name.split("\\.");
         try {
             Object definitions = AEApi.instance().definitions();

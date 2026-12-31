@@ -1,5 +1,7 @@
 package com.lumina.ae2_gvt.power;
 
+import com.lumina.ae2_gvt.Settings;
+import com.lumina.ae2_gvt.factory.Amounts;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.factory.Gravitons;
@@ -31,19 +33,23 @@ import java.util.function.BiConsumer;
 public final class Generator implements Machine {
     public enum Kind {
         /** Burns a crystal dust every two seconds: from its slot, or else from the network. */
-        CRYSTAL("crystal_generator", 2_000),
+        CRYSTAL("crystal_generator", Settings.CRYSTAL_OUTPUT),
         /** Burns a graviton of the network every second. */
-        GRAVITON("graviton_generator", 200_000),
+        GRAVITON("graviton_generator", Settings.GRAVITON_OUTPUT),
         /** Burns nothing, but has to touch a white hole. */
-        ACCRETION("accretion_generator", 1_000_000);
+        ACCRETION("accretion_generator", Settings.ACCRETION_OUTPUT);
 
         final String id;
         /** FE a tick */
-        final long output;
+        private final com.lumina.corelib.settings.Setting output;
 
-        Kind(String id, long output) {
+        Kind(String id, com.lumina.corelib.settings.Setting output) {
             this.id = id;
             this.output = output;
+        }
+
+        long output() {
+            return output.whole();
         }
     }
 
@@ -58,12 +64,9 @@ public final class Generator implements Machine {
 
     public static final ScreenSpec CRYSTAL_SCREEN = GeneratorPanel.CRYSTAL, PLAIN_SCREEN = GeneratorPanel.PLAIN;
     static final int TICKS = 20;
-    private static final int DUST_TICKS = 40, GRAVITON_TICKS = 20, FUEL = 64;
-    /** Generators a white hole feeds in full; more share that. */
-    private static final int PER_HOLE = 4;
+    private static final int FUEL = 64;
     private static final List<String> DUSTS = List.of("gravity_dust", "antigravity_dust", "paradox_dust");
     private static final String BEST_DUST = "paradox_dust", WHITE_HOLE = GravityTech.ID + ":white_hole";
-    private static final int BEST_TIMES = 2;
     /** Without a channel, as AE2's own cells and acceptors. */
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, false, false);
 
@@ -100,7 +103,7 @@ public final class Generator implements Machine {
     private static long dust(Key key) {
         for (String dust : DUSTS)
             if (key.equals(Hub.items.named(Materials.full(dust))))
-                return dust.equals(BEST_DUST) ? BEST_TIMES * Kind.CRYSTAL.output : Kind.CRYSTAL.output;
+                return dust.equals(BEST_DUST) ? (long) (Settings.PARADOX_DUST_MULTIPLIER.real() * Kind.CRYSTAL.output()) : Kind.CRYSTAL.output();
         return 0;
     }
 
@@ -133,7 +136,7 @@ public final class Generator implements Machine {
         if (network == null)
             return;
         if (kind == Kind.ACCRETION) {
-            made = (long) (kind.output * share());
+            made = (long) (kind.output() * share());
         } else {
             if (burn <= 0)
                 light(network);
@@ -150,20 +153,20 @@ public final class Generator implements Machine {
     private void light(Network network) {
         Key own = fuel.key(0);
         if (own != null) {
-            burn(DUST_TICKS, dust(own));
+            burn(Settings.DUST_BURN_TICKS.number(), dust(own));
             fuel.extract(0, 1, false);
         } else if (node.isActive() && kind == Kind.CRYSTAL) {
             for (String dust : DUSTS) {
                 Key key = Hub.items.named(Materials.full(dust));
                 if (network.storage().extract(key, 1, false) > 0) {
-                    burn(DUST_TICKS, dust(key));
+                    burn(Settings.DUST_BURN_TICKS.number(), dust(key));
                     return;
                 }
             }
         } else if (node.isActive()) {
             if (take != Take.ANTIGRAVITON && network.storage().extract(Gravitons.graviton(), 1, false) > 0
                     || take != Take.GRAVITON && network.storage().extract(Gravitons.antigraviton(), 1, false) > 0)
-                burn(GRAVITON_TICKS, kind.output);
+                burn(Settings.GRAVITON_TICKS.number(), kind.output());
         }
     }
 
@@ -185,7 +188,7 @@ public final class Generator implements Machine {
             for (Face round : Face.values())
                 if (is(hole.relative(round, 1), GravityTech.ID + ":" + kind.id))
                     fed++;
-            best = Math.max(best, Math.min(1, (double) PER_HOLE / fed));
+            best = Math.max(best, Math.min(1, (double) Settings.ACCRETION_PER_HOLE.number() / fed));
         }
         return best;
     }
@@ -198,6 +201,11 @@ public final class Generator implements Machine {
     // ── the player ──
 
     /** AE a tick, as AE2's own screens have it. */
+    @Override
+    public java.util.List<com.lumina.bridge.content.Text> about() {
+        return java.util.List.of(made > 0 ? com.lumina.bridge.content.Text.of("ae2_gvt.tooltip.generator.output", Amounts.exact((long) (made / Factory.FE_PER_AE))) : com.lumina.bridge.content.Text.of("ae2_gvt.tooltip.generator.idle"));
+    }
+
     long output() {
         return (long) (made / Factory.FE_PER_AE);
     }

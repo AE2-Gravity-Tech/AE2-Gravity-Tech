@@ -13,6 +13,16 @@ public interface Items {
     /** Whether a recipe means it: an item by its name, or with a "#" before it all of a group. */
     boolean matches(Key key, String name);
 
+    /** The fluids of that name, or with a "#" before it of that group. */
+    default java.util.List<Key> fluids(String name) {
+        return java.util.List.of();
+    }
+
+    /** All that {@link #matches} would say yes to, without data on them; one for a mere name. */
+    default java.util.List<Key> all(String name) {
+        return java.util.List.of();
+    }
+
     /** An item that remembers something, as one with a {@link Tool} or a {@link Cell} does. */
     Key with(Key item, Data data);
 

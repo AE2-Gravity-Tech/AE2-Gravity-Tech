@@ -59,6 +59,15 @@ public final class PageGui extends GuiScreen implements Window {
         page.opened(this);
     }
 
+    /** One that no server knows of; closed, it leads back. */
+    static void open(Page page, GuiScreen back) {
+        PageGui screen = new PageGui(page, said -> { });
+        screen.back = back;
+        Minecraft.getMinecraft().displayGuiScreen(screen);
+    }
+
+    private @Nullable GuiScreen back;
+
     static void arrived(byte[] packet, PageLine.Ends ends) {
         PageLine.fromServer(packet, ends, (page, tell) -> Minecraft.getMinecraft().displayGuiScreen(new PageGui(page, tell)));
     }
@@ -337,7 +346,7 @@ public final class PageGui extends GuiScreen implements Window {
 
     @Override
     public void close() {
-        mc.displayGuiScreen(null);
+        mc.displayGuiScreen(back);
     }
 
     @Override
@@ -357,6 +366,7 @@ public final class PageGui extends GuiScreen implements Window {
 
     @Override
     public void typing(boolean on) {
+        com.lumina.bridge.screen.Hovers.typing = on;
         typing.setFocused(on);
     }
 

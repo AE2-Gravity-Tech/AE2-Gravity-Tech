@@ -100,6 +100,7 @@ if (name == "gvt") sourceSets.main {
 
 dependencies {
     below.forEach { api(project(":shared:$it")) }
+    if (name == "bridge" || name == "gvt") compileOnly("com.google.code.gson:gson:2.2.4")      // every game brings one, 1.7.10 this
     compileOnly("org.jetbrains:annotations:24.1.0")
     testCompileOnly("org.jetbrains:annotations:24.1.0")
     testImplementation(platform("org.junit:junit-bom:5.10.3"))

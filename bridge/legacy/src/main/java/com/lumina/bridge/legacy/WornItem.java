@@ -110,7 +110,7 @@ final class WornItem extends ItemArmor implements INetworkEncodable {
 
     @Override
     public String getEncryptionKey(ItemStack stack) {
-        return stack.getTagCompound() == null ? "" : stack.getTagCompound().getString(LINK);
+        return link(stack);
     }
 
     @Override
@@ -120,8 +120,12 @@ final class WornItem extends ItemArmor implements INetworkEncodable {
         stack.getTagCompound().setString(LINK, key);
     }
 
-    @Nullable IGrid grid(ItemStack stack) {
-        String key = getEncryptionKey(stack);
+    static String link(ItemStack stack) {
+        return stack.getTagCompound() == null ? "" : stack.getTagCompound().getString(LINK);
+    }
+
+    static @Nullable IGrid grid(ItemStack stack) {
+        String key = link(stack);
         if (key.isEmpty())
             return null;
         Object station = AEApi.instance().registries().locatable().getLocatableBy(Long.parseLong(key));

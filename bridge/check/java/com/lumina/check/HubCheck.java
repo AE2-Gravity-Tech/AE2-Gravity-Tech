@@ -11,6 +11,7 @@ import com.lumina.ae2_gvt.hub.TwinStarHub;
 import com.lumina.bridge.Face;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Structures;
+import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkJob;
 import com.lumina.bridge.network.NetworkPattern.Stack;
@@ -62,6 +63,22 @@ public final class HubCheck {
 
     private TwinStarHub hub() {
         return (TwinStarHub) world.machine(HUB);
+    }
+
+    private com.lumina.twinstar.network.NetworkDesk desk;
+    private final java.util.List<Data> answers = new java.util.ArrayList<>();
+    private long sticks;
+
+    /** As the page asks; null when nothing is said to it. */
+    private Data ask(String what, Key key, String amount) {
+        answers.clear();
+        Data said = new Data().putString("asked", what);
+        if (key != null)
+            said.put("what", engine().write(key));
+        if (amount != null)
+            said.putString("amount", amount);
+        desk.told(said);
+        return answers.isEmpty() ? null : answers.get(answers.size() - 1);
     }
 
     private NetworkEngine engine() {
@@ -293,6 +310,49 @@ public final class HubCheck {
                 same(stage.stored(DRIVE, sand), 3L, "sand left");
                 // it burns still, which in the oldest version is a block of its own
                 same(engine().look(access().machines().get(0)).state().name(), "IDLE", "the furnace is known while it burns: " + stage.block(FURNACE));
+                next();
+                step = 67;
+                break;
+            // the page of what there is to know of a network
+            case 67:
+                desk = new com.lumina.twinstar.network.NetworkDesk(this::engine, player -> { }, player -> { });
+                desk.opened(stage.wearer(HUB).player(), answers::add);
+                Data stored = ask("stored", null, null);
+                long there = 0;
+                for (Data each : stored.getList("all"))
+                    if (glass.equals(engine().read(each.getData("what"))))
+                        there = each.getLong("amount");
+                same(there, 2L, "it lists the glass");
+                Data found = ask("find", glass, null);
+                same(found.getList("all").size(), 1, "which lies in one cell");
+                same(found.getList("all").getData(0).getString("amount"), "2", "all of it");
+                same(new Pos(found.getList("all").getData(0).getLong("pos")), DRIVE, "in the drive");
+                same(found.getList("all").getData(0).getString("world"), world.name(), "of this world, by the name it is found by");
+                long used = 0;
+                for (Data each : ask("usage", null, null).getData("all").getList("all"))
+                    if (new Pos(each.getLong("pos")).equals(FURNACE))
+                        for (Data row : each.getList("rows"))
+                            used += sand.equals(engine().read(row.getData("what"))) ? row.getLong("totals2") : 0;
+                same(used, 2L, "the furnace used up two sand");
+                Data theory = ask("theory", stick, null);
+                same(theory.getBoolean("known") && theory.getList("routes").size() > 0, true, "there is a way to make sticks");
+                sticks = stage.stored(DRIVE, stick);
+                ask("plan", stick, "4");
+                next();
+                break;
+            case 68:
+                Data plan = ask("plan", null, null);
+                if (plan == null || plan.getBoolean("busy"))
+                    break;
+                same(plan.getBoolean("complete"), true, "four sticks can be made");
+                same(plan.getList("steps").size() > 0 && plan.getList("missing").size() == 0, true, "in steps, with nothing missing");
+                same(ask("start", null, null).getBoolean("started"), true, "it starts");
+                next();
+                break;
+            case 69:
+                if (!engine().jobs().isEmpty())
+                    break;
+                same(stage.stored(DRIVE, stick), sticks + 4, "four more sticks");
                 next();
                 step = 70;
                 break;

@@ -120,6 +120,7 @@ public final class OpenView implements View.Controls {
 
     /** Under the items. */
     public void draw(Canvas canvas, int mouseX, int mouseY) {
+        Hovers.begin(0, 0);
         canvas.image(spec.texture(), spec.sheet(), 0, 0, spec.width(), spec.height(), 0, 0);
         view.draw(canvas);
         for (int i = 0; i < buttons.size(); i++) {

@@ -1,9 +1,11 @@
 package com.lumina.ae2_gvt.armor;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.factory.Gravitons;
 import com.lumina.bridge.Pos;
+import com.lumina.corelib.settings.Setting;
 import com.lumina.bridge.content.ArmorSpec;
 import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.KeySpec;
@@ -34,26 +36,23 @@ public final class Armor implements Wear {
     private static final String MODULES = "modules", FLYING = "flight", SAVED = "undying", DASHED = "dash", MODEL = "antigravity_armor", SAYS = "gui.ae2_gvt.";
     private static final String[] PIECES = {"antigravity_helmet", "antigravity_chestplate", "antigravity_leggings", "antigravity_boots"};
     private static final int[] DEFENCE = {6, 10, 8, 6};
-    private static final int FLIGHT_EVERY = 5, FOOD = 20, HUNGRY = 14, MAGNET_BLOCKS = 8, DASH_REST = 30, SAVE_REST = 2400;
-    private static final double DASH_SPEED = 1.8, AE_AN_ITEM = 0.2;
-    private static final float LESS_HURT = 3, THORNS = 4, EVADES = 0.15f, SAVED_WITH = 0.5f;
-    private static final long CHARGE = 20_000;
+    private static final int FOOD = 20, HUNGRY = 14;
     private static final Map<Stat, Module> STATS = new EnumMap<>(Stat.class);
-    private static final Map<Stat, Double> AMOUNTS = new EnumMap<>(Stat.class);
+    private static final Map<Stat, Setting> AMOUNTS = new EnumMap<>(Stat.class);
 
     static {
-        stat(Stat.MAX_HEALTH, Module.MAX_HEALTH, 8);
-        stat(Stat.DAMAGE, Module.STRENGTH, 3);
-        stat(Stat.ATTACK_SPEED, Module.ATTACK_SPEED, 1);
-        stat(Stat.SPEED, Module.MOVE_SPEED, 0.3);
-        stat(Stat.SWIMMING, Module.SWIM_SPEED, 0.5);
-        stat(Stat.JUMP, Module.JUMP_HEIGHT, 0.25);
-        stat(Stat.STEP, Module.STEP_ASSIST, 0.5);
-        stat(Stat.REACH, Module.REACH, 3);
-        stat(Stat.LUCK, Module.LUCK, 2);
+        stat(Stat.MAX_HEALTH, Module.MAX_HEALTH, Settings.MAX_HEALTH_BONUS);
+        stat(Stat.DAMAGE, Module.STRENGTH, Settings.STRENGTH_BONUS);
+        stat(Stat.ATTACK_SPEED, Module.ATTACK_SPEED, Settings.ATTACK_SPEED_BONUS);
+        stat(Stat.SPEED, Module.MOVE_SPEED, Settings.MOVE_SPEED_BONUS);
+        stat(Stat.SWIMMING, Module.SWIM_SPEED, Settings.SWIM_SPEED_BONUS);
+        stat(Stat.JUMP, Module.JUMP_HEIGHT, Settings.JUMP_BONUS);
+        stat(Stat.STEP, Module.STEP_ASSIST, Settings.STEP_BONUS);
+        stat(Stat.REACH, Module.REACH, Settings.REACH_BONUS);
+        stat(Stat.LUCK, Module.LUCK, Settings.LUCK_BONUS);
     }
 
-    private static void stat(Stat stat, Module by, double amount) {
+    private static void stat(Stat stat, Module by, Setting amount) {
         STATS.put(stat, by);
         AMOUNTS.put(stat, amount);
     }
@@ -122,7 +121,7 @@ public final class Armor implements Wear {
 
     @Override
     public double amount(Stat stat, Function<Piece, @Nullable Data> worn) {
-        return has(worn, STATS.get(stat)) ? AMOUNTS.get(stat) : 0;
+        return has(worn, STATS.get(stat)) ? AMOUNTS.get(stat).real() : 0;
     }
 
     @Override
@@ -151,7 +150,7 @@ public final class Armor implements Wear {
     public void tick(Wearer who) {
         fly(who);
         if (who.ticks() % 2 == 0 && !who.player().isSneaking() && has(who, Module.MAGNET))
-            who.pull(MAGNET_BLOCKS);
+            who.pull(Settings.MAGNET_RANGE.number());
         if (who.ticks() % 10 == 0)
             potions(who);
         if (who.ticks() % 20 == 0)
@@ -175,7 +174,7 @@ public final class Armor implements Wear {
             if (!given)
                 remember(who, FLYING, true);
             who.mayFly(true);
-            if (who.isFlying() && who.ticks() % FLIGHT_EVERY == 0 && !pays(who)) {
+            if (who.isFlying() && who.ticks() % Settings.FLIGHT_INTERVAL.number() == 0 && !pays(who)) {
                 who.stopFlying();
                 who.player().hint(Text.of(SAYS + "armor_flight.no_fuel"));
             }
@@ -245,14 +244,14 @@ public final class Armor implements Wear {
     /** Things out of the network, for a little of its power each. */
     private static long bring(Network network, Key key, long most) {
         long there = network.storage().extract(key, most, true);
-        if (there <= 0 || network.power().extract(there * AE_AN_ITEM, true) < there * AE_AN_ITEM - 0.001)
+        if (there <= 0 || network.power().extract(there * Settings.STOCK_COST.real(), true) < there * Settings.STOCK_COST.real() - 0.001)
             return 0;
-        network.power().extract(there * AE_AN_ITEM, false);
+        network.power().extract(there * Settings.STOCK_COST.real(), false);
         return network.storage().extract(key, there, false);
     }
 
     private static void charge(Wearer who, Network network, int slot) {
-        long room = who.key(slot) == null ? 0 : who.charge(slot, CHARGE, true);
+        long room = who.key(slot) == null ? 0 : who.charge(slot, (long) Settings.RECHARGE_FE.real(), true);
         double costs = room / Factory.FE_PER_AE;
         if (room <= 0 || network.power().extract(costs, true) < costs - 0.001)
             return;
@@ -273,16 +272,16 @@ public final class Armor implements Wear {
             return amount;
         if ((by == Hurt.FIRE || by == Hurt.LAVA) && (has(who, Module.LAVA_IMMUNITY) || by == Hurt.FIRE && has(who, Module.FIRE_RESISTANCE)))
             return 0;
-        if (has(who, Module.EVASION) && who.random() < EVADES)
+        if (has(who, Module.EVASION) && who.random() < Settings.EVASION_CHANCE.real())
             return 0;
-        float left = has(who, Module.DAMAGE_REDUCTION) ? Math.max(0, amount - LESS_HURT) : amount;
+        float left = has(who, Module.DAMAGE_REDUCTION) ? Math.max(0, amount - (float) Settings.DAMAGE_REDUCTION.real()) : amount;
         long now = who.world().getGameTime();
         Data memory = who.memory();
         if (left < who.health() + who.absorption() || now < memory.getLong(SAVED) || !has(who, Module.UNDYING))
             return left;
         // once in two minutes a deadly blow is none
-        who.memory(memory.putLong(SAVED, now + SAVE_REST));
-        who.health(who.maxHealth() * SAVED_WITH);
+        who.memory(memory.putLong(SAVED, now + Settings.UNDYING_COOLDOWN.number()));
+        who.health(who.maxHealth() * (float) Settings.UNDYING_HEALTH.real());
         who.putOut();
         who.potion(Potion.REGENERATION, 100, 1);
         who.potion(Potion.ABSORPTION, 100, 1);
@@ -291,7 +290,7 @@ public final class Armor implements Wear {
 
     @Override
     public float returned(Wearer who) {
-        return has(who, Module.THORNS) ? THORNS : 0;
+        return has(who, Module.THORNS) ? (float) Settings.THORNS_DAMAGE.real() : 0;
     }
 
     // ── keys ──
@@ -301,8 +300,8 @@ public final class Armor implements Wear {
         Data memory = who.memory();
         if (!has(who, Module.DASH) || now < memory.getLong(DASHED))
             return;
-        who.memory(memory.putLong(DASHED, now + DASH_REST));
-        who.dash(DASH_SPEED);
+        who.memory(memory.putLong(DASHED, now + Settings.DASH_COOLDOWN.number()));
+        who.dash(Settings.DASH_SPEED.real());
     }
 
     /** The block's item out of the network into the hand; one that is not there is made, if the network can. */

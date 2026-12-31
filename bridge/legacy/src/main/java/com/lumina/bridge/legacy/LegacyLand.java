@@ -71,7 +71,7 @@ public final class LegacyLand {
 
     // ── worlds by name ──
 
-    static String name(int number) {
+    public static String name(int number) {
         OwnWorldSpec own = OWN.get(number);
         return own != null ? ModId.ID + ":" + own.id() : number >= -1 && number <= 1 ? GAMES[number + 1] : OTHER + number;
     }

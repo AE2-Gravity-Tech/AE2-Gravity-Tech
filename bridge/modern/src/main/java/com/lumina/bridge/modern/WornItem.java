@@ -165,7 +165,7 @@ public final class WornItem extends ArmorItem {
         IGridLinkableHandler links = new IGridLinkableHandler() {
             @Override
             public boolean canLink(ItemStack stack) {
-                return stack.getItem() instanceof WornItem;
+                return stack.getItem() instanceof WornItem || stack.getItem() instanceof ToolItem tool && ToolItem.LINKED.contains(tool);
             }
 
             @Override
@@ -186,11 +186,21 @@ public final class WornItem extends ArmorItem {
             }
         };
         ALL.forEach(item -> GridLinkables.register(item, links));
+        ToolItem.LINKED.forEach(item -> GridLinkables.register(item, links));
     }
 
     static @Nullable Data link(ItemStack stack) {
         Data data = ToolItem.read(stack);
         return data.getData(LINK).size() == 0 ? null : data.getData(LINK);
+    }
+
+    /** That of the network it is linked to; null when that cannot be reached. */
+    static com.lumina.bridge.network.@Nullable NetworkService service(ItemStack stack) {
+        Data link = link(stack);
+        com.lumina.bridge.port.World at = link == null ? null : Worlds.named(link.getString("world"));
+        net.minecraft.core.BlockPos pos = link == null ? null : com.lumina.bridge.Positions.toMc(new com.lumina.bridge.Pos(link.getLong("pos")));
+        return at instanceof ModernWorld world && world.level().isLoaded(pos) && world.level().getBlockEntity(pos) instanceof appeng.api.implementations.blockentities.IWirelessAccessPoint point && point.isActive()
+                && point.getGrid() != null ? point.getGrid().getService(Ae2Engine.class).engine() : null;
     }
 
     // ── what the player reads ──

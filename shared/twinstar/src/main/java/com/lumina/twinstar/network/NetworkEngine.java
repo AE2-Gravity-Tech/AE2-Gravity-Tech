@@ -18,6 +18,7 @@ import com.lumina.twinstar.algorithm.cache.Snapshot;
 import com.lumina.twinstar.algorithm.cache.TheoryLayer;
 import com.lumina.twinstar.algorithm.execution.ExecutionEnv;
 import com.lumina.twinstar.algorithm.execution.ExecutionSettings;
+import com.lumina.twinstar.usage.Usage;
 import com.lumina.twinstar.algorithm.execution.HubState;
 import com.lumina.twinstar.algorithm.execution.Job;
 import com.lumina.twinstar.algorithm.execution.JobStore;
@@ -100,6 +101,8 @@ public final class NetworkEngine implements NetworkService {
     private final TheoryLayer theory = new TheoryLayer();       // engine thread only
     private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
     private @Nullable StockSnapshot previous;  // worker only
+    /** the last one, for whoever looks at it */
+    private volatile @Nullable Snapshot published;
     private final HubState hub = new HubState();
     private final ArrayDeque<Replan> replans = new ArrayDeque<>();
     private final Map<Job, NetworkJob> views = new IdentityHashMap<>();
@@ -156,6 +159,7 @@ public final class NetworkEngine implements NetworkService {
         this.network = network;
         this.store = new NetworkStock(network);
         theory.setUnits(units);
+        hub.setUsage(new Sent());
         hub.setOnDone(job -> {
             writeRecords(job);
             told.forEach(t -> t.accept(job));
@@ -319,6 +323,44 @@ public final class NetworkEngine implements NetworkService {
     /** An interface that came to this network; it says so again after the network changed. */
     public void join(IMachineAccess access) {
         interfaces.add(access);
+    }
+
+    /** Tells what goes where. */
+    private final class Sent implements HubState.UsageSink {
+        @Override
+        public void used(com.lumina.twinstar.api.IMachine machine, Key key, long amount) {
+            Usage.used(machine, key, amount, Usage.HUB);
+        }
+
+        @Override
+        public void sent(com.lumina.bridge.port.PatternSite site, Pattern pattern, long runs) {
+            com.lumina.bridge.Place from = network.place(site.host());
+            if (from == null)
+                return;
+            Usage.Source source = new Usage.Source(from, null, -1);
+            for (int i = 0; i < pattern.inputCount(); i++) {
+                Key key = index.key(pattern.inputItem(i));
+                BigInteger amount = pattern.inputAmount(i).bigValue().multiply(BigInteger.valueOf(runs));
+                // what comes back unchanged is not used up
+                if (key != null && pattern.inputKind(i) != com.lumina.twinstar.algorithm.model.InputKind.CONTAINER)
+                    Usage.add(source, key, amount.bitLength() < Long.SIZE ? amount.longValue() : Long.MAX_VALUE, com.lumina.twinstar.monitor.Transfers.PROVIDER);
+            }
+        }
+    }
+
+    /** The machine access interfaces on the network. */
+    public Collection<IMachineAccess> interfaces() {
+        return Collections.unmodifiableSet(interfaces);
+    }
+
+    /** What the engine last worked out of the patterns; null before that. */
+    public @Nullable Snapshot snapshot() {
+        return published;
+    }
+
+    /** Its number in the {@link #snapshot}, -1 for none. */
+    public int find(Key key) {
+        return index.find(key);
     }
 
     public void leave(IMachineAccess access) {
@@ -598,6 +640,7 @@ public final class NetworkEngine implements NetworkService {
                     theory.onStockChanged(i, n, stock.isInfinite(i));
             }
         Snapshot snap = theory.flush();
+        published = snap;
         previous = stock;
         return snap;
     }

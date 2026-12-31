@@ -36,6 +36,13 @@ final class PageHand {
         }
     }
 
+    /** On the network's page: the so-many-th thing in its head that can be pressed, "back" is 0. They come last of all. */
+    void tab(int number) {
+        List<?> spots = (List<?>) field(page, "presses");
+        Object spot = spots.get(spots.size() - 6 + number);
+        click((Integer) part(spot, "x") + 3, (Integer) part(spot, "y") + 3);
+    }
+
     void click(double x, double y) {
         page.pressed(x, y, 0);
         page.released(x, y);

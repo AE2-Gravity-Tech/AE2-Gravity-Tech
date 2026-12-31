@@ -54,6 +54,10 @@ class Ae2Node implements NetworkNode, IGridHost, IGridBlock, IActionHost {
     /** The network's security does not let it in. */
     Runnable refused = this::destroy;
 
+    Pos at() {
+        return pos;
+    }
+
     /** In no network until {@link #join}. */
     Ae2Node(WorldServer world, Pos pos, Spec spec) {
         this.world = world;

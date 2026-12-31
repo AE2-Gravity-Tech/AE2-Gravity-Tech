@@ -128,8 +128,12 @@ public final class ClientEntry {
                 com.lumina.bridge.modern.WornItem.all().forEach(item -> event.registerItem(WornLook.of(item), item)));
         //?}
         SceneRenderer.start(bus);
+        VideoButton.start();
+        ClassicPack.start(bus);
         //? if >=1.21 {
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            //? if <26.1
+            com.lumina.bridge.modern.compat.CrystalScience.pictures();
             MatterPicture.start();
             cells();
             needles();

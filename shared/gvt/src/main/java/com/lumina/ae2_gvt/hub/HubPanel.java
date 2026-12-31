@@ -11,6 +11,8 @@ import com.lumina.bridge.screen.ScreenSpec;
 import com.lumina.twinstar.client.graph.PatternGraphPage;
 import com.lumina.twinstar.client.graph.StockRequestPage;
 import com.lumina.twinstar.network.GraphDesk;
+import com.lumina.twinstar.client.graph.NetworkPage;
+import com.lumina.twinstar.network.NetworkDesk;
 import com.lumina.twinstar.network.RequestDesk;
 
 import java.math.BigInteger;
@@ -32,9 +34,17 @@ public final class HubPanel implements Panel {
     public static final PageSpec PATTERN_GRAPH = new PageSpec("pattern_graph",
             site -> new GraphDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site)), PatternGraphPage::new);
 
-    /** What the network is to have in stock. */
+    /** What the network is to have in stock; back leads to {@link #NETWORK}. */
     public static final PageSpec STOCK_REQUESTS = new PageSpec("stock_requests",
-            site -> new RequestDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site)), StockRequestPage::new);
+            site -> new RequestDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> network(player, site)), StockRequestPage::new);
+
+    /** What there is to know of the network. */
+    public static final PageSpec NETWORK = new PageSpec("network",
+            site -> new NetworkDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site), player -> player.open(STOCK_REQUESTS, site)), NetworkPage::new);
+
+    private static void network(Player player, com.lumina.bridge.content.Site site) {
+        player.open(NETWORK, site);
+    }
 
     private final TwinStarHub hub;
     private int row;
@@ -70,7 +80,7 @@ public final class HubPanel implements Panel {
         else if (what.equals(GRAPH))
             player.open(PATTERN_GRAPH, hub.site());
         else if (what.equals(REQUESTS))
-            player.open(STOCK_REQUESTS, hub.site());
+            player.open(NETWORK, hub.site());
         else if (what.equals(MIGRATE))
             player.tell(!hub.state().equals(TwinStarHub.RUNNING) ? Text.of(GUI + "migrate.inactive") : Text.of(GUI + "migrate.done", hub.takeAssemblerPatterns()));
     }

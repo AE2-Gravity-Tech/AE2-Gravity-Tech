@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.factory;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.ae2_gvt.material.Materials;
@@ -43,7 +44,6 @@ public final class Factory implements Machine, Energy {
     static final int SLOTS = 12, CARDS = 4, MOST_CHAOS = 16;
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, false, false);
     /** FE it holds and takes in a tick, for each run it can do at once. */
-    private static final long HOLDS = 10_000_000, TAKES = 1_000_000;
     public static final double FE_PER_AE = 2;
     private static final int STORE_EVERY = 10;
     /** It looks at work so long after the last step: short gaps would have it flicker. */
@@ -138,7 +138,7 @@ public final class Factory implements Machine, Energy {
 
     @Override
     public long insert(long amount, boolean simulate) {
-        long in = Math.max(0, Math.min(Math.min(amount, TAKES * parallel()), capacity() - energy));
+        long in = Math.max(0, Math.min(Math.min(amount, Settings.FACTORY_INPUT.whole() * parallel()), capacity() - energy));
         if (in > 0 && !simulate) {
             energy += in;
             site.changed();
@@ -153,12 +153,12 @@ public final class Factory implements Machine, Energy {
 
     @Override
     public long capacity() {
-        return HOLDS * parallel();
+        return Settings.FACTORY_ENERGY.whole() * parallel();
     }
 
     private void drawPower() {
         Network network = network();
-        long room = Math.min(TAKES * parallel(), capacity() - energy);
+        long room = Math.min(Settings.FACTORY_INPUT.whole() * parallel(), capacity() - energy);
         if (network != null && room > 0)
             energy += (long) (network.power().extract(room / FE_PER_AE, false) * FE_PER_AE);
     }

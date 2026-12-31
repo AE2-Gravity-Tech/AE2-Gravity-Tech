@@ -74,7 +74,7 @@ public final class Blocks implements Registrar {
 
     @Override
     public void item(ItemSpec spec) {
-        Item item = spec.cell() != null ? new CellItem(spec.cell()) : spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : new ToolItem(spec.tool());
+        Item item = spec.cell() != null ? new CellItem(spec.cell()) : spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : spec.tool().isLinked() ? new ToolItem.Linked(spec.tool()) : new ToolItem(spec.tool());
         item.setMaxStackSize(spec.stack());
         add(spec.id(), spec.tab(), item);
         if (spec.drawnAs() != null || spec.tab() == null)

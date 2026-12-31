@@ -38,7 +38,7 @@ final class TargetPage implements Page {
 
     /** -1 for what is no temperature. */
     private int read() {
-        return (int) AmountParser.parseUnits(field.text(), 1, (long) Plasma.AMBIENT, FusionController.HOTTEST).orElse(-1);
+        return (int) AmountParser.parseUnits(field.text(), 1, (long) Plasma.ambient(), FusionController.HOTTEST).orElse(-1);
     }
 
     private void send() {
@@ -47,10 +47,10 @@ final class TargetPage implements Page {
     }
 
     private void step(int by) {
-        long now = Math.max((long) Plasma.AMBIENT, read());
+        long now = Math.max((long) Plasma.ambient(), read());
         // from the coldest up to round numbers
-        long to = by > 0 && now == (long) Plasma.AMBIENT && by > now ? by : now + by;
-        field.text(String.valueOf(Math.max((long) Plasma.AMBIENT, Math.min(FusionController.HOTTEST, to))));
+        long to = by > 0 && now == (long) Plasma.ambient() && by > now ? by : now + by;
+        field.text(String.valueOf(Math.max((long) Plasma.ambient(), Math.min(FusionController.HOTTEST, to))));
         send();
     }
 
@@ -106,7 +106,7 @@ final class TargetPage implements Page {
             g.text(window.cut(window.words(Text.of("gui.ae2_gvt.fusion.in", Amounts.brief(Plasma.burntFor(read())))), WIDE - 80), STEP_LEFT, OK_Y + 4, EDGE);
         g.back();
         if (wrong && in(mx, my, STEP_LEFT, FIELD_Y, WIDE - 2 * STEP_LEFT, 15))
-            g.tip(List.of(window.words(Text.of("gui.ae2_gvt.fusion.range", Amounts.exact((long) Plasma.AMBIENT), Amounts.exact(FusionController.HOTTEST)))), mouseX, mouseY);
+            g.tip(List.of(window.words(Text.of("gui.ae2_gvt.fusion.range", Amounts.exact((long) Plasma.ambient()), Amounts.exact(FusionController.HOTTEST)))), mouseX, mouseY);
     }
 
     private static String name(int i) {

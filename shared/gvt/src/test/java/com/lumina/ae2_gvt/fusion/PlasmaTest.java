@@ -17,7 +17,7 @@ class PlasmaTest {
     void settlesWhereItIsSet() {
         assertEquals(27_000_000, Plasma.burntFor(15_000));
         assertEquals(15_000, Plasma.settles(27_000_000), 1e-6);
-        double kelvin = Plasma.AMBIENT;
+        double kelvin = Plasma.ambient();
         for (int i = 0; i < 2000; i++)
             kelvin = Plasma.next(kelvin, 15_000);
         assertEquals(15_000, kelvin, "all the way, or a reaction that needs just that never starts");

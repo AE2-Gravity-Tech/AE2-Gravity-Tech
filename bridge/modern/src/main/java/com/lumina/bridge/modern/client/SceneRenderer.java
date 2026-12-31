@@ -48,7 +48,19 @@ final class SceneRenderer implements Canvas {
         String name = level.dimension().location().toString();
         //?}
         return new Scene.View(name, level.getGameTime() + (double) partial, eye.x, eye.y, eye.z, new float[]{turn.m00(), turn.m10(), turn.m20()},
-                new float[]{turn.m01(), turn.m11(), turn.m21()}, id -> ModernLooks.seen(level, id));
+                new float[]{turn.m01(), turn.m11(), turn.m21()}, SceneRenderer::blockPicture, id -> ModernLooks.seen(level, id));
+    }
+
+    private static float @Nullable [] blockPicture(com.lumina.bridge.content.Structures.Block block) {
+        var state = com.lumina.bridge.modern.ModernStructures.state(block);
+        if (state == null)
+            return null;
+        //? if >=26.1 {
+        /*var picture = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+        *///?} else {
+        var picture = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+        //?}
+        return new float[]{picture.getU0(), picture.getV0(), picture.getU1(), picture.getV1()};
     }
 
     private static @Nullable SceneSpec sky(ClientLevel level) {
@@ -183,7 +195,7 @@ final class SceneRenderer implements Canvas {
             return;
         if (pass.picture() != null && !PICTURES.containsKey(pass.picture()))
             picture(pass.picture());
-        boolean tested = pass.way() == Pass.Way.SOLID || pass.way() == Pass.Way.OVER;
+        boolean tested = pass.way() == Pass.Way.SOLID || pass.way() == Pass.Way.BLOCKS || pass.way() == Pass.Way.OVER;
         if (!tested)        // the render type that asks for none only leaves the test as it is
             RenderSystem.disableDepthTest();
         drawn(TYPES.computeIfAbsent(pass, Types::of), pose, corners);
@@ -273,10 +285,12 @@ final class SceneRenderer implements Canvas {
         static net.minecraft.client.renderer.RenderType of(Pass pass) {
             Pass.Way way = pass.way();
             var state = net.minecraft.client.renderer.RenderType.CompositeState.builder().setShaderState(new ShaderStateShard(() -> SHADERS.get(pass.shader()))).setCullState(NO_CULL)
-                    .setDepthTestState(way == Pass.Way.SOLID || way == Pass.Way.OVER ? LEQUAL_DEPTH_TEST : NO_DEPTH_TEST)
-                    .setWriteMaskState(way == Pass.Way.SOLID ? COLOR_DEPTH_WRITE : COLOR_WRITE);
+                    .setDepthTestState(way == Pass.Way.SOLID || way == Pass.Way.BLOCKS || way == Pass.Way.OVER ? LEQUAL_DEPTH_TEST : NO_DEPTH_TEST)
+                    .setWriteMaskState(way == Pass.Way.SOLID || way == Pass.Way.BLOCKS ? COLOR_DEPTH_WRITE : COLOR_WRITE);
             if (way == Pass.Way.OVER)
                 state.setTransparencyState(TRANSLUCENT_TRANSPARENCY);
+            if (way == Pass.Way.BLOCKS)
+                state.setTextureState(BLOCK_SHEET);
             if (way == Pass.Way.BENT || pass.picture() != null)
                 state.setTextureState(new EmptyTextureStateShard(() -> {
                     TextureTarget read = pass.picture() == null ? frame : PICTURES.get(pass.picture());
@@ -375,8 +389,13 @@ final class SceneRenderer implements Canvas {
         if (pass.way() == Pass.Way.BENT && !copied(main, x, y, z, half) || pass.picture() != null && !PICTURES.containsKey(pass.picture()))
             return;
         TextureTarget reads = pass.way() == Pass.Way.BENT ? frame : pass.picture() == null ? null : PICTURES.get(pass.picture());
+        sheet = pass.way() == Pass.Way.BLOCKS;
         drawn(pipeline(pass.shader(), pass.way(), false), main, place, reads, pass.way() == Pass.Way.SKY ? FARTHEST : 0, into, corners);
+        sheet = false;
     }
+
+    // what is drawn now reads the sheet of all blocks' pictures
+    private static boolean sheet;
 
     private static Brush brush(VertexConsumer to, int kind) {
         return (x, y, z, rgb, alpha, u, v, mode, value, nx, ny, nz) -> to.addVertex(x, y, z).setColor(rgb >> 16 & 0xff, rgb >> 8 & 0xff, rgb & 0xff, alpha)
@@ -457,7 +476,7 @@ final class SceneRenderer implements Canvas {
 
     private static com.mojang.blaze3d.pipeline.RenderPipeline pipeline(String shader, Pass.Way way, boolean alone) {
         return PIPELINES.computeIfAbsent(shader + way, name -> {
-            boolean tested = way != Pass.Way.BENT && !alone, reads = way == Pass.Way.BENT || way == Pass.Way.SKY && !alone;
+            boolean tested = way != Pass.Way.BENT && !alone, reads = way == Pass.Way.BENT || way == Pass.Way.BLOCKS || way == Pass.Way.SKY && !alone;
             var builder = com.mojang.blaze3d.pipeline.RenderPipeline.builder().withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.GLOBALS)
                     .withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION).withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.DYNAMIC_TRANSFORMS)
                     .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.QUADS)
@@ -466,7 +485,7 @@ final class SceneRenderer implements Canvas {
                 builder.withBindGroupLayout(way == Pass.Way.BENT ? net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0_SAMPLER1 : net.minecraft.client.renderer.BindGroupLayouts.SAMPLER0);
             if (!alone)
                 builder.withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(tested ? com.mojang.renderpearl.api.pipeline.DepthStencilState.DEFAULT.depthTest()
-                        : com.mojang.renderpearl.api.pipeline.CompareOp.ALWAYS_PASS, way == Pass.Way.SOLID));
+                        : com.mojang.renderpearl.api.pipeline.CompareOp.ALWAYS_PASS, way == Pass.Way.SOLID || way == Pass.Way.BLOCKS));
             builder.withColorTargetState(way == Pass.Way.OVER ? new com.mojang.renderpearl.api.pipeline.ColorTargetState(BlendFunction.TRANSLUCENT) : com.mojang.renderpearl.api.pipeline.ColorTargetState.DEFAULT);
             return builder.withLocation(id("pipeline/scene_" + shader + "_" + way.name().toLowerCase(java.util.Locale.ROOT))).build();
         });
@@ -504,6 +523,8 @@ final class SceneRenderer implements Canvas {
         pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
+        if (sheet)
+            pass.setUniform("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).textureView(), RenderSystem.getSamplerCache().getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST));
         if (reads != null) {
             var samplers = RenderSystem.getSamplerCache();
             pass.setUniform("Sampler0", reads.getColorTextureView(), samplers.getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.LINEAR));
@@ -526,12 +547,12 @@ final class SceneRenderer implements Canvas {
         return PIPELINES.computeIfAbsent(shader + way, name -> {
             var builder = com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.MATRICES_PROJECTION_SNIPPET, net.minecraft.client.renderer.RenderPipelines.GLOBALS_SNIPPET)
                     .withVertexFormat(DefaultVertexFormat.ENTITY, com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS).withVertexShader(id("core/" + shader)).withFragmentShader(id("core/" + shader)).withCull(false);
-            if (way == Pass.Way.BENT || way == Pass.Way.SKY && !alone)
+            if (way == Pass.Way.BENT || way == Pass.Way.BLOCKS || way == Pass.Way.SKY && !alone)
                 builder.withSampler("Sampler0");
             if (way == Pass.Way.BENT)
                 builder.withSampler("Sampler1");
             builder.withDepthStencilState(way == Pass.Way.BENT || alone ? java.util.Optional.empty()
-                    : java.util.Optional.of(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT.depthTest(), way == Pass.Way.SOLID)));
+                    : java.util.Optional.of(new com.mojang.blaze3d.pipeline.DepthStencilState(com.mojang.blaze3d.pipeline.DepthStencilState.DEFAULT.depthTest(), way == Pass.Way.SOLID || way == Pass.Way.BLOCKS)));
             builder.withColorTargetState(way == Pass.Way.OVER ? new com.mojang.blaze3d.pipeline.ColorTargetState(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT) : com.mojang.blaze3d.pipeline.ColorTargetState.DEFAULT);
             return builder.withLocation(id("pipeline/scene_" + shader + "_" + way.name().toLowerCase(java.util.Locale.ROOT))).build();
         });
@@ -554,6 +575,8 @@ final class SceneRenderer implements Canvas {
                 pass.setPipeline(pipeline);
                 RenderSystem.bindDefaultUniforms(pass);
                 pass.setUniform("DynamicTransforms", transforms);
+                if (sheet)
+                    pass.bindTexture("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).getTextureView(), RenderSystem.getSamplerCache().getClampToEdge(com.mojang.blaze3d.textures.FilterMode.NEAREST));
                 if (reads != null) {
                     var samplers = RenderSystem.getSamplerCache();
                     pass.bindTexture("Sampler0", reads.getColorTextureView(), samplers.getClampToEdge(com.mojang.blaze3d.textures.FilterMode.LINEAR));

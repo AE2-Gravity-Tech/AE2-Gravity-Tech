@@ -92,6 +92,7 @@ final class Drawing implements Canvas {
 
     @Override
     public void key(Key key, int left, int top, int size) {
+        com.lumina.bridge.screen.Hovers.add(key, guiLeft + left, guiTop + top, size);
         Things.draw(screen, key, guiLeft + left, guiTop + top, size);
         GL11.glEnable(GL11.GL_DEPTH_TEST);      // the slots come next
     }

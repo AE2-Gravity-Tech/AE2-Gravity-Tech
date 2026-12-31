@@ -11,3 +11,4 @@ factory_hole
 fusion_plasma
 collider_glow
 collector_lens bent
+projection sky

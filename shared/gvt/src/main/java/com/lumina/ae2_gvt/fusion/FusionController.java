@@ -1,5 +1,8 @@
 package com.lumina.ae2_gvt.fusion;
 
+import com.lumina.ae2_gvt.Settings;
+import com.lumina.ae2_gvt.factory.Amounts;
+import java.util.ArrayList;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.assembly.Assemblies;
 import com.lumina.ae2_gvt.assembly.Assembly;
@@ -48,7 +51,7 @@ public final class FusionController implements Machine {
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(false, false, false);
     private static final int LOOK_EVERY = 20, SHOW_EVERY = 5;
     /** Energy from and for the energy ports: a second of it, and never less than this. */
-    private static final long LEAST_HELD = 1_000_000, MOST_HELD = 1_000_000_000_000L;
+    private static final long LEAST_HELD = 1_000_000;
     private static final int HELD_TICKS = 20;
     /** So many looks an assembly may be off the network before another one is joined instead: joining alone has it start anew. */
     private static final int PATIENCE = 10;
@@ -67,7 +70,7 @@ public final class FusionController implements Machine {
     private final Site site;
     final OnlySlots cards;
     private @Nullable NetworkNode node;
-    private double temperature = Plasma.AMBIENT;
+    private double temperature = Plasma.ambient();
     /** The most burnt in a tick. */
     private long cap;
     /** Of the energy ports: brought in, and to be drawn. */
@@ -211,7 +214,7 @@ public final class FusionController implements Machine {
             temperature = Plasma.next(temperature, goal);
         if (now % SHOW_EVERY == 0)
             site.shows((int) temperature);
-        if (burning > 0 || temperature > Plasma.AMBIENT)
+        if (burning > 0 || temperature > Plasma.ambient())
             site.changed();
     }
 
@@ -313,7 +316,7 @@ public final class FusionController implements Machine {
     // ── the energy ports ──
 
     private static long second(long each) {
-        return Math.max(LEAST_HELD, each > MOST_HELD / HELD_TICKS ? MOST_HELD : each * HELD_TICKS);
+        return Math.min(Settings.FUSION_OUTPUT_BUFFER.whole(), Math.max(LEAST_HELD, each > Long.MAX_VALUE / HELD_TICKS ? Long.MAX_VALUE : each * HELD_TICKS));
     }
 
     long takeIn(long amount, boolean simulate) {
@@ -343,6 +346,17 @@ public final class FusionController implements Machine {
     }
 
     // ── the player ──
+
+    @Override
+    public List<Text> about() {
+        if (!formed)
+            return List.of();
+        List<Text> out = new ArrayList<>(List.of(Text.of("ae2_gvt.tooltip.fusion.temperature", Amounts.exact(Math.round(temperature))), Text.of("ae2_gvt.tooltip.fusion.in", Amounts.brief(burning), Amounts.brief(brought)),
+                Text.of("ae2_gvt.tooltip.fusion.out", Amounts.brief(giving), Amounts.brief(toDraw))));
+        if (giving > 0 && reaction != null)
+            reaction.outputs().forEach(each -> out.add(Text.of("ae2_gvt.tooltip.making", each.key(), Amounts.exact(each.amount()))));
+        return out;
+    }
 
     double temperature() {
         return temperature;
@@ -401,6 +415,8 @@ public final class FusionController implements Machine {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(SCREEN, site);
         return true;
     }
@@ -421,7 +437,7 @@ public final class FusionController implements Machine {
 
     @Override
     public void load(Data saved) {
-        temperature = saved.contains("temperature") ? Math.max(Plasma.AMBIENT, saved.getDouble("temperature")) : Plasma.AMBIENT;
+        temperature = saved.contains("temperature") ? Math.max(Plasma.ambient(), saved.getDouble("temperature")) : Plasma.ambient();
         cap = Math.max(0, saved.getLong("cap"));
         brought = Math.max(0, saved.getLong("brought"));
         toDraw = Math.max(0, saved.getLong("toDraw"));

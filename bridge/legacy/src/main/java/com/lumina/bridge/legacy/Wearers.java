@@ -608,7 +608,7 @@ public final class Wearers {
         public @Nullable NetworkService service() {
             for (int place = 0; place < 4; place++) {
                 WornItem item = WornItem.on(who, place);
-                IGrid grid = item == null ? null : item.grid(WornItem.worn(who, place));
+                IGrid grid = item == null ? null : WornItem.grid(WornItem.worn(who, place));
                 if (grid != null)
                     return ((Ae2Engine) grid.getCache(Ae2Engine.class)).engine();
             }

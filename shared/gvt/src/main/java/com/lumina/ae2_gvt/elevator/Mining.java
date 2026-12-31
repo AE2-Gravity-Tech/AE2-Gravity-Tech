@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.elevator;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.assembly.AssemblyRecipe;
 import com.lumina.ae2_gvt.assembly.AssemblyRecipes;
 import com.lumina.ae2_gvt.elevator.Minerals.Mineral;
@@ -21,10 +22,8 @@ import java.util.Random;
 import java.util.Set;
 
 /** What the space elevator does: a file of the kind "space_mining" for each kind of probe, times the {@link Minerals} it is good for. Server thread only. */
-final class Mining implements AssemblyRecipes {
+public final class Mining implements AssemblyRecipes {
     static final Mining ALL = new Mining();
-    /** Times as fast for each grade the probe is above what the mineral takes. */
-    private static final int FASTER = 2;
     private static final int PROBES = 16, ROCKS = 64;
     private static Platform platform;
 
@@ -37,6 +36,7 @@ final class Mining implements AssemblyRecipes {
 
     static void start(Platform platform) {
         Mining.platform = platform;
+        com.lumina.bridge.recipe.Synced.add("mining", Mining::tell, Mining::told);
     }
 
     /**
@@ -99,7 +99,50 @@ final class Mining implements AssemblyRecipes {
         }
     }
 
-    private Map<String, Run> read() {
+    /** One of them as a server tells its players: only it knows the ores of its world. */
+    public record Known(String id, Stack probe, Stack rock, List<Stack> made, double breaks, int time, long energy, int circuit) {
+    }
+
+    private static volatile List<Known> told = List.of();
+
+    public static List<Known> known() {
+        return told;
+    }
+
+    private static Data write(Stack of) {
+        return new Data().put("key", Hub.items.write(of.key())).putLong("n", of.amount());
+    }
+
+    private static @Nullable Stack stack(Data in) {
+        Key key = Hub.items.read(in.getData("key"));
+        return key == null ? null : new Stack(key, in.getLong("n"));
+    }
+
+    static Data tell() {
+        com.lumina.bridge.data.DataList out = new com.lumina.bridge.data.DataList();
+        for (Run run : ALL.read().values()) {
+            com.lumina.bridge.data.DataList made = new com.lumina.bridge.data.DataList();
+            run.outputs().forEach(each -> made.add(write(each)));
+            out.add(new Data().putString("id", run.id).put("probe", write(new Stack(run.probe, run.probes))).put("rock", write(new Stack(run.mineral.rock(), run.rocks))).put("made", made)
+                    .putDouble("breaks", run.breaks).putInt("time", run.time).putLong("energy", run.energy).putInt("circuit", run.circuit));
+        }
+        return new Data().put("runs", out);
+    }
+
+    static void told(Data all) {
+        List<Known> out = new ArrayList<>();
+        for (Data each : all.getList("runs")) {
+            List<Stack> made = new ArrayList<>();
+            each.getList("made").forEach(in -> made.add(stack(in)));
+            Stack probe = stack(each.getData("probe")), rock = stack(each.getData("rock"));
+            if (probe != null && rock != null && !made.contains(null))
+                out.add(new Known(each.getString("id"), probe, rock, made, each.getDouble("breaks"), each.getInt("time"), each.getLong("energy"), each.getInt("circuit")));
+        }
+        told = out;
+        com.lumina.bridge.recipe.RecipeShelf.told("space_mining");
+    }
+
+    private synchronized Map<String, Run> read() {
         List<Data> now = platform.recipes("space_mining");
         if (now != readFrom && !now.isEmpty()) {
             long start = System.nanoTime();
@@ -114,7 +157,7 @@ final class Mining implements AssemblyRecipes {
                     if (probe != null && m.level() <= level) {
                         String id = file.getString("id") + "/" + m.block().variety().replace(':', '/');
                         found.put(id, new Run(id, probe, file.contains("probes") ? file.getInt("probes") : PROBES, file.contains("rocks") ? file.getInt("rocks") : ROCKS, file.getDouble("break_chance"), level,
-                                Math.max(1, file.getInt("amount")), file.getInt("rock_amount"), (int) Math.max(1, file.getInt("time") / Math.pow(FASTER, level - m.level())), file.getLong("energy"), m,
+                                Math.max(1, file.getInt("amount")), file.getInt("rock_amount"), (int) Math.max(1, file.getInt("time") / Math.pow(Settings.ELEVATOR_SPEEDUP.real(), level - m.level())), file.getLong("energy"), m,
                                 inRock.get(m.rock()) > 1 ? m.number() : 0));
                     }
             }

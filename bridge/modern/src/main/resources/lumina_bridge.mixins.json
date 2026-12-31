@@ -8,7 +8,11 @@
     "AEKeyMixin",
     "CraftingServiceMixin",
     "CraftingCPUMenuMixin",
+    "EcoMountMixin",
+    "EcoStatusScreenMixin",
     "LevelChunkMixin",
+    "NetworkStorageMixin",
+    "ProviderAccessor",
     "PlayerMixin"
   ],
   "injectors": {

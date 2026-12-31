@@ -232,6 +232,22 @@ final class ModernScreens {
             PageLine.fromPlayer(player.getUUID(), packet);
     }
 
+    /** As long as it comes: the server's recipes are more than the game reads otherwise. */
+    static net.minecraft.nbt.CompoundTag readNbt(FriendlyByteBuf buf) {
+        //? if >=1.21 {
+        return (net.minecraft.nbt.CompoundTag) buf.readNbt(net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        //?} else {
+        /*return buf.readNbt(net.minecraft.nbt.NbtAccounter.UNLIMITED);
+        *///?}
+    }
+
+    private static final String SYNCED = "synced";
+
+    static void sync(ServerPlayer player) {
+        for (Data each : com.lumina.bridge.recipe.Synced.messages())
+            send(player, new ModernLooks.Told(com.lumina.bridge.Pos.of(0, 0, 0), new Data().put(SYNCED, each)));
+    }
+
     /** From the player's computer: a key, or a block picked. */
     static void press(@org.jetbrains.annotations.Nullable String key, com.lumina.bridge.@org.jetbrains.annotations.Nullable Pos at) {
         fromPlayer(new PagePart(PageLine.key(key, at)));

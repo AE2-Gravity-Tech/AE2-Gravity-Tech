@@ -33,6 +33,10 @@ final class Drives {
         this.grid = grid;
     }
 
+    static boolean isEndlessCell(Key cell) {
+        return new ModernItems().matches(cell, ENDLESS);
+    }
+
     private List<IChestOrDrive> all() {
         List<IChestOrDrive> out = new ArrayList<>();
         for (Class<?> machine : grid.getMachineClasses())

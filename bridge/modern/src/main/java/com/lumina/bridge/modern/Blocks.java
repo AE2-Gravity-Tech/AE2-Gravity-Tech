@@ -54,6 +54,14 @@ import java.util.Map;
 /** The mod's blocks, made of their {@link BlockSpec}s when the game asks for them. */
 final class Blocks implements Registrar {
     private static Blocks here;
+    private final IEventBus bus;
+
+    @Override
+    public void grown(String... crystals) {
+        //? if >=1.21 && <26.1
+        com.lumina.bridge.modern.compat.CrystalScience.register(bus, List.of(crystals));
+    }
+
     private final Map<BlockSpec, Block> blocks = new LinkedHashMap<>();
     private final List<ItemSpec> items = new ArrayList<>();
     private final List<PartSpec> parts = new ArrayList<>();
@@ -65,6 +73,7 @@ final class Blocks implements Registrar {
 
     Blocks(IEventBus bus) {
         here = this;
+        this.bus = bus;
         bus.addListener(this::register);
         Terminals.start(bus);
         //? if >=1.21 {

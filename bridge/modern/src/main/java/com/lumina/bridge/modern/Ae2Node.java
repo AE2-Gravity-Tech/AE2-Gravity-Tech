@@ -39,6 +39,10 @@ class Ae2Node implements NetworkNode, IActionHost {
         }
     };
 
+    Pos at() {
+        return pos;
+    }
+
     /** In no network until {@link #join}. */
     Ae2Node(ServerLevel level, Pos pos, Spec spec) {
         this.level = level;

@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.elevator;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.bridge.Platform;
@@ -22,8 +23,6 @@ import java.util.Map;
 final class Minerals {
     /** Grades of probes. */
     static final int COMMON = 1, PRECIOUS = 2, RARE = 3;
-    /** So many blocks in a chunk make an ore common, or precious. */
-    private static final double COMMON_FROM = 100, PRECIOUS_FROM = 10;
     private static final String TAG = GravityTech.ID + ":mining/", STONE = "minecraft:stone";
 
     /**
@@ -60,7 +59,7 @@ final class Minerals {
                     said = each;        // the last goes over those before
             Key rock = said != null ? said.rock : ore.rock() != null ? ore.rock() : Hub.items.named(STONE);
             int level = said != null && said.level > 0 ? said.level : tagged(world, ore, "rare") ? RARE : tagged(world, ore, "precious") ? PRECIOUS
-                    : ore.blocks() >= COMMON_FROM ? COMMON : ore.blocks() >= PRECIOUS_FROM || ore.blocks() == 0 ? PRECIOUS : RARE;
+                    : ore.blocks() >= Settings.ELEVATOR_COMMON.real() ? COMMON : ore.blocks() >= Settings.ELEVATOR_PRECIOUS.real() || ore.blocks() == 0 ? PRECIOUS : RARE;
             out.add(new Mineral(said != null ? said.ore : ore.block(), level, rock, ore.blocks(), OreNumbers.of(ore.kind())));
         }
         return out;

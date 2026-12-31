@@ -6,6 +6,7 @@ import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.network.NetworkPattern.Stack;
 import com.lumina.bridge.port.Contents;
+import com.lumina.bridge.recipe.Synced;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -26,6 +27,13 @@ public final class FactoryRecipes {
 
     /** The circuits of those that need one. */
     private static Map<String, Integer> circuits = Map.of();
+    private static @Nullable Object numbered, numberedIn;
+    /** What other mods' files said, and what the server one plays on says of them. */
+    private static List<Data> others = List.of();
+    private static volatile @Nullable List<Data> told;
+    private static volatile @Nullable Map<String, Integer> toldCircuits;
+    private static final Comparator<FactoryRecipe> ORDER = Comparator.<FactoryRecipe>comparingInt(r -> -(r.inputs().size() + r.catalysts().size()))
+            .thenComparingLong(r -> -r.inputs().stream().mapToLong(p -> p.count).sum()).thenComparing(FactoryRecipe::id);
 
     /** The same for the assemblies of large factories. */
     static final AssemblyRecipes FOR_ASSEMBLIES = new AssemblyRecipes() {
@@ -66,10 +74,42 @@ public final class FactoryRecipes {
 
     public static void start(Platform platform) {
         FactoryRecipes.platform = platform;
+        CircuitNumbers.start(platform.structures());
+        Synced.addList("borrowed", () -> {
+            all();
+            return others;
+        }, said -> {
+            told = said;
+            readFrom = null;
+        });
+        Synced.add("circuits", () -> {
+            Data out = new Data();
+            circuits(all()).forEach(out::putInt);
+            return out;
+        }, said -> {
+            Map<String, Integer> numbers = new HashMap<>();
+            for (String id : said.raw().keySet())
+                numbers.put(id, said.getInt(id));
+            toldCircuits = said.raw().isEmpty() ? null : numbers;
+        });
+    }
+
+    /** The recipes are those of a world that runs here. */
+    private static boolean isServing() {
+        return platform.world("minecraft:overworld") != null;
+    }
+
+    private static synchronized Map<String, Integer> circuits(List<FactoryRecipe> of) {
+        if (numbered != of || numberedIn != CircuitNumbers.home()) {
+            circuits = CircuitNumbers.of(of);
+            numbered = of;
+            numberedIn = CircuitNumbers.home();
+        }
+        return circuits;
     }
 
     /** Those with more kinds of materials first, then those that take more of them: one is not taken for another that needs only part of it. */
-    public static List<FactoryRecipe> all() {
+    public static synchronized List<FactoryRecipe> all() {
         List<Data> now = platform.recipes("gravity_processing");
         if (now != readFrom) {
             List<FactoryRecipe> read = new ArrayList<>();
@@ -78,14 +118,22 @@ public final class FactoryRecipes {
                 if (recipe != null)
                     read.add(recipe);
             }
-            read.sort(Comparator.<FactoryRecipe>comparingInt(r -> -(r.inputs().size() + r.catalysts().size())).thenComparingLong(r -> -r.inputs().stream().mapToLong(p -> p.count).sum())
-                    .thenComparing(FactoryRecipe::id));
+            read.sort(ORDER);
+            // its own before those of other mods
+            List<FactoryRecipe> borrowed = new ArrayList<>();
+            others = told != null && !isServing() ? told : Borrowed.read(platform);
+            for (Data each : others) {
+                FactoryRecipe recipe = FactoryRecipe.read(each);
+                if (recipe != null)
+                    borrowed.add(recipe);
+            }
+            borrowed.sort(ORDER);
+            read.addAll(borrowed);
             BY_ID.clear();
             MAKING.clear();
             read.forEach(r -> BY_ID.put(r.id(), r));
             all = read;
             readFrom = now;
-            circuits = Circuits.number(read);
         }
         return all;
     }
@@ -101,9 +149,11 @@ public final class FactoryRecipes {
     }
 
     /** 0 if it needs none. */
-    static int circuit(String id) {
-        all();
-        return circuits.getOrDefault(id, 0);
+    public static int circuit(String id) {
+        List<FactoryRecipe> now = all();
+        if (toldCircuits != null && !isServing())
+            return toldCircuits.getOrDefault(id, 0);
+        return circuits(now).getOrDefault(id, 0);
     }
 
     /** Those that make what a pattern says. */

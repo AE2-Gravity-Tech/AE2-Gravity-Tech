@@ -40,6 +40,7 @@ public final class BlockPictures {
     static void start(Blocks blocks) {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
@@ -104,6 +105,7 @@ public final class BlockPictures {
     static void start(Blocks blocks) {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         ModelRegistry.registerModid(ModId.ID);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
@@ -195,7 +197,10 @@ public final class BlockPictures {
     }
 
     private static void property(Block block, Named property) {
-        BlockPropertyRegistry.registerBlockItemProperty(block, property);
+        if (Item.getItemFromBlock(block) == null)       // one that nobody holds
+            BlockPropertyRegistry.registerProperty(block, property);
+        else
+            BlockPropertyRegistry.registerBlockItemProperty(block, property);
     }
 
     // a value of a block's state, by the name the pictures' files use; an item shows the standard one

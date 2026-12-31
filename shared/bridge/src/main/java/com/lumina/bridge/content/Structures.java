@@ -50,6 +50,9 @@ public interface Structures {
     /** What this version builds with where the newest has {@code id}: the same, or the nearest there is. Always a name {@link #at} gives. */
     String named(String id);
 
+    /** Its item; null when it has none. */
+    com.lumina.bridge.key.@Nullable Key item(String id);
+
     int lowest(World world);
 
     /** The first height above the world. */

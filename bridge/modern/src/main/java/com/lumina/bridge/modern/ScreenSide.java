@@ -16,6 +16,10 @@ public final class ScreenSide {
     private ScreenSide() {
     }
 
+    public static MenuType<TerminalMenu> terminal() {
+        return Terminals.menu();
+    }
+
     public static MenuType<MachineMenu> type() {
         return ModernScreens.type;
     }
@@ -36,6 +40,11 @@ public final class ScreenSide {
         for (Slot slot : menu.slots)
             if (slot instanceof MachineSlot own)
                 own.there = view.isThere(own.block, own.number);
+    }
+
+    /** For the development runs. */
+    public static com.lumina.bridge.content.Player player(net.minecraft.server.level.ServerPlayer of) {
+        return new ModernPlayer(of);
     }
 
     public static Items items() {

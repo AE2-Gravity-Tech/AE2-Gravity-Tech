@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.storage;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.bridge.content.Cell;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
@@ -18,7 +19,6 @@ import java.util.function.BiConsumer;
  */
 final class BigCell implements Cell {
     private static final BigInteger LONG_MAX = BigInteger.valueOf(Long.MAX_VALUE);
-    private static final double DRAIN = 5;
     /** On the item: its file. */
     static final String DISK = "disk";
 
@@ -32,7 +32,7 @@ final class BigCell implements Cell {
 
     @Override
     public double drain() {
-        return DRAIN;
+        return Settings.BLACK_HOLE_DISK_DRAIN.real();
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.assembly;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.factory.Factory;
 import com.lumina.ae2_gvt.storage.Fe;
 import com.lumina.bridge.Face;
@@ -29,7 +30,6 @@ import java.util.Set;
 public abstract class OrderMachine implements Machine, Energy {
     /** It looks at work so long after a tick of it: it would flicker between two orders. */
     private static final int WORKING_TICKS = 20;
-    private static final long HOLDS = 2_000_000_000;
 
     /** What a run takes besides its materials, which are in the order. */
     public record Run(int time, long energy) {
@@ -222,7 +222,7 @@ public abstract class OrderMachine implements Machine, Energy {
 
     @Override
     public long insert(long amount, boolean simulate) {
-        long in = Math.max(0, Math.min(amount, HOLDS - energy));
+        long in = Math.max(0, Math.min(amount, Settings.MULTIBLOCK_ENERGY.whole() - energy));
         if (in > 0 && !simulate) {
             energy += in;
             site.changed();
@@ -237,10 +237,18 @@ public abstract class OrderMachine implements Machine, Energy {
 
     @Override
     public long capacity() {
-        return HOLDS;
+        return Settings.MULTIBLOCK_ENERGY.whole();
     }
 
     // ── what the player sees ──
+
+    @Override
+    public List<com.lumina.bridge.content.Text> about() {
+        List<com.lumina.bridge.content.Text> out = new ArrayList<>();
+        for (Stack each : making())
+            out.add(com.lumina.bridge.content.Text.of("ae2_gvt.tooltip.making", each.key(), com.lumina.ae2_gvt.factory.Amounts.exact(each.amount())));
+        return out;
+    }
 
     /** What the lines make now. */
     protected final List<Stack> making() {

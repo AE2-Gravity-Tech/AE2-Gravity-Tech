@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.access;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.fusion.EnergyPort;
 import com.lumina.ae2_gvt.storage.Fe;
 import com.lumina.bridge.Face;
@@ -37,13 +38,11 @@ import java.util.Map;
  */
 public final class MachineAccess implements Machine, IMachineAccess {
     /** How far a linked machine may stand, in blocks, in the same dimension. */
-    static final int RANGE = 64;
     static final int MOST_SUB_RANGE = 8, MOST_SLOT = 9999, MOST_GROUP = 16;
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, true, false);
     /** Machines it keeps a stock in, at most. */
     static final int MOST_STOCKED = 9;
     /** Around the machine clicked with Ctrl. */
-    private static final int SAME_RADIUS = 16, MOST_AT_ONCE = 64;
     private static final int PULSE_TICKS = 2, MOST_PULSES = 4, STOCK_TICKS = 10, IDLE_TICKS = 40, EVERY_FACE = 0x3F, MOST_PLANNING = 2, GLOW = 0x9ED1FF, SOUGHT = 0xFF9E1F, MOST_MARKED = 256;
     private static final String SAID = "message.ae2_gvt.link_tool.";
 
@@ -223,7 +222,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
                     drain(world, network);
             }
             if (role != PortRole.OUTPUT)
-                stock.topUp(world.storage(), pos, face, network);
+                stock.topUp(world.storage(), pos, face, network, (key, amount) -> com.lumina.twinstar.usage.Usage.used(this, key, amount, com.lumina.twinstar.usage.Usage.STOCK));
         }
 
         // ── as the engine sees it ──
@@ -500,7 +499,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
     }
 
     private boolean isNear(Pos pos) {
-        return pos.distSqr(site.pos()) <= (double) RANGE * RANGE;
+        return pos.distSqr(site.pos()) <= Math.pow(Settings.WIRELESS_RANGE.number(), 2);
     }
 
     /** Links the block, or lets go of it when it is linked already; returns what to tell the player. */
@@ -508,7 +507,7 @@ public final class MachineAccess implements Machine, IMachineAccess {
         if (!world.equals(site.world()))
             return Text.of(SAID + "other_dimension");
         if (!isNear(pos))
-            return Text.of(SAID + "too_far", RANGE);
+            return Text.of(SAID + "too_far", Settings.WIRELESS_RANGE.number());
         boolean had = linked.removeIf(l -> l.pos.equals(pos));
         if (!had && stocks && linked.size() >= MOST_STOCKED)
             return Text.of(SAID + "limit", MOST_STOCKED);
@@ -523,36 +522,37 @@ public final class MachineAccess implements Machine, IMachineAccess {
         if (!world.equals(site.world()))
             return Text.of(SAID + "other_dimension");
         if (!isNear(pos))
-            return Text.of(SAID + "too_far", RANGE);
+            return Text.of(SAID + "too_far", Settings.WIRELESS_RANGE.number());
         Key kind = world.blockItem(pos);
         String variety = world.blockVariety(pos);
         if (variety == null)
             return Text.of(SAID + "nothing_there");
-        int room = stocks ? MOST_STOCKED - linked.size() : MOST_AT_ONCE;
+        int room = stocks ? MOST_STOCKED - linked.size() : Settings.LINK_ALL_MAX.number();
         if (room <= 0)
             return Text.of(SAID + "limit", MOST_STOCKED);
         java.util.Set<Pos> had = new java.util.HashSet<>();
         linked.forEach(l -> had.add(l.pos));
         List<Pos> found = new ArrayList<>();
-        for (int y = -SAME_RADIUS; y <= SAME_RADIUS; y++)
-            for (int x = -SAME_RADIUS; x <= SAME_RADIUS; x++)
-                for (int z = -SAME_RADIUS; z <= SAME_RADIUS; z++) {
+        int radius = Settings.LINK_ALL_RADIUS.number();
+        for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
+                for (int z = -radius; z <= radius; z++) {
                     Pos at = pos.offset(x, y, z);
-                    if (x * x + y * y + z * z <= SAME_RADIUS * SAME_RADIUS && isNear(at) && world.isLoaded(at) && !had.contains(at)
+                    if (x * x + y * y + z * z <= radius * radius && isNear(at) && world.isLoaded(at) && !had.contains(at)
                             && variety.equals(world.blockVariety(at)))
                         found.add(at);
                 }
         Object name = kind == null ? variety : kind;
         if (found.isEmpty())
-            return Text.of(SAID + "all_already", name, SAME_RADIUS);
+            return Text.of(SAID + "all_already", name, radius);
         found.sort(java.util.Comparator.<Pos>comparingDouble(pos::distSqr).thenComparingInt(Pos::y).thenComparingInt(Pos::x).thenComparingInt(Pos::z));
-        List<Pos> now = found.subList(0, Math.min(found.size(), Math.min(room, MOST_AT_ONCE)));
+        List<Pos> now = found.subList(0, Math.min(found.size(), Math.min(room, Settings.LINK_ALL_MAX.number())));
         for (Pos at : now)
             linked.add(new Linked(at, face));
         site.changed();
         if (now.size() < found.size())
             return Text.of(SAID + "added_some", now.size(), name, found.size() - now.size(), linked.size());
-        return Text.of(SAID + "added_all", now.size(), name, SAME_RADIUS, linked.size());
+        return Text.of(SAID + "added_all", now.size(), name, radius, linked.size());
     }
 
     // ── in the network ──

@@ -43,6 +43,85 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public boolean isCreative() {
+        return player.capabilities.isCreativeMode;
+    }
+
+    private net.minecraft.world.WorldServer level() {
+        //? if >=1.8 {
+        return (net.minecraft.world.WorldServer) player.world;
+        //?} else {
+        /*return (net.minecraft.world.WorldServer) player.worldObj;
+        *///?}
+    }
+
+    @Override
+    public boolean isHere(com.lumina.bridge.port.World world) {
+        //? if >=1.8 {
+        return !player.hasDisconnected() && !player.isDead && Worlds.of(level()).equals(world);
+        //?} else {
+        /*return player.playerNetServerHandler.netManager.isChannelOpen() && !player.isDead && Worlds.of(level()).equals(world);
+        *///?}
+    }
+
+    @Override
+    public com.lumina.bridge.Face looks() {
+        com.lumina.bridge.Face[] ways = {com.lumina.bridge.Face.SOUTH, com.lumina.bridge.Face.WEST, com.lumina.bridge.Face.NORTH, com.lumina.bridge.Face.EAST};
+        return ways[(int) Math.floor(player.rotationYaw / 90 + 0.5) & 3];
+    }
+
+    @Override
+    public boolean build(com.lumina.bridge.Pos pos, com.lumina.bridge.content.Structures.Block block) {
+        //? if >=1.8 {
+        net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(pos.x(), pos.y(), pos.z());
+        if (!level().isBlockModifiable(player, at))
+            return false;
+        net.minecraftforge.common.util.BlockSnapshot before = net.minecraftforge.common.util.BlockSnapshot.getBlockSnapshot(level(), at);
+        if (!LegacyStructures.INSTANCE.place(Worlds.of(level()), pos, block))
+            return false;
+        if (!net.minecraftforge.event.ForgeEventFactory.onPlayerBlockPlace(player, before, net.minecraft.util.EnumFacing.UP, net.minecraft.util.EnumHand.MAIN_HAND).isCanceled())
+            return true;
+        //?} else {
+        /*if (!level().canMineBlock(player, pos.x(), pos.y(), pos.z()))
+            return false;
+        net.minecraftforge.common.util.BlockSnapshot before = net.minecraftforge.common.util.BlockSnapshot.getBlockSnapshot(level(), pos.x(), pos.y(), pos.z());
+        if (!LegacyStructures.INSTANCE.place(Worlds.of(level()), pos, block))
+            return false;
+        if (!net.minecraftforge.event.ForgeEventFactory.onPlayerBlockPlace(player, before, net.minecraftforge.common.util.ForgeDirection.UP).isCanceled())
+            return true;
+        *///?}
+        before.restore(true, true);
+        return false;
+    }
+
+    @Override
+    public boolean mayTake(com.lumina.bridge.Pos pos) {
+        // the game's own way of asking tells the player's computer more than is meant here
+        //? if >=1.8 {
+        net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(pos.x(), pos.y(), pos.z());
+        return level().isBlockModifiable(player, at)
+                && !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.BlockEvent.BreakEvent(level(), at, level().getBlockState(at), player));
+        //?} else {
+        /*return level().canMineBlock(player, pos.x(), pos.y(), pos.z()) && !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.world.BlockEvent.BreakEvent(
+                pos.x(), pos.y(), pos.z(), level(), level().getBlock(pos.x(), pos.y(), pos.z()), level().getBlockMetadata(pos.x(), pos.y(), pos.z()), player));
+        *///?}
+    }
+
+    @Override
+    public void show(com.lumina.bridge.Pos at, com.lumina.bridge.data.Data what) {
+        LegacyScreens.send(player, new LegacyLooks.Told(at, new com.lumina.bridge.data.Data().put(LegacyLooks.SCENE, what)));
+    }
+
+    @Override
+    public String world() {
+        //? if >=1.8 {
+        return Worlds.of((net.minecraft.world.WorldServer) player.world).name();
+        //?} else {
+        /*return Worlds.of((net.minecraft.world.WorldServer) player.worldObj).name();
+        *///?}
+    }
+
+    @Override
     public void hint(Text text) {
         //? if >=1.8 {
         player.sendStatusMessage(component(text), true);
@@ -162,7 +241,9 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
 
     /** Blocks' names have other keys in these versions; the name files are made the same way, in content.gradle.kts. */
     private static String key(Text text) {
-        return text.key().startsWith("block.") ? "tile." + text.key().substring("block.".length()) + ".name" : text.key();
+        String key = text.key(), item = "item." + com.lumina.bridge.ModId.ID + ".";
+        // names of blocks and items are written otherwise here; a longer key is a hint about one
+        return key.startsWith("block.") ? "tile." + key.substring("block.".length()) + ".name" : key.startsWith(item) && key.indexOf('.', item.length()) < 0 ? key + ".name" : key;
     }
 
     private static Object[] with(Text text) {

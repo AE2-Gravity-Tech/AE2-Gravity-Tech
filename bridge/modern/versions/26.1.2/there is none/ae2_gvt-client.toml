@@ -1,0 +1,26 @@
+#How detailed the inside of the Twin-Star Hub is drawn: 0 low, 1 medium, 2 high. A computer that is short of memory or slow
+#when looking at the hub should use 0; the two holes get coarser, and 0 also leaves out the data arcs.
+#Default: 2
+#Range: 0 ~ 2
+hubDetail = 2
+#How detailed black and white holes are drawn: 0 low, 1 medium, 2 high.
+#2 bends the background within 64 blocks and adds small ripples within 32, 1 bends it within 40 blocks, 0 bends nothing.
+#Lower also means a shorter drawing distance and a coarser body and disc.
+#Default: 2
+#Range: 0 ~ 2
+holeDetail = 2
+#Whether the black and white hole core inside a formed Twin-Star Hub is drawn. Off leaves only the blocks.
+#Also switched with the effects button in the hub controller's screen.
+#Default: true
+hubEffects = true
+#Whether the plasma inside a formed fusion generator is drawn. Off leaves only the blocks.
+#Also switched with the effects button in the fusion controller's screen.
+#Default: true
+fusionEffects = true
+#Whether the particles in a graviton collider at work are drawn. Off leaves only the blocks.
+#Also switched with the effects button in the collider controller's screen.
+#Default: true
+colliderEffects = true
+#Whether the space around the core of a graviton collector is bent. Off leaves only the blocks.
+#Default: true
+collectorEffects = true

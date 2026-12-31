@@ -41,6 +41,31 @@ public interface Network {
         return false;
     }
 
+    /**
+     * A place where a thing lies.
+     *
+     * @param at      null when that is not known
+     * @param look    the cell, or the block a storage bus reads
+     * @param outside it is read out of a block, not kept in a cell
+     */
+    record Holder(com.lumina.bridge.@Nullable Place at, @Nullable Key look, java.math.BigInteger amount, boolean endless, boolean outside) {
+    }
+
+    /** Where it lies. Looks into every cell. */
+    default List<Holder> holders(Key key) {
+        return List.of();
+    }
+
+    /** Where a machine of the network stands; null when that cannot be told. */
+    default com.lumina.bridge.@Nullable Place place(Object machine) {
+        return null;
+    }
+
+    /** Where its cables and machines are. */
+    default java.util.Set<com.lumina.bridge.Place> places() {
+        return java.util.Set.of();
+    }
+
     Power power();
 
     /** The hub's part of the network has power (and a channel, where it needs one). */

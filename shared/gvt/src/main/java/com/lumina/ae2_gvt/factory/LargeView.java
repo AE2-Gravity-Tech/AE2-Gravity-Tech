@@ -23,7 +23,7 @@ final class LargeView implements View {
     private static final int UPPER_STREAM = 25, LOWER_STREAM = 62, STREAM_ROWS = 22;
     private static final int LESS_X = 231, MORE_X = 241, BUTTON_Y = 5, BUTTON = 9, PARALLEL_X = 227, PARALLEL_W = 100;
     /** Steps of a click with shift: after so many the next ones cost twice as much. */
-    private static final int MANY = Parallel.BLOCK;
+    private static final int MANY = Parallel.block();
 
     private Controls controls;
     private Data shown = new Data();
@@ -80,7 +80,7 @@ final class LargeView implements View {
         } else {
             right(canvas, parallel(steps()), PARALLEL_X, 6, PARALLEL_W, TEXT);
             button(canvas, LESS_X, 400, steps() > 0);
-            button(canvas, MORE_X, 410, steps() < Parallel.LAST);
+            button(canvas, MORE_X, 410, steps() < Parallel.last());
             if (!shown.getBoolean(LargePanel.CONNECTED)) {
                 canvas.text(Text.of(GUI + "unconnected"), 10, 138, 236, WARN);
                 return;
@@ -129,7 +129,7 @@ final class LargeView implements View {
         if (isFormed() && inside(x, y, PARALLEL_X - PARALLEL_W, 4, MORE_X + BUTTON - PARALLEL_X + PARALLEL_W, 11)) {
             String cost = Amounts.exact(Parallel.cost(steps()));
             return List.of(parallel(steps()), Text.of(GUI + "parallel.cost", cost, cost), Text.of(GUI + "parallel.next", Amounts.exact(Parallel.costOfStep(steps() + 1))),
-                    Text.of(GUI + "parallel.hint", Parallel.BLOCK));
+                    Text.of(GUI + "parallel.hint", Parallel.block()));
         }
         for (int i = 0; i < LargeFactory.LINES; i++) {
             Key made = inside(x, y, CARD_X[i], CARD_Y[i], CARD_W, CARD_H) && line(i).contains("key") ? controls.read(line(i).getData("key")) : null;
@@ -146,7 +146,7 @@ final class LargeView implements View {
         int by = button != 0 || !isFormed() ? 0 : inside(x, y, MORE_X, BUTTON_Y, BUTTON, BUTTON) ? 1 : inside(x, y, LESS_X, BUTTON_Y, BUTTON, BUTTON) ? -1 : 0;
         if (by == 0)
             return false;
-        controls.act(LargePanel.STEPS, Math.max(0, Math.min(Parallel.LAST, steps() + by * (controls.isShiftDown() ? MANY : 1))));
+        controls.act(LargePanel.STEPS, Math.max(0, Math.min(Parallel.last(), steps() + by * (controls.isShiftDown() ? MANY : 1))));
         return true;
     }
 }

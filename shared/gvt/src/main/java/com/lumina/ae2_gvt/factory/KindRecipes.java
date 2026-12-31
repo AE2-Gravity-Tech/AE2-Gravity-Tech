@@ -43,7 +43,7 @@ public final class KindRecipes<R extends AssemblyRecipe> implements AssemblyReci
         KindRecipes.platform = platform;
     }
 
-    private Map<String, R> read() {
+    private synchronized Map<String, R> read() {
         List<Data> now = platform.recipes(kind);
         if (now != readFrom) {
             List<R> all = new ArrayList<>();

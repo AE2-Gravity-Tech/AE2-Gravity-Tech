@@ -28,15 +28,6 @@ public final class BlockCheck {
     /** in the world's own ticks: some versions ask twice in one */
     private long since = -1;
     private Probe.Told gone;
-    private HoleCheck holes;
-    private FactoryCheck factory;
-    private LargeFactoryCheck large;
-    private PowerCheck power;
-    private FusionCheck fusion;
-    private GravitonCheck gravitons;
-    private ElevatorCheck elevator;
-    private StorageCheck storage;
-    private QuantumCheck quantum;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -97,54 +88,31 @@ public final class BlockCheck {
         // a hopper takes 8 ticks for one thing
         if (world.getGameTime() - since < 60)
             return null;
-        if (holes == null) {
+        if (parts == null) {
             later();
-            passed += MaterialCheck.run(world, stage) + WearCheck.run(world, stage);
-            holes = new HoleCheck(world, stage);
+            passed += MaterialCheck.run(world, stage) + WearCheck.run(world, stage) + RecipeCheck.run(stage);
+            // each has a place of its own, so they go on side by side
+            parts = new java.util.ArrayList<>(java.util.Arrays.asList(new HoleCheck(world, stage)::tick, new FactoryCheck(world, stage)::tick, new LargeFactoryCheck(world, stage)::tick,
+                    new PowerCheck(world, stage)::tick, new FusionCheck(world, stage)::tick, new GravitonCheck(world, stage)::tick, new ElevatorCheck(world, stage)::tick,
+                    new StorageCheck(world, stage)::tick, new QuantumCheck(world, stage)::tick, new BuildCheck(world, stage)::tick));
         }
-        int more = quantum != null ? quantum.tick() : storage != null ? storage.tick() : elevator != null ? elevator.tick() : gravitons != null ? gravitons.tick() : fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
-        if (more == 0)
-            return null;
-        passed += more;
-        if (factory == null) {
-            factory = new FactoryCheck(world, stage);
-            return null;
+        for (java.util.Iterator<java.util.function.IntSupplier> each = parts.iterator(); each.hasNext(); ) {
+            int more = each.next().getAsInt();
+            passed += more;
+            if (more != 0)
+                each.remove();
         }
-        if (large == null) {
-            large = new LargeFactoryCheck(world, stage);
+        if (!parts.isEmpty())
             return null;
-        }
-        if (power == null) {
-            power = new PowerCheck(world, stage);
-            return null;
-        }
-        if (fusion == null) {
-            fusion = new FusionCheck(world, stage);
-            return null;
-        }
-        if (gravitons == null) {
-            gravitons = new GravitonCheck(world, stage);
-            return null;
-        }
-        if (elevator == null) {
-            elevator = new ElevatorCheck(world, stage);
-            return null;
-        }
-        if (storage == null) {
-            storage = new StorageCheck(world, stage);
-            return null;
-        }
-        if (quantum == null) {
-            quantum = new QuantumCheck(world, stage);
-            return null;
-        }
         return "blocks passed: " + passed + " answers";
     }
 
     /** For trying one part of it by itself: CHECK=storage. */
     private @org.jetbrains.annotations.Nullable String only(String name) {
+        if (name.equals("recipes"))
+            return "recipes passed: " + RecipeCheck.run(stage) + " answers";
         if (alone == null)
-            alone = name.equals("quantum") ? new QuantumCheck(world, stage)::tick : name.equals("storage") ? new StorageCheck(world, stage)::tick : name.equals("elevator") ? new ElevatorCheck(world, stage)::tick : name.equals("gravitons") ? new GravitonCheck(world, stage)::tick
+            alone = name.equals("building") ? new BuildCheck(world, stage)::tick : name.equals("quantum") ? new QuantumCheck(world, stage)::tick : name.equals("storage") ? new StorageCheck(world, stage)::tick : name.equals("elevator") ? new ElevatorCheck(world, stage)::tick : name.equals("gravitons") ? new GravitonCheck(world, stage)::tick
                     : name.equals("fusion") ? new FusionCheck(world, stage)::tick : name.equals("power") ? new PowerCheck(world, stage)::tick : name.equals("large") ? new LargeFactoryCheck(world, stage)::tick
                     : new FactoryCheck(world, stage)::tick;
         if (name.equals("quantum") && passed == 0)
@@ -154,6 +122,7 @@ public final class BlockCheck {
     }
 
     private java.util.function.@org.jetbrains.annotations.Nullable IntSupplier alone;
+    private java.util.@org.jetbrains.annotations.Nullable List<java.util.function.IntSupplier> parts;
 
     private void place() {
         WorldActions hands = world.actions();

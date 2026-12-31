@@ -130,11 +130,15 @@ public final class ModernLooks {
         }
 
         static Told read(FriendlyByteBuf buf) {
-            return buf.readBoolean() ? new Told(new Pos(buf.readLong()), buf.readBoolean() ? Nbt.fromNbt(buf.readNbt()) : null) : NONE;
+            return buf.readBoolean() ? new Told(new Pos(buf.readLong()), buf.readBoolean() ? Nbt.fromNbt(ModernScreens.readNbt(buf)) : null) : NONE;
         }
 
         /** On the player's computer. */
         void arrived() {
+            if (shown != null && shown.contains("synced")) {
+                com.lumina.bridge.recipe.Synced.told(shown.getData("synced"));
+                return;
+            }
             if (shown != null && shown.contains(ExactAmounts.EXACT)) {
                 ExactAmounts.arrived(shown);
                 return;

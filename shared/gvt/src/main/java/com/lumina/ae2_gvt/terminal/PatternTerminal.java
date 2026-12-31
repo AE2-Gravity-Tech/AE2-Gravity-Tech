@@ -17,6 +17,7 @@ import com.lumina.twinstar.graph.GraphNode;
 import com.lumina.twinstar.graph.NodeKind;
 import com.lumina.twinstar.graph.PatternBook;
 import com.lumina.twinstar.network.GraphDesk;
+import com.lumina.twinstar.network.NetworkDesk;
 import com.lumina.twinstar.network.RequestDesk;
 import com.lumina.twinstar.network.NetworkEngine;
 import org.jetbrains.annotations.Nullable;
@@ -108,9 +109,14 @@ public final class PatternTerminal implements Terminal {
         else if (what.equals(GRAPH))
             site.open(player, HubPanel.PATTERN_GRAPH, new GraphDesk(this::network, site::open));
         else if (what.equals(REQUESTS))
-            site.open(player, HubPanel.STOCK_REQUESTS, new RequestDesk(this::network, site::open));
+            network(player);
         else if (what.equals(MARK))
             mark(player);
+    }
+
+    /** What there is to know of the network; the page of what is to be in stock leads back to it. */
+    private void network(Player player) {
+        site.open(player, HubPanel.NETWORK, new NetworkDesk(this::network, site::open, who -> site.open(who, HubPanel.STOCK_REQUESTS, new RequestDesk(this::network, this::network))));
     }
 
     @Override

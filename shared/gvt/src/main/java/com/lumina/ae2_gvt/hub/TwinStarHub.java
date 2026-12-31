@@ -229,6 +229,8 @@ public final class TwinStarHub implements Machine, NetworkHost {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(HubPanel.SCREEN, site);
         return true;
     }

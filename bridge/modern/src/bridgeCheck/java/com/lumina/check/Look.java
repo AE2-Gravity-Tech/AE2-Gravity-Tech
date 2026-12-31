@@ -97,6 +97,27 @@ final class Look {
         // LOOK=wear: the antigravity armour, its modules, the quantum controllers and the detector in a hand
         if ("wear".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 9000;
+        // LOOK=viewer, with -Pwith=jei or emi: our pages of recipes
+        if ("viewer".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 10000;
+        // LOOK=network: what there is to know of a network
+        if ("network".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 11000;
+        // LOOK=building: what is to be built, and the builder's modes
+        if ("building".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 12000;
+        if (ticks >= 12000) {
+            building(mc);
+            return;
+        }
+        if (ticks >= 11000) {
+            network(mc);
+            return;
+        }
+        if (ticks >= 10000) {
+            viewer(mc);
+            return;
+        }
         if (ticks >= 9000) {
             wear(mc);
             return;
@@ -217,12 +238,14 @@ final class Look {
             player.getInventory().setItem(9, Hub.items.named("ae2_gvt:armor_module_night_vision").handle(AEItemKey.class).toStack(1));
             player.getInventory().setItem(10, Hub.items.named("ae2_gvt:armor_module_strength").handle(AEItemKey.class).toStack(1));
             player.inventoryMenu.broadcastChanges();
+            System.out.println("look: dressed, holds " + player.getInventory().getItem(0) + " " + player.gameMode.getGameModeForPlayer());
         });
     }
 
     private void wear(Minecraft mc) {
         switch (++ticks) {
             case 9001 -> dress(mc);
+            case 9020 -> dress(mc);
             case 9002 -> stand(mc, 60.5, 102, 113.5, 180, 0);
             case 9040 -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
             case 9060 -> picture(mc, "wear.png");
@@ -243,6 +266,84 @@ final class Look {
             case 9204 -> click(mc, new BlockPos(61, 101, 150), Direction.NORTH);
             case 9240 -> picture(mc, "wear-slave-screen.png");
             case 9250 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private static void viewed(String page) {
+        for (String each : new String[]{"com.lumina.bridge.modern.viewer.JeiPages", "com.lumina.bridge.modern.viewer.EmiPages"})
+            try {
+                Class.forName(each).getMethod("show", String.class).invoke(null, page);
+                return;
+            } catch (ReflectiveOperationException | LinkageError other) {
+                System.out.println("look: " + each + " " + (other.getCause() == null ? other : other.getCause()));
+            }
+    }
+
+    private void viewer(Minecraft mc) {
+        switch (++ticks) {
+            case 10001 -> stand(mc, 60.5, 102, 113.5, 180, 0);
+            case 10100 -> viewed("gravity_processing");
+            case 10130 -> picture(mc, "viewer-gravity_processing.png");
+            case 10140 -> viewed("fusion");
+            case 10170 -> picture(mc, "viewer-fusion.png");
+            case 10180 -> viewed("graviton_collider");
+            case 10210 -> picture(mc, "viewer-graviton_collider.png");
+            case 10220 -> viewed("space_mining");
+            case 10250 -> picture(mc, "viewer-space_mining.png");
+            case 10260 -> viewed("world_interaction");
+            case 10290 -> picture(mc, "viewer-world_interaction.png");
+            case 10300 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private void network(Minecraft mc) {
+        switch (++ticks) {
+            case 11001 -> stand(mc, 402, 11.4, 403.5, 180, 12);
+            case 11150 -> click(mc, CONTROLLER, Direction.SOUTH);
+            case 11172 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "requests", 0);
+            case 11215 -> hand = new PageHand(screen(mc));
+            case 11216 -> picture(mc, "network-finder.png");
+            case 11217 -> hand.click(40, 60);
+            case 11219 -> hand.key(com.lumina.bridge.screen.Page.Press.ENTER);
+            case 11242 -> hand.tab(2);
+            case 11258 -> hand.click(40, 60);
+            case 11272 -> picture(mc, "network-where.png");
+            case 11240 -> picture(mc, "network-places.png");
+            case 11274 -> hand.tab(3);
+            case 11290 -> picture(mc, "network-usage.png");
+            case 11291 -> hand.click(40, 100);
+            case 11302 -> picture(mc, "network-machine.png");
+            case 11303 -> hand.tab(4);
+            case 11320 -> hand.click(40, 60);
+            case 11345 -> picture(mc, "network-theory.png");
+            case 11346 -> hand.tab(5);
+            case 11380 -> picture(mc, "network-requests.png");
+            case 11390 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    private void building(Minecraft mc) {
+        switch (++ticks) {
+            case 12001 -> stand(mc, 60.5, 103, 192.5, 180, 10);
+            case 12020 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.put(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 12060 -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            case 12064 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.show(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), com.lumina.bridge.modern.ScreenSide.player(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)), com.lumina.bridge.Pos.of(60, 102, 180)));
+            case 12090 -> picture(mc, "building.png");
+            case 12091 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.show(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), com.lumina.bridge.modern.ScreenSide.player(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)), com.lumina.bridge.Pos.of(60, 102, 180)));
+            case 12110 -> picture(mc, "building-layer.png");
+            case 12111 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.put(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld())));
+            case 12112 -> stand(mc, 300.5, 170, 470.5, 180, 20);
+            case 12160 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.show(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), com.lumina.bridge.modern.ScreenSide.player(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0)), com.lumina.bridge.Pos.of(300, 150, 300)));
+            case 12220 -> picture(mc, "building-hub.png");
+            case 12221 -> mc.getSingleplayerServer().execute(() -> ShownBuilding.page(com.lumina.bridge.modern.ScreenSide.player(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0))));
+            case 12250 -> picture(mc, "building-page.png");
+            case 12260 -> mc.stop();
             default -> {
             }
         }

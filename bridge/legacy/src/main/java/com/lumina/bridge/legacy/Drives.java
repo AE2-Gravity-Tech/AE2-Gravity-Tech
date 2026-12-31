@@ -84,6 +84,27 @@ final class Drives {
                 }
     }
 
+    /** Every cell in a drive or chest that works. */
+    void cells(java.util.function.BiConsumer<ItemStack, Object> to) {
+        each((stack, drive, empty) -> to.accept(stack, drive));
+    }
+
+    static boolean neverRunsOut(ItemStack cell, Key key) {
+        return cell.getItem() instanceof ItemCreativeStorageCell && gives(cell, key);
+    }
+
+    /** How much of it a cell of AE2's holds. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static long inside(ItemStack cell, Key key) {
+        boolean fluid = key.kind() == Key.Kind.FLUID;
+        //? if >=1.8 {
+        IMEInventoryHandler inside = AEApi.instance().registries().cell().getCellInventory(cell, null, (appeng.api.storage.IStorageChannel) (fluid ? Ae2Stacks.fluids() : Ae2Stacks.items()));
+        //?} else {
+        /*IMEInventoryHandler inside = AEApi.instance().registries().cell().getCellInventory(cell, null, fluid ? appeng.util.item.AEFluidStackType.FLUID_STACK_TYPE : AEItemStackType.ITEM_STACK_TYPE);
+        *///?}
+        return inside == null ? 0 : Places.listed(inside, key);
+    }
+
     private void look() {
         if (looked == ticks)
             return;

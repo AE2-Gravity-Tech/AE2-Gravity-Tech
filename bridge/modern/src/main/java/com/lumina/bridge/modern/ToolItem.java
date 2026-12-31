@@ -29,6 +29,7 @@ public final class ToolItem extends Item {
     private final Tool tool;
 
     /** Those whose picture points somewhere. */
+    static final java.util.List<ToolItem> LINKED = new java.util.ArrayList<>();
     static final java.util.List<ToolItem> NEEDLES = new java.util.ArrayList<>();
 
     public static java.util.List<ToolItem> needles() {
@@ -40,6 +41,8 @@ public final class ToolItem extends Item {
         this.tool = tool;
         if (tool.isNeedle())
             NEEDLES.add(this);
+        if (tool.isLinked())
+            LINKED.add(this);
     }
 
     private record Stack(ItemStack stack, Player by) implements Tool.Held {
@@ -51,6 +54,16 @@ public final class ToolItem extends Item {
         @Override
         public void remember(Data data) {
             write(stack, data);
+        }
+
+        @Override
+        public boolean isLinked() {
+            return WornItem.link(stack) != null;
+        }
+
+        @Override
+        public com.lumina.bridge.network.@org.jetbrains.annotations.Nullable NetworkService service() {
+            return WornItem.service(stack);
         }
 
         @Override

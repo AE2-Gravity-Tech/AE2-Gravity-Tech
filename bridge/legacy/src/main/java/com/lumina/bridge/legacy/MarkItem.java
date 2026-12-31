@@ -26,10 +26,12 @@ import org.jetbrains.annotations.Nullable;
 /** An item that only stands for another thing: {@link com.lumina.bridge.content.ItemSpec#drawnAs}. */
 final class MarkItem extends Item {
     private static final String ORIGIN = "origin";
+    static final java.util.List<MarkItem> ALL = new java.util.ArrayList<>();
     final String drawnAs;
 
     MarkItem(String drawnAs) {
         this.drawnAs = drawnAs;
+        ALL.add(this);
     }
 
     ItemStack of(Key origin) {

@@ -36,9 +36,11 @@ public final class Brush {
     private final Surface surface;
     private double x, y, scale = 1;
     private final Deque<double[]> before = new ArrayDeque<>();
+    private int[] clip;
 
     public Brush(Surface surface) {
         this.surface = surface;
+        Hovers.begin(0, 0);
     }
 
     /** What comes after it is moved, and scaled from there, until {@link #back}. */
@@ -65,16 +67,21 @@ public final class Brush {
     }
 
     public void key(Key key, double left, double top, double size) {
-        surface.key(key, x + left * scale, y + top * scale, size * scale);
+        double wide = size * scale, fromLeft = x + left * scale, fromTop = y + top * scale;
+        surface.key(key, fromLeft, fromTop, wide);
+        if (clip == null || fromLeft + wide > clip[0] && fromTop + wide > clip[1] && fromLeft < clip[2] && fromTop < clip[3])
+            Hovers.add(key, fromLeft, fromTop, wide);
     }
 
     /** In the window's own units, wherever the brush is. */
     public void clip(int left, int top, int right, int bottom) {
         surface.clip(left, top, right, bottom);
+        clip = new int[]{left, top, right, bottom};
     }
 
     public void unclip() {
         surface.unclip();
+        clip = null;
     }
 
     public void raise() {

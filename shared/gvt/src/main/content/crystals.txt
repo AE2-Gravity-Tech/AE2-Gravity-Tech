@@ -1,0 +1,6 @@
+gravity_growth_seed
+pure_gravity_crystal
+antigravity_growth_seed
+pure_antigravity_crystal
+paradox_growth_seed
+pure_paradox_crystal

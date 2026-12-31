@@ -24,6 +24,10 @@ minecraft { mcVersion = minecraftVersion }
 repositories {
     mavenCentral()
     maven("https://nexus.gtnewhorizons.com/repository/public/") { name = "GTNH" }
+    maven("https://maven.blamejared.com/") {      // JEI
+        name = "BlameJared"
+        content { includeGroup("mezz.jei") }
+    }
     ivy {
         name = "AE2-UEL releases"
         url = uri("https://github.com/AE2-UEL/Applied-Energistics-2/releases/download/")
@@ -81,6 +85,11 @@ dependencies {
     "ae2Closed"(property("ae2") as String) { isTransitive = false }
     compileOnly(files(openAe2))
     (findProperty("also") as String?)?.let { compileOnly(it) { isTransitive = false } }
+    // JEI comes with the names of a finished game, NEI is there as "dev"
+    val viewer = property("viewer") as String
+    val here = if (viewer.startsWith("mezz.jei")) rfg.deobf(viewer) as String else viewer
+    compileOnly(here) { isTransitive = false }
+    if (hasProperty("with")) runtimeOnly(here) { isTransitive = !viewer.startsWith("mezz.jei") }      // -Pwith=jei to look at it in the game
     // only for the development runs
     (property("run_with") as String).split(" ").forEach { runtimeOnly(it.removeSuffix("+")) { isTransitive = it.endsWith("+") } }     // +: with what it needs itself
 }

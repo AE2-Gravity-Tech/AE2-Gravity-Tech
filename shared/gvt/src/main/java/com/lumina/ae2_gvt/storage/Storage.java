@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.storage;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.factory.Gravitons;
 import com.lumina.ae2_gvt.hub.Hub;
@@ -25,7 +26,8 @@ public final class Storage {
     /** Four times as large each. AE2 has cells up to 256k. */
     private static final String[] SIZES = {"1k", "4k", "16k", "64k", "256k", "1m", "4m", "16m", "64m", "256m"};
     private static final int LARGEST_OF_AE2 = 4;
-    private static final int MOST_TYPES = 63;
+    /** As many as the settings say. */
+    private static final int MOST_TYPES = 0;
 
     private Storage() {
     }

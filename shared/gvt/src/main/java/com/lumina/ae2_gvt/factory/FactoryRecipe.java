@@ -30,16 +30,27 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
         final String name;
         final long count;
         private @Nullable Key exact;
+        /** the fluids that serve; null for items */
+        private @Nullable List<Key> fluids;
+        private final String[] names;
         /** asked often, of a few things; the groups are the same as long as the recipes are */
         private final Map<Key, Boolean> known = new HashMap<>();
 
         Part(String name, long count) {
             this.name = name;
             this.count = count;
+            names = name.split("\\|");
         }
 
         public boolean is(Key key) {
-            return exact != null ? exact.equals(key) : known.computeIfAbsent(key, k -> Hub.items.matches(k, name));
+            if (exact != null || fluids != null)
+                return exact != null ? exact.equals(key) : fluids.contains(key);
+            return known.computeIfAbsent(key, k -> {
+                for (String each : names)
+                    if (Hub.items.matches(k, each))
+                        return true;
+                return false;
+            });
         }
 
         /** Of just this one. */
@@ -48,10 +59,28 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
             exact = key;
         }
 
+        public long count() {
+            return count;
+        }
+
+        /** All that it may be. */
+        public List<Key> options() {
+            if (exact != null || fluids != null)
+                return exact != null ? List.of(exact) : fluids;
+            java.util.Set<Key> out = new LinkedHashSet<>();
+            for (String each : names)
+                out.addAll(Hub.items.all(each));
+            return List.copyOf(out);
+        }
+
         private static List<Part> read(Iterable<Data> list) {
             List<Part> out = new ArrayList<>();
-            for (Data in : list)
-                out.add(new Part(in.contains("tag") ? "#" + in.getString("tag") : in.getString("item"), Math.max(1, in.getInt("count"))));
+            for (Data in : list) {
+                Part part = new Part(in.contains("tag") ? "#" + in.getString("tag") : in.getString(in.contains("fluid") ? "fluid" : "item"), Math.max(1, in.getLong("count")));
+                if (in.contains("fluid"))
+                    part.fluids = Hub.items.fluids(part.name);
+                out.add(part);
+            }
             return out;
         }
     }
@@ -66,14 +95,15 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
         List<Stack> outputs = new ArrayList<>();
         for (Data out : in.getList("results")) {
             boolean matter = out.contains("#");
-            Key key = matter ? matter(out) : Hub.items.named(out.getString("id"));
+            List<Key> fluids = out.getBoolean("fluid") ? Hub.items.fluids(out.getString("id")) : List.of();
+            Key key = !fluids.isEmpty() ? fluids.get(0) : matter ? matter(out) : Hub.items.named(out.getString("id"));
             if (key == null)
                 return null;
-            outputs.add(new Stack(key, Math.max(1, matter ? out.getLong("#") : out.getInt("count"))));
+            outputs.add(new Stack(key, Math.max(1, out.getLong(matter ? "#" : "count"))));
         }
         List<Part> inputs = Part.read(in.getList("ingredients"));
         for (Data matter : in.getList("keys")) {
-            Key key = matter(matter);
+            Key key = matter.contains("key") ? Hub.items.read(matter.getData("key")) : matter(matter);
             if (key == null)
                 return null;
             inputs.add(new Part(key, Math.max(1, matter.getLong("#"))));

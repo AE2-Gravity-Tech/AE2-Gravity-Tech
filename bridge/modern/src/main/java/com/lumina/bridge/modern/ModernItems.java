@@ -52,6 +52,38 @@ final class ModernItems implements Items {
     }
 
     @Override
+    public java.util.List<Key> fluids(String name) {
+        java.util.List<Key> out = new java.util.ArrayList<>();
+        for (var each : BuiltInRegistries.FLUID) {
+            if (each == net.minecraft.world.level.material.Fluids.EMPTY || !each.isSource(each.defaultFluidState()))
+                continue;
+            //? if >=26.1 {
+            /*Identifier tag = name.startsWith("#") ? Identifier.tryParse(name.substring(1)) : null;
+            *///?} else {
+            ResourceLocation tag = name.startsWith("#") ? ResourceLocation.tryParse(name.substring(1)) : null;
+            //?}
+            if (tag != null ? each.defaultFluidState().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, tag)) : BuiltInRegistries.FLUID.getKey(each).toString().equals(name))
+                out.add(Keys.of(appeng.api.stacks.AEFluidKey.of(each)));
+        }
+        return out;
+    }
+
+    @Override
+    public java.util.List<Key> all(String name) {
+        java.util.List<Key> out = new java.util.ArrayList<>();
+        if (!name.startsWith("#")) {
+            Key one = named(name);
+            if (one != null)
+                out.add(one);
+            return out;
+        }
+        for (var each : BuiltInRegistries.ITEM)
+            if (each != net.minecraft.world.item.Items.AIR && matches(Keys.of(AEItemKey.of(each)), name))
+                out.add(Keys.of(AEItemKey.of(each)));
+        return out;
+    }
+
+    @Override
     public Key with(Key item, Data data) {
         net.minecraft.world.item.ItemStack stack = item.handle(AEItemKey.class).toStack(1);
         ToolItem.write(stack, data);

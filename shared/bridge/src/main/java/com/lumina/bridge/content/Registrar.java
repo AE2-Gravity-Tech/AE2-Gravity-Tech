@@ -12,6 +12,20 @@ public interface Registrar {
 
     void item(ItemSpec spec);
 
+    default void recipes(com.lumina.bridge.recipe.RecipePage page) {
+        com.lumina.bridge.recipe.RecipeShelf.PAGES.add(page);
+    }
+
+    /** Crystals another mod may grow, by their names: a seed of each, (name)_growth_seed, and the pure crystal it becomes, pure_(name)_crystal. Only where that mod is. */
+    default void grown(String... crystals) {
+    }
+
+    /** A page a player opens from the game's video settings; its words are never heard by a server. */
+    default void videoPage(String title, java.util.function.Supplier<com.lumina.bridge.screen.Page> page) {
+        com.lumina.bridge.look.VideoPage.title = title;
+        com.lumina.bridge.look.VideoPage.page = page;
+    }
+
     default void controller(ControllerSpec spec) {
     }
 

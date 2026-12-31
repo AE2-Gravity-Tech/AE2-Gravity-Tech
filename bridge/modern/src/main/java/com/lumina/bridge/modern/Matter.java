@@ -63,7 +63,7 @@ public final class Matter extends AEKey {
         return matter == null ? null : matter.key();
     }
 
-    static java.util.Collection<Matter> all() {
+    public static java.util.Collection<Matter> all() {
         return ALL.values();
     }
 
@@ -75,7 +75,7 @@ public final class Matter extends AEKey {
     private static @Nullable AEKey flux;
 
     /** What it goes by in this game: FE is Applied Flux's where that is there, so that a network has only one. */
-    AEKey key() {
+    public AEKey key() {
         //? if >=1.21 {
         if (!energy || !net.neoforged.fml.ModList.get().isLoaded(FLUX))
             return this;

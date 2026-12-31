@@ -65,7 +65,7 @@ final class HoleScene implements Scene {
 
     @Override
     public void draw(View view, Canvas to) {
-        int detail = Options.detail();
+        int detail = Options.holes();
         List<Seen> holes = new ArrayList<>();
         for (int white = 0; white < 2; white++)
             for (Pos pos : view.seen().apply(GravityTech.ID + (white == 1 ? ":white_hole" : ":black_hole"))) {

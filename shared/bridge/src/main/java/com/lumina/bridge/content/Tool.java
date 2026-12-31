@@ -17,6 +17,16 @@ public interface Tool {
 
         void remember(Data data);
 
+        /** The network it was laid into, as AE2's wireless terminals are; null when it is linked to none, or that cannot be reached. */
+        default com.lumina.bridge.network.@Nullable NetworkService service() {
+            return null;
+        }
+
+        /** It is linked, whether that network can be reached or not. */
+        default boolean isLinked() {
+            return false;
+        }
+
         /** One of the stack is used up; a creative player keeps it. */
         void useUp();
     }
@@ -45,6 +55,11 @@ public interface Tool {
 
     /** Right click on nothing. */
     default void usedInAir(Player player, Held held) {
+    }
+
+    /** It can be linked to a network, as AE2's wireless terminals are. */
+    default boolean isLinked() {
+        return false;
     }
 
     /** Its picture points somewhere: see {@link #pointsAt}. */

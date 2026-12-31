@@ -127,7 +127,7 @@ public final class SceneRenderer implements Canvas {
         /*String name = LegacyLand.name(world.provider.dimensionId);
         *///?}
         Scene.View view = new Scene.View(name, time, from.lastTickPosX + (from.posX - from.lastTickPosX) * partial + eye[0], from.lastTickPosY + (from.posY - from.lastTickPosY) * partial + eye[1],
-                from.lastTickPosZ + (from.posZ - from.lastTickPosZ) * partial + eye[2], new float[]{turn[0], turn[4], turn[8]}, new float[]{turn[1], turn[5], turn[9]}, SceneRenderer::seen);
+                from.lastTickPosZ + (from.posZ - from.lastTickPosZ) * partial + eye[2], new float[]{turn[0], turn[4], turn[8]}, new float[]{turn[1], turn[5], turn[9]}, LegacyStructures::picture, SceneRenderer::seen);
         int before = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_VIEWPORT_BIT);
         GL11.glPushClientAttrib(GL11.GL_CLIENT_VERTEX_ARRAY_BIT);
@@ -160,6 +160,12 @@ public final class SceneRenderer implements Canvas {
             bind(1, depths);
             bind(0, colours);
         }
+        if (pass.way() == Pass.Way.BLOCKS)
+            //? if >=1.8 {
+            bind(0, Minecraft.getMinecraft().getTextureMapBlocks().getGlTextureId());
+            //?} else {
+            /*bind(0, Minecraft.getMinecraft().getTextureManager().getTexture(net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture).getGlTextureId());
+            *///?}
         drawn(pass.shader(), pass.way(), eye, corners);
     }
 
@@ -177,9 +183,9 @@ public final class SceneRenderer implements Canvas {
         GL20.glUniform3f(program.eye, from[0], from[1], from[2]);
         if (program.size >= 0)
             GL20.glUniform2f(program.size, width, height);
-        set(GL11.GL_DEPTH_TEST, way == Pass.Way.SOLID || way == Pass.Way.OVER);
+        set(GL11.GL_DEPTH_TEST, way == Pass.Way.SOLID || way == Pass.Way.BLOCKS || way == Pass.Way.OVER);
         set(GL11.GL_BLEND, way == Pass.Way.OVER);
-        GL11.glDepthMask(way == Pass.Way.SOLID);
+        GL11.glDepthMask(way == Pass.Way.SOLID || way == Pass.Way.BLOCKS);
         corners.accept(CORNERS.brush(from[0], from[1], from[2]));
         CORNERS.send();
     }

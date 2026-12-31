@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.factory;
 
+import com.lumina.ae2_gvt.Settings;
 import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.assembly.Assembly;
 import com.lumina.ae2_gvt.assembly.Order;
@@ -47,7 +48,6 @@ public final class LargeFactory implements Machine, Energy {
     /** Half of what can be counted, so that adding to it is always safe. */
     private static final long MOST_ENERGY = Long.MAX_VALUE / 2;
     /** FE it holds, for each run a line can do at once. */
-    private static final double HOLDS = 10_000_000;
 
     /** What a line did in the last tick it ran. */
     record Work(String id, FactoryRecipe recipe, long runs) {
@@ -106,7 +106,7 @@ public final class LargeFactory implements Machine, Energy {
 
     /** The player's choice: more runs in the same tick, and each tick dearer. */
     void steps(int steps) {
-        this.steps = Math.max(0, Math.min(Parallel.LAST, steps));
+        this.steps = Math.max(0, Math.min(Parallel.last(), steps));
         site.changed();
     }
 
@@ -305,7 +305,7 @@ public final class LargeFactory implements Machine, Energy {
 
     @Override
     public long capacity() {
-        return (long) Math.min(MOST_ENERGY, HOLDS * Parallel.runs(steps));
+        return (long) Math.min(MOST_ENERGY, (double) Settings.LARGE_FACTORY_ENERGY.whole() * Parallel.runs(steps));
     }
 
     // ── what the player sees ──
@@ -331,6 +331,8 @@ public final class LargeFactory implements Machine, Energy {
 
     @Override
     public boolean used(Player player, Face face) {
+        if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
+            return true;
         player.open(SCREEN, site);
         return true;
     }
@@ -347,7 +349,7 @@ public final class LargeFactory implements Machine, Energy {
 
     @Override
     public void load(Data saved) {
-        steps = Math.max(0, Math.min(Parallel.LAST, saved.getInt("steps")));
+        steps = Math.max(0, Math.min(Parallel.last(), saved.getInt("steps")));
         energy = Math.max(0, saved.getLong("energy"));
     }
 

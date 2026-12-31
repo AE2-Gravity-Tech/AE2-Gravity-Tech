@@ -1,0 +1,165 @@
+
+#Generators
+[generators]
+	#Crystal Dust Generator: FE/t burning gravity or anti-gravity dust
+	#Default: 2000
+	#Range: 0 ~ 9223372036854775807
+	crystalOutput = 2000
+	#Crystal Dust Generator: paradox dust makes this many times the output
+	#Default: 2.0
+	#Range: 0.0 ~ 1000.0
+	paradoxDustMultiplier = 2.0
+	#Crystal Dust Generator: ticks one dust burns
+	#Default: 40
+	#Range: 1 ~ 72000
+	dustBurnTicks = 40
+	#Graviton Generator: FE/t while it has a graviton to burn
+	#Default: 200000
+	#Range: 0 ~ 9223372036854775807
+	gravitonOutput = 200000
+	#Graviton Generator: ticks one graviton or anti-graviton burns
+	#Default: 20
+	#Range: 1 ~ 72000
+	gravitonTicks = 20
+	#Accretion Generator: FE/t next to a white hole
+	#Default: 1000000
+	#Range: 0 ~ 9223372036854775807
+	accretionOutput = 1000000
+	#Accretion Generator: how many one white hole feeds in full (more share it)
+	#Default: 4
+	#Range: 1 ~ 6
+	accretionPerHole = 4
+
+#Twin-star machines
+[machines]
+	#How often (ticks) a machine that takes items only through a GUI (a forge, Immersive Engineering's alloy smelter) is looked into for its products
+	#Default: 1
+	#Range: 1 ~ 1200
+	guiPollTicks = 1
+	#How long (ticks) such a machine is left alone between its last material and the tool right-click
+	#Default: 1
+	#Range: 0 ~ 200
+	toolDelayTicks = 1
+	#Forced orders (start although materials are missing): minutes a job that still lacks materials may make no progress before it is cancelled and gives everything back
+	#Default: 30
+	#Range: 1 ~ 10080
+	forcedIdleMinutes = 30
+	#Forced orders: the most that may wait for missing materials at once on one hub
+	#Default: 4
+	#Range: 1 ~ 64
+	forcedMaxJobs = 4
+	#Machine Linker, Ctrl + right click: links every block of the same kind within this many blocks of the one clicked
+	#Default: 16
+	#Range: 1 ~ 64
+	linkAllRadius = 16
+	#Machine Linker, Ctrl + right click: the most machines one click links
+	#Default: 64
+	#Range: 1 ~ 512
+	linkAllMax = 64
+	#Crafting-table patterns the twin-star hub finishes itself: false = it takes the materials and gives what the pattern was written with;
+	#true = it runs the real recipe with the items it actually uses, so tools that wear, tools that do not, and buckets leave what the recipe says
+	#Default: false
+	realCrafting = false
+	#Crafting status screens: false = the server no longer measures and sends the memory and speed panel of hub jobs
+	#(saves a little server time per open screen; the panel disappears)
+	#Default: true
+	cpuPerfPanel = true
+
+#Fusion generator
+[fusion]
+	#How much of the energy a reaction gives back the energy ports hold for cables to draw (FE);
+	#what does not fit goes to the ME network
+	#Default: 1000000000000
+	#Range: 0 ~ 9223372036854775807
+	outputBuffer = 1000000000000
+
+#Antigravity armor
+[armor]
+	#Flying: ticks between the anti-gravitons it takes from the linked network
+	#Default: 5
+	#Range: 1 ~ 72000
+	flightInterval = 5
+	#Max health module: health added
+	#Default: 8.0
+	#Range: 0.0 ~ 1000.0
+	maxHealthBonus = 8.0
+	#Strength module: attack damage added
+	#Default: 3.0
+	#Range: 0.0 ~ 1000.0
+	strengthBonus = 3.0
+	#Attack speed module: attack speed added
+	#Default: 1.0
+	#Range: 0.0 ~ 100.0
+	attackSpeedBonus = 1.0
+	#Move speed module: fraction added (0.3 = +30%)
+	#Default: 0.3
+	#Range: 0.0 ~ 10.0
+	moveSpeedBonus = 0.3
+	#Swim speed module: fraction added
+	#Default: 0.5
+	#Range: 0.0 ~ 10.0
+	swimSpeedBonus = 0.5
+	#Jump height module: jump strength added (a jump is 0.42)
+	#Default: 0.25
+	#Range: 0.0 ~ 10.0
+	jumpBonus = 0.25
+	#Step assist module: step height added (0.6 is a vanilla step)
+	#Default: 0.5
+	#Range: 0.0 ~ 10.0
+	stepBonus = 0.5
+	#Luck module: luck added
+	#Default: 2.0
+	#Range: 0.0 ~ 100.0
+	luckBonus = 2.0
+	#Reach module: blocks added to the reach for blocks and entities
+	#Default: 3.0
+	#Range: 0.0 ~ 100.0
+	reachBonus = 3.0
+	#Damage reduction module: points taken off every hit
+	#Default: 3.0
+	#Range: 0.0 ~ 1000.0
+	damageReduction = 3.0
+	#Thorns module: damage done back to a melee attacker
+	#Default: 4.0
+	#Range: 0.0 ~ 1000.0
+	thornsDamage = 4.0
+	#Evasion module: chance that a hit does nothing
+	#Default: 0.15
+	#Range: 0.0 ~ 1.0
+	evasionChance = 0.15
+	#Undying module: fraction of the health left after a deadly hit
+	#Default: 0.5
+	#Range: 0.01 ~ 1.0
+	undyingHealth = 0.5
+	#Undying module: ticks before it can save again
+	#Default: 2400
+	#Range: 0 ~ 1728000
+	undyingCooldown = 2400
+	#Magnet module: blocks in which it pulls items and experience
+	#Default: 8
+	#Range: 1 ~ 64
+	magnetRange = 8
+	#Dash module: speed of the dash
+	#Default: 1.8
+	#Range: 0.1 ~ 20.0
+	dashSpeed = 1.8
+	#Dash module: ticks between dashes
+	#Default: 30
+	#Range: 0 ~ 72000
+	dashCooldown = 30
+	#Auto stock and pick craft modules: AE taken from the network for every item brought
+	#Default: 0.2
+	#Range: 0.0 ~ 10000.0
+	stockCost = 0.2
+	#Recharge module: FE a carried item is charged by per second (2 FE = 1 AE from the network)
+	#Default: 20000.0
+	#Range: 0.0 ~ 1.0E9
+	rechargeFe = 20000.0
+	#Pick craft module: the amount the order screen starts with when the network has none
+	#Default: 1
+	#Range: 1 ~ 100000
+	pickCraftAmount = 1
+	#Armor link: true = the wearer must be within the range of an access point of the network (as a wireless terminal);
+	#false = a linked piece reaches its network from anywhere, in any dimension, as long as the access point it is linked to is loaded
+	#Default: false
+	armorLinkRange = false

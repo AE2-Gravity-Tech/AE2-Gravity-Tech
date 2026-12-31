@@ -66,6 +66,11 @@ public interface Machine {
         return false;
     }
 
+    /** What other mods' block information says of it, asked a few times a second while somebody looks at it. */
+    default java.util.List<Text> about() {
+        return java.util.List.of();
+    }
+
     /** What AE2's memory card copies from it; null for nothing. */
     default @Nullable Data settings() {
         return null;

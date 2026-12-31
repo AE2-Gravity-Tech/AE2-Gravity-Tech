@@ -33,6 +33,10 @@ dependencies {
     modRuntimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     modRuntimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     modCompileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    listOf("jei", "emi").forEach { viewer -> (findProperty("${viewer}_version") as String?)?.let {
+        modCompileOnly("maven.modrinth:$viewer:$it")
+        if (findProperty("with") == viewer) modRuntimeOnly("maven.modrinth:$viewer:$it")      // -Pwith=jei to look at it in the game
+    } }
 }
 
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is

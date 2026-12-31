@@ -15,6 +15,11 @@ import java.util.UUID;
 public interface Player {
     UUID id();
 
+    /** The name of the world they are in. */
+    default String world() {
+        return "";
+    }
+
     /** A line in the chat. */
     void tell(Text text);
 
@@ -22,6 +27,35 @@ public interface Player {
     void hint(Text text);
 
     boolean isSneaking();
+
+    /** They need nothing for what they build. */
+    default boolean isCreative() {
+        return false;
+    }
+
+    /** Still in that world. */
+    default boolean isHere(com.lumina.bridge.port.World world) {
+        return false;
+    }
+
+    /** Which of the four ways they look. */
+    default com.lumina.bridge.Face looks() {
+        return com.lumina.bridge.Face.NORTH;
+    }
+
+    /** Puts a block there as if they did; false when somebody forbids it, and then nothing has changed. */
+    default boolean build(com.lumina.bridge.Pos pos, Structures.Block block) {
+        return false;
+    }
+
+    /** They may take away what is there. */
+    default boolean mayTake(com.lumina.bridge.Pos pos) {
+        return false;
+    }
+
+    /** For their {@link com.lumina.bridge.effect.Scene}s alone, as {@link Structures#tell}. */
+    default void show(com.lumina.bridge.Pos at, com.lumina.bridge.data.Data what) {
+    }
 
     /** What the player holds; null for nothing. */
     default @Nullable Key inHand() {

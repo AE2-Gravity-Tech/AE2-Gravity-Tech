@@ -129,7 +129,10 @@ final class ModulesPage implements Page {
             box(g, switchX(), y + 5, SWITCH, 12, on ? DARK : PLATE);
             g.fill(on ? switchX() + SWITCH - 11 : switchX() + 1, y + 6, 10, 10, on ? SHINE : EDGE);
             box(g, removeX(), y + 4, SMALL, SMALL, in(mx, my, removeX(), y + 4, SMALL, SMALL) ? HOT : BUTTON);
-            g.text("×", removeX() + 4.5, y + 7, EDGE);
+            for (int k = 0; k < 6; k++) {
+                g.fill(removeX() + 4 + k, y + 8 + k, 1, 1, EDGE);
+                g.fill(removeX() + 9 - k, y + 8 + k, 1, 1, EDGE);
+            }
             if (in(mx, my, switchX(), y + 5, SWITCH, 12))
                 tip.add(window.words(Text.of(SAYS + (on ? ".on" : ".off"))));
             else if (in(mx, my, removeX(), y + 4, SMALL, SMALL))

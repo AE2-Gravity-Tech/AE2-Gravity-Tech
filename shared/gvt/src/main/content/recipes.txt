@@ -193,3 +193,4 @@ armor/armor/antigravity_helmet
 armor/armor/antigravity_leggings
 machines/quantum_controller
 machines/gravity_wave_detector
+machines/builder

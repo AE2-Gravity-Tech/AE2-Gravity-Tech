@@ -27,6 +27,9 @@ final class LegacyItems implements Items {
     /** The one with number 0. */
     @Override
     public @Nullable Key named(String id) {
+        ItemStack known = Recipes.known(id);
+        if (known != null)
+            return Keys.of(known.copy());
         if (id.startsWith("ae2:"))      // as recipes write what AE2 calls otherwise in each version
             return Keys.of(Recipes.ae2(id.substring(4)));
         //? if >=1.8 {
@@ -35,6 +38,17 @@ final class LegacyItems implements Items {
         /*Item item = (Item) Item.itemRegistry.getObject(id);
         *///?}
         return item == null ? null : Keys.of(new ItemStack(item, 1, 0));
+    }
+
+    @Override
+    public java.util.List<Key> all(String name) {
+        java.util.List<Key> out = new java.util.ArrayList<>();
+        if (name.startsWith("ore:"))
+            for (ItemStack each : net.minecraftforge.oredict.OreDictionary.getOres(name.substring(4)))
+                out.add(Keys.of(new ItemStack(each.getItem(), 1, each.getItemDamage() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE ? 0 : each.getItemDamage())));
+        else if (named(name) != null)
+            out.add(named(name));
+        return out;
     }
 
     @Override

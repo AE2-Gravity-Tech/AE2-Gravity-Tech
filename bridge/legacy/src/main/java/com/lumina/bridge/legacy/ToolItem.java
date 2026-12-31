@@ -32,7 +32,26 @@ import cpw.mods.fml.relauncher.SideOnly;
 *///?}
 
 /** An item with a {@link Tool}. */
-final class ToolItem extends Item {
+class ToolItem extends Item {
+    /** One that a security terminal links to a network. */
+    static final class Linked extends ToolItem implements appeng.api.features.INetworkEncodable {
+        Linked(Tool tool) {
+            super(tool);
+        }
+
+        @Override
+        public String getEncryptionKey(ItemStack stack) {
+            return WornItem.link(stack);
+        }
+
+        @Override
+        public void setEncryptionKey(ItemStack stack, String key, String name) {
+            if (stack.getTagCompound() == null)
+                stack.setTagCompound(new net.minecraft.nbt.NBTTagCompound());
+            stack.getTagCompound().setString("encryptionKey", key);
+        }
+    }
+
     /** 1.7.10 says "on nothing" too after each click on a block. */
     private static final int SAME_CLICK_TICKS = 2;
     private final Map<EntityPlayer, Long> usedOn = new WeakHashMap<>();
@@ -102,6 +121,17 @@ final class ToolItem extends Item {
         @Override
         public void remember(Data data) {
             stack.setTagCompound(data.size() == 0 ? null : Nbt.toNbt(data));
+        }
+
+        @Override
+        public boolean isLinked() {
+            return !WornItem.link(stack).isEmpty();
+        }
+
+        @Override
+        public com.lumina.bridge.network.@org.jetbrains.annotations.Nullable NetworkService service() {
+            appeng.api.networking.IGrid grid = WornItem.grid(stack);
+            return grid == null ? null : ((Ae2Engine) grid.getCache(Ae2Engine.class)).engine();
         }
 
         @Override
