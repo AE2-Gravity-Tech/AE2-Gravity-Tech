@@ -72,6 +72,7 @@ final class StorageCheck {
             throw new AssertionError("step " + step + " of the storage check does not end");
         switch (step) {
             case 0:
+                stage.load(DRIVE, 4);
                 WorldActions hands = world.actions();
                 same(hands.place(ENERGY, stage.item("energy")), 1L, "energy");
                 same(hands.place(DRIVE, stage.item("drive")), 1L, "a drive");
@@ -88,8 +89,10 @@ final class StorageCheck {
                 same(network.storage().insert(coal, 1_000_000, false), 1022 * 8L, "and stored");
                 same(network.storage().insert(stone, 1, false), 0L, "it is full");
                 same(network.storage().extract(coal, 1022 * 8 - 80, false), 1022 * 8L - 80, "taken out again, but for ten bytes");
-                same(network.storage().insert(Fe.key(), Long.MAX_VALUE, false), 1010 * 10_000L, "FE, ten thousand a byte");
-                same(network.storage().extract(Fe.key(), Long.MAX_VALUE, false), 1010 * 10_000L, "and out");
+                // where FE is Applied Flux's, its settings say how much a byte holds
+                long fe = network.storage().insert(Fe.key(), Long.MAX_VALUE, false);
+                same(Fe.key().id().startsWith(ID) ? fe == 1010 * 10_000L : fe > 0 && fe % 1010 == 0, true, "FE, ten thousand a byte: " + fe);
+                same(network.storage().extract(Fe.key(), Long.MAX_VALUE, false), fe, "and out");
                 same(network.storage().extract(coal, 100, false), 80L, "the last coal");
                 same(network.storage().insert(stage.water(), 5000, false), 5000L, "water beside them");
                 same(network.storage().extract(stage.water(), Long.MAX_VALUE, false), 5000L, "and out");
