@@ -88,6 +88,13 @@ public final class Look {
         // LOOK=factories: the gravity factories at work, and their screens
         if ("factories".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 5000;
+        // LOOK=power: the generators, and the fusion generator from afar and near
+        if ("power".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 6000;
+        if (ticks >= 6000) {
+            power(mc);
+            return;
+        }
         if (ticks >= 5000) {
             factories(mc);
             return;
@@ -226,6 +233,93 @@ public final class Look {
     }
 
     private PageHand hand;
+
+    private void power(Minecraft mc) {
+        switch (++ticks) {
+            case 6001:
+                stand(mc, 53.5, 102.9, 24.6, 180, 12);
+                break;
+            case 6040:
+                onServer(mc, () -> ShownPower.start(world(mc), stage(mc)));
+                break;
+            case 6100:
+                picture(mc, "power.png");
+                break;
+            case 6101:
+                click(mc, 51, 101, 20, 3);
+                break;
+            case 6130:
+                picture(mc, "power-screen.png");
+                break;
+            case 6131:
+                close(mc);
+                break;
+            case 6132:
+                click(mc, 54, 101, 20, 3);
+                break;
+            case 6160:
+                picture(mc, "power-plain.png");
+                break;
+            case 6161:
+                close(mc);
+                break;
+            case 6162:
+                stand(mc, 200.5, 125, 275, 180, 0);
+                break;
+            case 6400:
+                picture(mc, "fusion.png");
+                break;
+            case 6401:
+                stand(mc, 214.5, 136, 222.5, 147, 8);
+                break;
+            case 6430:
+                onServer(mc, () -> ShownPower.heat(world(mc), 9000));
+                break;
+            case 6540:
+                picture(mc, "fusion-star.png");
+                break;
+            case 6541:
+                stand(mc, 204.5, 107.2, 209.5, 155, 20);
+                break;
+            case 6575:
+                picture(mc, "fusion-near.png");
+                break;
+            case 6576:
+                stand(mc, 200.5, 105.2, 203.6, 180, 8);
+                break;
+            case 6590:
+                click(mc, 200, 104, 200, 3);
+                break;
+            case 6620:
+                picture(mc, "fusion-screen.png");
+                break;
+            case 6621:
+                com.lumina.bridge.legacy.MachineGui.ask(mc.currentScreen, "open");
+                break;
+            case 6650:
+                picture(mc, "fusion-target.png");
+                break;
+            case 6652:
+                close(mc);
+                break;
+            case 6653:
+                onServer(mc, () -> ShownPower.heat(world(mc), 200_000));
+                break;
+            case 6654:
+                stand(mc, 200.5, 125, 255, 180, 0);
+                break;
+            case 6655:
+                time(mc, 18000);
+                break;
+            case 6780:
+                picture(mc, "fusion-night.png");
+                break;
+            case 6790:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
 
     private void factories(Minecraft mc) {
         switch (++ticks) {

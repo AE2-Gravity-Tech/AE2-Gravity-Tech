@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
  * Keeps a multiblock machine at work without any order. The player marks materials, or lets {@link AutoPull} mark what the network has; whenever the
@@ -91,6 +92,8 @@ public final class StockAssembly extends Assembly {
     private final Map<Integer, Set<Key>> choices = new TreeMap<>();
     /** For a kind of machine: when to look into the network again. */
     private final Map<AssemblyRecipes, Long> nextLook = new HashMap<>();
+    /** For a kind of machine that does one recipe at a time: which it did last. */
+    private final Map<AssemblyRecipes, Integer> last = new HashMap<>();
 
     StockAssembly(Site site) {
         super(site);
@@ -283,10 +286,7 @@ public final class StockAssembly extends Assembly {
         long now = site.world().getGameTime();
         if (network == null || !working || now < nextLook.getOrDefault(machine, 0L))
             return;
-        List<AssemblyRecipe> recipes = new ArrayList<>();
-        for (Marked each : made())
-            if (each.machine == machine)
-                recipes.add(each.recipe);
+        List<AssemblyRecipe> recipes = made(machine);
         int first = recipes.size() <= lines ? 0 : (int) (now / TURN_TICKS % recipes.size());
         Map<Key, Long> have = null;
         boolean any = false;
@@ -298,10 +298,59 @@ public final class StockAssembly extends Assembly {
             }
             if (have == null)
                 have = available(network.storage());
-            any |= draw(network.storage(), recipe, have, most);
+            any |= draw(network.storage(), recipe, have, most) != null;
         }
         if (!any)
             nextLook.put(machine, now + LOOK_AGAIN_TICKS);
+    }
+
+    private List<AssemblyRecipe> made(AssemblyRecipes machine) {
+        List<AssemblyRecipe> out = new ArrayList<>();
+        for (Marked each : made())
+            if (each.machine == machine)
+                out.add(each.recipe);
+        return out;
+    }
+
+    /** For a controller that does one recipe at a time: the batch to do next of those that {@code can} be done, claimed for it; null if there is none. */
+    public @Nullable Order next(AssemblyRecipes machine, Predicate<AssemblyRecipe> can, long most, Object controller) {
+        Network network = network();
+        long now = site.world().getGameTime();
+        if (network == null)
+            return null;
+        List<AssemblyRecipe> recipes = made(machine);
+        for (Order order : orders)
+            for (AssemblyRecipe recipe : recipes)
+                if (order.ready() > 0 && recipe.id().equals(order.id) && can.test(recipe) && order.claim(controller, now))
+                    return order;
+        if (!working || now < nextLook.getOrDefault(machine, 0L))
+            return null;
+        Map<Key, Long> have = null;
+        for (int i = 1; i <= recipes.size(); i++) {
+            int at = (last.getOrDefault(machine, -1) + i) % recipes.size();
+            AssemblyRecipe recipe = recipes.get(at);
+            if (!can.test(recipe) || has(recipe))
+                continue;
+            if (have == null)
+                have = available(network.storage());
+            Order order = draw(network.storage(), recipe, have, most);
+            if (order != null) {
+                last.put(machine, at);
+                order.claim(controller, now);
+                return order;
+            }
+        }
+        nextLook.put(machine, now + LOOK_AGAIN_TICKS);
+        return null;
+    }
+
+    /** A marked recipe that {@code cannot} be done yet, for a controller to get ready for; nothing is drawn for it. */
+    public @Nullable AssemblyRecipe waiting(AssemblyRecipes machine, Predicate<AssemblyRecipe> cannot) {
+        if (network() != null && working)
+            for (AssemblyRecipe recipe : made(machine))
+                if (cannot.test(recipe))
+                    return recipe;
+        return null;
     }
 
     /** Whether a batch of it is still here, or its products are, for want of room in the network. */
@@ -317,8 +366,8 @@ public final class StockAssembly extends Assembly {
         return amounts;
     }
 
-    /** Takes a batch of up to {@code most} runs out of the network, and out of {@code have}; false if there is not enough for one. */
-    private boolean draw(Contents storage, AssemblyRecipe recipe, Map<Key, Long> have, long most) {
+    /** Takes a batch of up to {@code most} runs out of the network, and out of {@code have}; null if there is not enough for one. */
+    private @Nullable Order draw(Contents storage, AssemblyRecipe recipe, Map<Key, Long> have, long most) {
         long runs = recipe.most(have, most);
         Order order = null;
         Map<Key, Long> used = null;
@@ -329,7 +378,7 @@ public final class StockAssembly extends Assembly {
                 break;
         }
         if (runs <= 0 || order == null)
-            return false;
+            return null;
         Map<Key, Long> got = new LinkedHashMap<>();
         used.forEach((key, amount) -> got.put(key, storage.extract(key, amount, false)));
         orders.add(order);
@@ -338,11 +387,11 @@ public final class StockAssembly extends Assembly {
             // the network gave less than it had said: all of it back
             got.values().removeIf(amount -> amount <= 0);
             order.undelivered.putAll(got);
-            return false;
+            return null;
         }
         order.runs = order.left = runs;
         used.forEach((key, amount) -> have.computeIfPresent(key, (k, had) -> had > amount ? had - amount : null));
-        return true;
+        return order;
     }
 
     // ── the player, saving ──

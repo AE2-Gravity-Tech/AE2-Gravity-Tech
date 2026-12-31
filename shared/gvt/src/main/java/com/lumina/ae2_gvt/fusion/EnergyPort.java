@@ -1,0 +1,55 @@
+package com.lumina.ae2_gvt.fusion;
+
+import com.lumina.bridge.Face;
+import com.lumina.bridge.content.Machine;
+import com.lumina.bridge.content.Site;
+import com.lumina.bridge.port.Energy;
+import org.jetbrains.annotations.Nullable;
+
+/** Where cables of energy join the fusion generator: what they bring is burnt first, and what the reactions give they may draw. It holds nothing itself. */
+final class EnergyPort implements Machine, Energy {
+    private final Site site;
+
+    EnergyPort(Site site) {
+        this.site = site;
+    }
+
+    private @Nullable FusionController controller() {
+        return Tower.controllerOf(site.world(), site.pos());
+    }
+
+    @Override
+    public Energy energy(@Nullable Face side) {
+        return this;
+    }
+
+    @Override
+    public long insert(long amount, boolean simulate) {
+        FusionController controller = controller();
+        return controller == null ? 0 : controller.takeIn(amount, simulate);
+    }
+
+    @Override
+    public long extract(long amount, boolean simulate) {
+        FusionController controller = controller();
+        return controller == null ? 0 : controller.giveOut(amount, simulate);
+    }
+
+    @Override
+    public boolean gives() {
+        return true;
+    }
+
+    /** What can be drawn, not what was put in. */
+    @Override
+    public long stored() {
+        FusionController controller = controller();
+        return controller == null ? 0 : controller.toGiveOut();
+    }
+
+    @Override
+    public long capacity() {
+        FusionController controller = controller();
+        return controller == null ? 0 : controller.holdsToGive();
+    }
+}

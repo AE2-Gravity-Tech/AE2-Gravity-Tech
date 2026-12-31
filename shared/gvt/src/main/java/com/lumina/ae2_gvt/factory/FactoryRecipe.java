@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.factory;
 
+import com.lumina.ae2_gvt.GravityTech;
 import com.lumina.ae2_gvt.assembly.AssemblyRecipe;
 import com.lumina.ae2_gvt.hub.Hub;
 import com.lumina.bridge.data.Data;
@@ -28,6 +29,7 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
     public static final class Part {
         final String name;
         final long count;
+        private @Nullable Key exact;
         /** asked often, of a few things; the groups are the same as long as the recipes are */
         private final Map<Key, Boolean> known = new HashMap<>();
 
@@ -37,7 +39,13 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
         }
 
         public boolean is(Key key) {
-            return known.computeIfAbsent(key, k -> Hub.items.matches(k, name));
+            return exact != null ? exact.equals(key) : known.computeIfAbsent(key, k -> Hub.items.matches(k, name));
+        }
+
+        /** Of just this one. */
+        private Part(Key key, long count) {
+            this(key.id(), count);
+            exact = key;
         }
 
         private static List<Part> read(Iterable<Data> list) {
@@ -49,7 +57,7 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
     }
 
     /** Null when it makes something that is not in this game. */
-    static @Nullable FactoryRecipe read(Data in) {
+    public static @Nullable FactoryRecipe read(Data in) {
         List<Stack> outputs = new ArrayList<>();
         for (Data out : in.getList("results")) {
             Key key = Hub.items.named(out.getString("id"));
@@ -58,6 +66,12 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
             outputs.add(new Stack(key, Math.max(1, out.getInt("count"))));
         }
         List<Part> inputs = Part.read(in.getList("ingredients"));
+        for (Data matter : in.getList("keys")) {        // gravitons, as AE2 writes what is no item
+            Key key = Hub.items.named(GravityTech.ID + ":" + matter.getString("id"));
+            if (key == null)
+                return null;
+            inputs.add(new Part(key, Math.max(1, matter.getLong("#"))));
+        }
         return outputs.isEmpty() || inputs.isEmpty() ? null : new FactoryRecipe(in.getString("id"), inputs, Part.read(in.getList("catalysts")), outputs,
                 Math.max(1, in.getInt("time")), in.getLong("energy"), in.getLong("gravitons"), in.getLong("antigravitons"));
     }
@@ -122,7 +136,7 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
     }
 
     /** The runs that make just what a pattern says; by-products may be left out of it. 0 when it says something else. */
-    long runsFor(List<Stack> wanted) {
+    public long runsFor(List<Stack> wanted) {
         Map<Key, Long> made = new HashMap<>(), asked = new LinkedHashMap<>();
         outputs.forEach(out -> made.merge(out.key(), out.amount(), Long::sum));
         wanted.forEach(out -> asked.merge(out.key(), out.amount(), Long::sum));
@@ -147,7 +161,7 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
     }
 
     /** What so many runs use up of what is sent for them; null when that is not just what they need. */
-    @Nullable Map<Key, Long> uses(Map<Key, Long> sent, long runs, @Nullable Map<Key, Long> present) {
+    public @Nullable Map<Key, Long> uses(Map<Key, Long> sent, long runs, @Nullable Map<Key, Long> present) {
         Map<Key, Long> used = (present == null ? without() : this).take(present == null ? sent : with(sent, present), runs);
         if (sent.isEmpty() || used == null)
             return null;
@@ -190,6 +204,11 @@ public record FactoryRecipe(String id, List<Part> inputs, List<Part> catalysts, 
     @Override
     public int circuit() {
         return FactoryRecipes.circuit(id);
+    }
+
+    /** Things that go into a run, however many of each. */
+    public long materials() {
+        return inputs.stream().mapToLong(part -> part.count).sum();
     }
 
     /** The same without its catalysts. */

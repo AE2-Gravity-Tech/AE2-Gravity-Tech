@@ -1,5 +1,7 @@
 package com.lumina.ae2_gvt.assembly;
 
+import com.lumina.ae2_gvt.hub.HubPort;
+import com.lumina.ae2_gvt.hub.HubStructure;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Machine;
 import com.lumina.bridge.content.Site;
@@ -63,6 +65,11 @@ public abstract class Assembly implements Machine {
         return node != null && node.isActive() && node.service() instanceof NetworkEngine engine ? engine.network() : null;
     }
 
+    /** Its place in the network; null until it is started. */
+    public @Nullable NetworkNode node() {
+        return node;
+    }
+
     void changed() {
         site.changed();
     }
@@ -112,22 +119,31 @@ public abstract class Assembly implements Machine {
         return found;
     }
 
-    /** To the first assembly of each of its machines, the same for all of them. Two networks that each have an ME controller stay apart: joined, both would stop. */
+    private @Nullable NetworkNode nodeAt(Pos pos) {
+        Machine part = site.world().machine(pos);
+        return part instanceof Assembly assembly ? assembly.node : part instanceof HubPort port ? port.node() : null;
+    }
+
+    /**
+     * To the first hub port of each of its machines, or without one to the first assembly, the same for all of them. Two networks that each have an ME controller stay
+     * apart: joined, both would stop.
+     */
     private void link() {
         if (node == null)
             return;
         Set<NetworkNode> wanted = new LinkedHashSet<>();
         for (Instance<Block> machine : formed()) {
             Pos first = null;
-            for (String kind : List.of(Assemblies.PATTERN, Assemblies.STOCK))
-                for (long at : machine.members(kind)) {
-                    Pos pos = new Pos(at);
-                    if (site.world().machine(pos) instanceof Assembly && (first == null || pos.packed() < first.packed()))
-                        first = pos;
-                }
-            NetworkNode there = first == null || first.equals(site.pos()) ? null : ((Assembly) site.world().machine(first)).node;
-            if (there != null)
-                wanted.add(there);
+            for (List<String> kinds : List.of(List.of(HubStructure.PORT), List.of(Assemblies.PATTERN, Assemblies.STOCK)))
+                if (first == null)
+                    for (String kind : kinds)
+                        for (long at : machine.members(kind)) {
+                            Pos pos = new Pos(at);
+                            if (nodeAt(pos) != null && (first == null || pos.packed() < first.packed()))
+                                first = pos;
+                        }
+            if (first != null && !first.equals(site.pos()))
+                wanted.add(nodeAt(first));
         }
         for (NetworkNode old : new ArrayList<>(links))
             if (!wanted.contains(old) || !node.isLinked(old)) {

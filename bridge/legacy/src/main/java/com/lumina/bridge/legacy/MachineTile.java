@@ -65,9 +65,10 @@ import net.minecraftforge.common.util.ForgeDirection;
 //? if >=1.8 {
 public final class MachineTile extends TileEntity implements Standing, IGridHost, ICraftingMachine, ITickable {
 //?} else {
-/*@cpw.mods.fml.common.Optional.Interface(iface = "cofh.api.energy.IEnergyReceiver", modid = "CoFHAPI|energy")
+/*@cpw.mods.fml.common.Optional.InterfaceList({@cpw.mods.fml.common.Optional.Interface(iface = "cofh.api.energy.IEnergyReceiver", modid = "CoFHAPI|energy"),
+        @cpw.mods.fml.common.Optional.Interface(iface = "cofh.api.energy.IEnergyProvider", modid = "CoFHAPI|energy")})
 public final class MachineTile extends TileEntity implements Standing, IGridHost, ICraftingMachine, ISidedInventory, net.minecraftforge.fluids.IFluidHandler,
-        cofh.api.energy.IEnergyReceiver {
+        cofh.api.energy.IEnergyReceiver, cofh.api.energy.IEnergyProvider {
 *///?}
     private static final String TAG = "machine", OWNER = "owner";
     private static final int MOST_STACKS = 4096;
@@ -215,6 +216,66 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
         });
     }
 
+    // ── the number for its effect, from here to the players' computers ──
+
+    private static final String SHOWN = "shown";
+    private int shown;
+
+    @Override
+    public void shows(int number) {
+        if (shown == number)
+            return;
+        shown = number;
+        //? if >=1.8 {
+        IBlockState state = world.getBlockState(getPos());
+        world.notifyBlockUpdate(getPos(), state, state, 2);
+        //?} else {
+        /*level().markBlockForUpdate(xCoord, yCoord, zCoord);
+        *///?}
+    }
+
+    int shown() {
+        return shown;
+    }
+
+    private NBTTagCompound told(NBTTagCompound tag) {
+        tag.setInteger(SHOWN, shown);
+        return tag;
+    }
+
+    //? if >=1.8 {
+    @Override
+    public net.minecraft.network.play.server.@Nullable SPacketUpdateTileEntity getUpdatePacket() {
+        return spec().effect() == null ? null : new net.minecraft.network.play.server.SPacketUpdateTileEntity(getPos(), 0, told(new NBTTagCompound()));
+    }
+
+    @Override
+    public NBTTagCompound getUpdateTag() {
+        return told(super.getUpdateTag());
+    }
+
+    @Override
+    public void handleUpdateTag(NBTTagCompound tag) {
+        super.handleUpdateTag(tag);
+        shown = tag.getInteger(SHOWN);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.NetworkManager from, net.minecraft.network.play.server.SPacketUpdateTileEntity packet) {
+        shown = packet.getNbtCompound().getInteger(SHOWN);
+    }
+    //?} else {
+    /*@Override
+    public net.minecraft.network.Packet getDescriptionPacket() {
+        return spec().effect() == null ? null : new net.minecraft.network.play.server.S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, told(new NBTTagCompound()));
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.NetworkManager from, net.minecraft.network.play.server.S35PacketUpdateTileEntity packet) {
+        shown = packet.func_148857_g().getInteger(SHOWN);
+    }
+    *///?}
+
     // ── saving ──
 
     private NBTTagCompound written() {
@@ -271,7 +332,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
         @Override
         public int extractEnergy(int most, boolean simulate) {
-            return 0;
+            return (int) energy.extract(most, simulate);
         }
 
         @Override
@@ -286,7 +347,7 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
 
         @Override
         public boolean canExtract() {
-            return false;
+            return energy.gives();
         }
 
         @Override
@@ -355,6 +416,11 @@ public final class MachineTile extends TileEntity implements Standing, IGridHost
     @Override
     public int receiveEnergy(ForgeDirection from, int most, boolean simulate) {
         return energy(from) == null ? 0 : (int) energy(from).insert(most, simulate);
+    }
+
+    @Override
+    public int extractEnergy(ForgeDirection from, int most, boolean simulate) {
+        return energy(from) == null ? 0 : (int) energy(from).extract(most, simulate);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.factory;
 
+import com.lumina.bridge.content.Player;
 import com.lumina.bridge.key.Key;
 import com.lumina.bridge.port.ItemSlots;
 import org.jetbrains.annotations.Nullable;
@@ -28,6 +29,16 @@ public final class OnlySlots implements ItemSlots {
         for (int count : counts)
             n += count;
         return n;
+    }
+
+    /** As with AE2's machines when settings are copied: so many of its cards, out of the player's own slots; those too many go back there. */
+    public void setTotal(Key card, int wanted, Player player) {
+        wanted = Math.max(0, Math.min(size() * limit, wanted));
+        if (wanted > total())
+            insert(card, player.fetch(card, wanted - total()), false);
+        for (int i = size() - 1; i >= 0; i--)
+            while (total() > wanted && count(i) > 0 && player.store(card, 1) == 1)
+                extract(i, 1, false);
     }
 
     @Override

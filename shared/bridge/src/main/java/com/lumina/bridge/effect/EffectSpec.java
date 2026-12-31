@@ -17,15 +17,15 @@ public record EffectSpec(String shader, int reach, int up, Effect effect) {
      * @param x  the eye, in blocks from the block's middle, by the world's axes; y and z too
      * @param to gets the world's axes too
      */
-    public void draw(Effect.Layer layer, Face front, float seconds, boolean working, float x, float y, float z, Brush to) {
+    public void draw(Effect.Layer layer, Face front, float seconds, boolean working, int shown, float x, float y, float z, Brush to) {
         switch (front) {
-            case WEST -> effect.draw(layer, new Effect.Frame(seconds, working, z, y, -x), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
+            case WEST -> effect.draw(layer, new Effect.Frame(seconds, working, shown, z, y, -x), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
                     to.corner(-cz, cy, cx, rgb, alpha, u, v, mode, value, -nz, ny, nx));
-            case NORTH -> effect.draw(layer, new Effect.Frame(seconds, working, -x, y, -z), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
+            case NORTH -> effect.draw(layer, new Effect.Frame(seconds, working, shown, -x, y, -z), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
                     to.corner(-cx, cy, -cz, rgb, alpha, u, v, mode, value, -nx, ny, -nz));
-            case EAST -> effect.draw(layer, new Effect.Frame(seconds, working, -z, y, x), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
+            case EAST -> effect.draw(layer, new Effect.Frame(seconds, working, shown, -z, y, x), (cx, cy, cz, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
                     to.corner(cz, cy, -cx, rgb, alpha, u, v, mode, value, nz, ny, -nx));
-            default -> effect.draw(layer, new Effect.Frame(seconds, working, x, y, z), to);
+            default -> effect.draw(layer, new Effect.Frame(seconds, working, shown, x, y, z), to);
         }
     }
 }

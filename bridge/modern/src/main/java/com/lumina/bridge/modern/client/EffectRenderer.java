@@ -154,7 +154,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         stack.translate(0.5, 0.5, 0.5);
         PoseStack.Pose pose = stack.last();
         for (Effect.Layer layer : Effect.Layer.values())
-            spec.draw(layer, machine.front(), seconds, machine.looksWorking(), (float) (eye.x - at.getX() - 0.5), (float) (eye.y - at.getY() - 0.5), (float) (eye.z - at.getZ() - 0.5),
+            spec.draw(layer, machine.front(), seconds, machine.looksWorking(), machine.shown(), (float) (eye.x - at.getX() - 0.5), (float) (eye.y - at.getY() - 0.5), (float) (eye.z - at.getZ() - 0.5),
                     brush(pose, buffers.getBuffer(types.get(layer))));
         stack.popPose();
     }
@@ -287,6 +287,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
     // as it is in this frame; the drawing itself may be on another thread
     static final class Seen extends BlockEntityRenderState {
         private boolean on, working;
+        private int shown;
         private Face front = Face.NORTH;
         private float seconds, x, y, z;
     }
@@ -398,6 +399,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
         BlockPos at = machine.getBlockPos();
         seen.front = machine.front();
         seen.working = machine.looksWorking();
+        seen.shown = machine.shown();
         seen.seconds = (machine.getLevel().getGameTime() % LONGEST + partial) / TICKS;
         seen.x = (float) (eye.x - at.getX() - 0.5);
         seen.y = (float) (eye.y - at.getY() - 0.5);
@@ -410,11 +412,12 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
             return;
         Face front = seen.front;
         boolean working = seen.working;
+        int shown = seen.shown;
         float seconds = seen.seconds, x = seen.x, y = seen.y, z = seen.z;
         stack.pushPose();
         stack.translate(0.5, 0.5, 0.5);
         for (Effect.Layer layer : Effect.Layer.values())
-            to.order(layer.ordinal()).submitCustomGeometry(stack, types.get(layer), (pose, corners) -> spec.draw(layer, front, seconds, working, x, y, z, brush(pose, corners)));
+            to.order(layer.ordinal()).submitCustomGeometry(stack, types.get(layer), (pose, corners) -> spec.draw(layer, front, seconds, working, shown, x, y, z, brush(pose, corners)));
         stack.popPose();
     }
 

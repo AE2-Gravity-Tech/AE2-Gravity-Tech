@@ -52,6 +52,15 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public @Nullable Key inHand() {
+        //? if >=1.8 {
+        return Stacks.key(player.getHeldItemMainhand());
+        //?} else {
+        /*return Stacks.key(player.getHeldItem());
+        *///?}
+    }
+
+    @Override
     public @Nullable Key holding() {
         return Stacks.key(player.inventory.getItemStack());
     }

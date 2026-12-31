@@ -8,7 +8,7 @@ import com.lumina.bridge.screen.View;
 import java.util.List;
 
 /** The factory's screen as the player sees it: things in at the left, out at the right, and between them a gravity well whose arrows fill up as it works. */
-final class FactoryView implements View {
+public final class FactoryView implements View {
     private static final String GUI = "gui.ae2_gvt.factory.", BACK = "gui.ae2_gvt.return_inputs";
     private static final int LABEL = 0xFF404040, LIT = 0xFF5F647E, WELL_X = 104, WELL_Y = 34, REACH = 13;
     /** Of a slot and the panel behind it, as AE2's. */
@@ -125,17 +125,22 @@ final class FactoryView implements View {
             for (int x = -REACH; x <= REACH; x++)
                 if (isArrow(x, y) && Math.hypot(x, y) >= edge - 1e-3)       // from the outside in, all at once
                     canvas.fill(WELL_X + x, WELL_Y + y, 1, 1, LIT);
-        int left = FactoryPanel.CARDS_LEFT, top = FactoryPanel.CARDS_TOP, height = Factory.CARDS * 18 + 8;
+        cards(canvas, FactoryPanel.CARDS_LEFT, FactoryPanel.CARDS_TOP, Factory.CARDS);
+        inputs.draw(canvas);
+        outputs.draw(canvas);
+    }
+
+    /** The panel right of a machine's own with so many slots for AE2's cards, as AE2 draws it. */
+    public static void cards(Canvas canvas, int left, int top, int slots) {
+        int height = slots * 18 + 8;
         canvas.fill(left, top, 26, height, EDGE);
         canvas.fill(left + 1, top + 1, 24, height - 2, SHINE);
         canvas.fill(left + 2, top + 2, 23, height - 3, PLATE);
-        for (int i = 0; i < Factory.CARDS; i++) {
+        for (int i = 0; i < slots; i++) {
             canvas.fill(left + 4, top + 4 + i * 18, 18, 18, SHINE);
             canvas.fill(left + 4, top + 4 + i * 18, 17, 17, SHADE);
             canvas.fill(left + 5, top + 5 + i * 18, 16, 16, SLOT);
         }
-        inputs.draw(canvas);
-        outputs.draw(canvas);
     }
 
     @Override

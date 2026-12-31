@@ -31,6 +31,8 @@ public final class BlockCheck {
     private HoleCheck holes;
     private FactoryCheck factory;
     private LargeFactoryCheck large;
+    private PowerCheck power;
+    private FusionCheck fusion;
 
     /** @param again the second run */
     public BlockCheck(World world, OrderCheck.Stage stage, boolean again) {
@@ -67,11 +69,13 @@ public final class BlockCheck {
                 stage.load(MaterialCheck.KEPT, 16);
                 stage.load(FactoryCheck.KEPT, 4);
                 stage.load(LargeFactoryCheck.FACTORY, 4);
+                stage.load(FusionCheck.FOOT, 40);
             }
-            if (world.getGameTime() - since < 20)
+            // structures are looked for once a second
+            if (world.getGameTime() - since < 60)
                 return null;
             after();
-            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage);
+            passed += MaterialCheck.after(world, stage) + HoleCheck.after(world) + FactoryCheck.after(world, stage) + LargeFactoryCheck.after(world, stage) + FusionCheck.after(world);
             return "blocks after a restart passed: " + passed + " answers";
         }
         if (since < 0) {
@@ -86,7 +90,7 @@ public final class BlockCheck {
             passed += MaterialCheck.run(world, stage);
             holes = new HoleCheck(world, stage);
         }
-        int more = large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
+        int more = fusion != null ? fusion.tick() : power != null ? power.tick() : large != null ? large.tick() : factory != null ? factory.tick() : holes.tick();
         if (more == 0)
             return null;
         passed += more;
@@ -96,6 +100,14 @@ public final class BlockCheck {
         }
         if (large == null) {
             large = new LargeFactoryCheck(world, stage);
+            return null;
+        }
+        if (power == null) {
+            power = new PowerCheck(world, stage);
+            return null;
+        }
+        if (fusion == null) {
+            fusion = new FusionCheck(world, stage);
             return null;
         }
         return "blocks passed: " + passed + " answers";

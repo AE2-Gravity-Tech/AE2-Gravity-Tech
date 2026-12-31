@@ -109,7 +109,7 @@ public final class BlockPictures {
         for (Block each : blocks.blocks) {
             if (!(each instanceof SpecBlock block))
                 continue;
-            if (block.isBud())
+            if (block.points())
                 property(block, new Named("facing", "up") {
                     @Override
                     public String getValue(IBlockAccess world, int x, int y, int z) {
@@ -161,6 +161,7 @@ public final class BlockPictures {
         String[] shades = {"bright", "medium", "dark"};
         if (event.map.getTextureType() != 0)
             return;
+        LegacyLooks.ONLY.forEach(look -> DressedModel.pictures(look, event.map));
         for (int i = 0; i < shades.length; i++)
             TerminalPart.SHADES[i] = event.map.registerIcon(ModId.ID + ":part/twin_star_pattern_terminal_" + shades[i]);
         MachinePart.PICTURES[0] = event.map.registerIcon(ModId.ID + ":part/machine_access_interface");

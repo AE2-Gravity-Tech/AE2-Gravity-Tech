@@ -8,3 +8,4 @@ space_rift bent
 starfield_bake
 starfield_sky sky
 factory_hole
+fusion_plasma

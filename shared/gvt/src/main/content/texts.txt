@@ -11,3 +11,8 @@ ae2_gvt.key_type.graviton
 gui.ae2_gvt.large_factory.
 multiblock.ae2_gvt.large_gravity_factory
 message.ae2_gvt.large_gravity_factory
+gui.ae2_gvt.generator.
+gui.ae2_gvt.fusion.
+message.ae2_gvt.fusion.
+multiblock.ae2_gvt.fusion_chamber
+gui.ae2_gvt.collider.full

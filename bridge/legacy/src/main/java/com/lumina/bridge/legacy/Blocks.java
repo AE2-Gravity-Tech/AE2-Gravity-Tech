@@ -67,6 +67,12 @@ public final class Blocks implements Registrar {
     }
 
     @Override
+    public void look(BlockSpec spec) {
+        LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
+        LegacyLooks.ONLY.add(spec);
+    }
+
+    @Override
     public void item(ItemSpec spec) {
         Item item = spec.drawnAs() != null ? new MarkItem(spec.drawnAs()) : spec.tool() == null ? new Item() : new ToolItem(spec.tool());
         item.setMaxStackSize(spec.stack());

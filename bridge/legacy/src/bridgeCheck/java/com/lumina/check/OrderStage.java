@@ -58,6 +58,7 @@ final class OrderStage implements OrderCheck.Stage {
         //? if >=1.8 {
         NAMES.put("oak_log", "log");
         NAMES.put("oak_planks", "planks");
+        NAMES.put("battery", "appliedenergistics2:energy_cell");
         NAMES.put("energy", "appliedenergistics2:creative_energy_cell");
         NAMES.put("drive", "appliedenergistics2:drive");
         NAMES.put("provider", "appliedenergistics2:interface");
@@ -70,6 +71,7 @@ final class OrderStage implements OrderCheck.Stage {
         //?} else {
         /*NAMES.put("oak_log", "log");
         NAMES.put("oak_planks", "planks");
+        NAMES.put("battery", "appliedenergistics2:tile.BlockEnergyCell");
         NAMES.put("energy", "appliedenergistics2:tile.BlockCreativeEnergyCell");
         NAMES.put("drive", "appliedenergistics2:tile.BlockDrive");
         NAMES.put("provider", "appliedenergistics2:tile.BlockInterface");
@@ -436,6 +438,15 @@ final class OrderStage implements OrderCheck.Stage {
         return tile(pos).getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY, net.minecraft.util.EnumFacing.UP).receiveEnergy(energy, false);
         //?} else {
         /*return ((com.lumina.bridge.legacy.MachineTile) tile(pos)).receiveEnergy(ForgeDirection.UP, energy, false);
+        *///?}
+    }
+
+    @Override
+    public long draw(Pos pos, int energy) {
+        //? if >=1.8 {
+        return tile(pos).getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY, net.minecraft.util.EnumFacing.UP).extractEnergy(energy, false);
+        //?} else {
+        /*return ((com.lumina.bridge.legacy.MachineTile) tile(pos)).extractEnergy(ForgeDirection.UP, energy, false);
         *///?}
     }
 

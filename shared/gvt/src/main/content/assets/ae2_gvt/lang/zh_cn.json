@@ -70,5 +70,7 @@
   "gui.ae2_gvt.stock_assembly.unused": "没有配方用到这个",
   "gui.ae2_gvt.stock_assembly.auto_all.hint": "自动标记网络里机器用得到的材料，最多 64 种。",
   "gui.ae2_gvt.stock_assembly.auto_items.hint": "自动标记网络里机器用得到的材料，最多 64 种。",
-  "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "自动标记网络里机器用得到的材料，最多 64 种。"
+  "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "自动标记网络里机器用得到的材料，最多 64 种。",
+  "gui.ae2_gvt.fusion.done": "完成",
+  "gui.ae2_gvt.fusion.range": "可用范围：%s 到 %s K"
 }

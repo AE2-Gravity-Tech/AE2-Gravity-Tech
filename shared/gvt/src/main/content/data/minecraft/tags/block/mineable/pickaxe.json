@@ -50,6 +50,12 @@
     "ae2_gvt:gravity_processing_factory",
     "ae2_gvt:pattern_assembly",
     "ae2_gvt:stock_assembly",
-    "ae2_gvt:large_gravity_factory"
+    "ae2_gvt:large_gravity_factory",
+    "ae2_gvt:crystal_generator",
+    "ae2_gvt:graviton_generator",
+    "ae2_gvt:accretion_generator",
+    "ae2_gvt:gravity_constrainer",
+    "ae2_gvt:energy_port",
+    "ae2_gvt:fusion_controller"
   ]
 }

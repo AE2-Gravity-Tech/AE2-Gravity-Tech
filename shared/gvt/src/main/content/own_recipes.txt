@@ -33,3 +33,14 @@ factory/processors/engineering_processor
 factory/processors/logic_processor
 factory/pattern_assembly
 factory/stock_assembly
+fusion/accretion_generator
+fusion/antigravity_alloy_ingot
+fusion/antigravity_dust
+fusion/certus_quartz_crystal_amplify
+fusion/chaos_matter
+fusion/fluix_crystal_amplify
+fusion/gravity_alloy_ingot
+fusion/gravity_dust
+fusion/paradox_alloy_plate
+fusion/paradox_dust
+fusion/singularity

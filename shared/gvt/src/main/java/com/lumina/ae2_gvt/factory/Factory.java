@@ -44,7 +44,7 @@ public final class Factory implements Machine, Energy {
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(true, false, false);
     /** FE it holds and takes in a tick, for each run it can do at once. */
     private static final long HOLDS = 10_000_000, TAKES = 1_000_000;
-    static final double FE_PER_AE = 2;
+    public static final double FE_PER_AE = 2;
     private static final int STORE_EVERY = 10;
     /** It looks at work so long after the last step: short gaps would have it flicker. */
     private static final int WORKING_TICKS = 20;
@@ -426,17 +426,10 @@ public final class Factory implements Machine, Energy {
         return new Data().putBoolean("stores", stores).putInt("cards", cards.total());
     }
 
-    /** As with AE2's machines: the cards come out of the player's own slots, and those too many go back there. */
     @Override
     public void settings(Data copied, Player player) {
         stores(copied.getBoolean("stores"));
-        int wanted = Math.max(0, Math.min(CARDS, copied.getInt("cards")));
-        Key card = Hub.items.speedCard();
-        if (wanted > cards.total())
-            cards.insert(card, player.fetch(card, wanted - cards.total()), false);
-        for (int i = CARDS - 1; i >= 0 && cards.total() > wanted; i--)
-            if (cards.count(i) > 0 && player.store(card, 1) == 1)
-                cards.extract(i, 1, false);
+        cards.setTotal(Hub.items.speedCard(), copied.getInt("cards"), player);
     }
 
     // ── saving ──

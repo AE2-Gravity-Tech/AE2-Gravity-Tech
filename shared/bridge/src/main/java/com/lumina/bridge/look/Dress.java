@@ -83,10 +83,11 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
         public @Nullable Dress of(String id, int x, int y, int z, Blocks blocks) {
             Looks looks = this.looks;
             BlockSpec own = specs.get(id);
-            boolean always = own != null && own.joined() != null && own.joined().always();
-            String as = always ? id : looks == null || own == null ? null : looks.at(Pos.of(x, y, z), id);
-            if (!always && as != null && as.isEmpty())
+            String shown = looks == null || own == null ? null : looks.at(Pos.of(x, y, z), id);
+            if (shown != null && shown.isEmpty())
                 return HIDDEN;
+            boolean always = own != null && own.joined() != null && own.joined().always();
+            String as = always && shown == null ? id : shown;
             BlockSpec spec = as == null ? null : specs.get(as);
             if (spec == null || !spec.formed() && spec.joined() == null)
                 return null;
@@ -123,7 +124,7 @@ public record Dress(@Nullable BlockSpec model, boolean own, List<Layer> layers) 
             String id = blocks.at(x, y, z);
             BlockSpec spec = id == null ? null : specs.get(id);
             String as = spec == null || looks == null ? null : looks.at(Pos.of(x, y, z), id);
-            return as == null || spec.over() == null && !as.isEmpty() ? id : as;
+            return as == null ? id : as;
         }
     }
 }

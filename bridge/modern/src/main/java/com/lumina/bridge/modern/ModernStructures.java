@@ -214,8 +214,8 @@ public final class ModernStructures implements Structures {
     }
 
     private static com.lumina.bridge.@Nullable Face front(BlockState state) {
-        if (state.getBlock() instanceof Ours.Bud)
-            return Positions.of(state.getValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING));
+        if (state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.LOOKS))
+            return Positions.of(state.getValue(SpecBlock.LOOKS));
         return state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.FACING) ? Positions.of(state.getValue(SpecBlock.FACING)) : null;
     }
 
@@ -281,8 +281,8 @@ public final class ModernStructures implements Structures {
         //?}
         if (block.front() != null && state.hasProperty(SpecBlock.FACING))
             state = state.setValue(SpecBlock.FACING, Positions.toMc(block.front()));
-        if (block.front() != null && state.getBlock() instanceof Ours.Bud)
-            state = state.setValue(net.minecraft.world.level.block.AmethystClusterBlock.FACING, Positions.toMc(block.front()));
+        if (block.front() != null && state.getBlock() instanceof Ours && state.hasProperty(SpecBlock.LOOKS))
+            state = state.setValue(SpecBlock.LOOKS, Positions.toMc(block.front()));
         if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED))
             state = state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,
                     level(world).getFluidState(Positions.toMc(pos)).getType() == net.minecraft.world.level.material.Fluids.WATER);

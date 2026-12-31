@@ -47,6 +47,12 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public @Nullable Key inHand() {
+        ItemStack stack = player.getMainHandItem();
+        return stack.isEmpty() ? null : Keys.of(AEItemKey.of(stack));
+    }
+
+    @Override
     public @Nullable Key holding() {
         ItemStack stack = player.containerMenu.getCarried();
         return stack.isEmpty() ? null : Keys.of(AEItemKey.of(stack));

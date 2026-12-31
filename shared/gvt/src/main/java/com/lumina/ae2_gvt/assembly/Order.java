@@ -70,6 +70,23 @@ public final class Order {
 
     // ── for the controllers ──
 
+    private @Nullable Object worker;
+    private long workedAt;
+
+    /** For a controller that begins, or goes on with, a run of this that takes time; false while another one is at it. */
+    public boolean claim(Object by, long now) {
+        if (worker != null && worker != by && Math.abs(now - workedAt) <= 2)
+            return false;
+        worker = by;
+        workedAt = now;
+        return true;
+    }
+
+    /** Something made or given back has no room in the network. */
+    public boolean isStuck() {
+        return !undelivered.isEmpty();
+    }
+
     /** Runs still to do. */
     public long left() {
         return left;

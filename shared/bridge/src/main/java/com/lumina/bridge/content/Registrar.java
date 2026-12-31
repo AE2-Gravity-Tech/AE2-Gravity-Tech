@@ -12,6 +12,10 @@ public interface Registrar {
 
     void item(ItemSpec spec);
 
+    /** Only a look with a joined picture, for blocks of a formed structure to have; there is no such block. */
+    default void look(BlockSpec spec) {
+    }
+
     void screen(ScreenSpec spec);
 
     void terminal(TerminalSpec spec);

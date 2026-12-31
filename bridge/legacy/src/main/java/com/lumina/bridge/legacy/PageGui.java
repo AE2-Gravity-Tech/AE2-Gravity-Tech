@@ -185,6 +185,8 @@ public final class PageGui extends GuiScreen implements Window {
             GL11.glTranslated(left, top, 0);
             GL11.glScaled(scale, scale, 1);
             GL11.glEnable(GL11.GL_BLEND);
+            //? if >=1.8
+            net.minecraft.client.renderer.GlStateManager.resetColor();      // it leaves out a colour it takes for the one that is set, and that is not
             font().drawString(text, 0, 0, argb);
             GL11.glPopMatrix();
             GL11.glColor4f(1, 1, 1, 1);

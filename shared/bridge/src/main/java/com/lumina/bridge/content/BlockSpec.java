@@ -31,9 +31,9 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
         CRYSTAL
     }
 
-    /** Which ways it can stand: always the same, its front to the player, or along an axis as a log. */
+    /** Which ways it can stand: always the same, its front to the player, or along an axis as a log. FACING: its front to the player, up and down too. */
     public enum Turn {
-        NONE, FRONT, AXIS
+        NONE, FRONT, AXIS, FACING
     }
 
     public static BlockSpec of(String id, @Nullable String tab, Material material, float hardness, float resistance) {

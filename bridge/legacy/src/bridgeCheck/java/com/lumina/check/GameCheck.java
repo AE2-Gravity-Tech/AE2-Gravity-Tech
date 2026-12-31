@@ -203,7 +203,6 @@ public final class GameCheck {
         got[0] = "";
         expect(site.pushFixedRuns(pattern, new Key[]{ore, coal}, new long[]{5, 2}, 1) == 1, "fixed inputs");
         expect(got[0].equals("1=5 minecraft:iron_ore@0 4=2 minecraft:coal@0 "), "fixed grid slots: " + got[0]);
-        expect(Ae2Network.power((n, mode, by) -> n / 2).extract(10, true) == 5, "power");
         return "AE2 check passed";
     }
 

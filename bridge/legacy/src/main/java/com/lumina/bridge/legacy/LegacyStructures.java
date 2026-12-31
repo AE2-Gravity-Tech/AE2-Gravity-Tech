@@ -337,7 +337,7 @@ public final class LegacyStructures implements Structures {
     private static @Nullable Face front(net.minecraft.block.Block block, int number) {
         if (block instanceof Ours.Stairs)
             return Ours.leads(number);
-        return !(block instanceof SpecBlock ours) ? null : ours.isBud() ? Face.values()[number % 6] : ours.turns() ? SpecBlock.front(number) : null;
+        return !(block instanceof SpecBlock ours) ? null : ours.points() ? Face.values()[number % 6] : ours.turns() ? SpecBlock.front(number) : null;
     }
 
     private @Nullable Block at(WorldServer world, Pos pos) {
@@ -392,7 +392,7 @@ public final class LegacyStructures implements Structures {
         IBlockState state = block.getDefaultState();
         if (wanted.front() != null && block instanceof SpecBlock ours && ours.turns())
             state = state.withProperty(SpecBlock.FACING, Positions.toMc(wanted.front()));
-        if (wanted.front() != null && block instanceof SpecBlock ours && ours.isBud())
+        if (wanted.front() != null && block instanceof SpecBlock ours && ours.points())
             state = state.withProperty(SpecBlock.POINTS, Positions.toMc(wanted.front()));
         if (block instanceof Ours.Stairs)
             state = block.getStateFromMeta(Ours.number(wanted.front(), wanted.half() == Half.UPPER));
@@ -403,7 +403,7 @@ public final class LegacyStructures implements Structures {
         /*if (!net.minecraft.block.Block.blockRegistry.containsKey(here))
             return false;
         net.minecraft.block.Block block = (net.minecraft.block.Block) net.minecraft.block.Block.blockRegistry.getObject(here);
-        int number = wanted.front() != null && block instanceof SpecBlock ours && (ours.turns() || ours.isBud()) ? wanted.front().ordinal()
+        int number = wanted.front() != null && block instanceof SpecBlock ours && (ours.turns() || ours.points()) ? wanted.front().ordinal()
                 : block instanceof Ours.Stairs ? Ours.number(wanted.front(), wanted.half() == Half.UPPER) : wanted.half() == Half.UPPER && block instanceof BlockSlab ? 8 : 0;
         world.setBlock(pos.x(), pos.y(), pos.z(), block, number, block.hasTileEntity(number) ? 3 : 2);
         *///?}

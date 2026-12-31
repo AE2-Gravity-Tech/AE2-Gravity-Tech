@@ -49,6 +49,7 @@ final class Look {
         if (mc.level == null && (screen(mc) instanceof net.minecraft.client.gui.screens.BackupConfirmScreen || screen(mc) instanceof net.minecraft.client.gui.screens.ConfirmScreen)
                 && waiting > 200) {
             var asks = (net.minecraft.client.gui.screens.Screen) screen(mc);
+            waiting = 0;        // twice would open the world twice
             int yes = asks instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ? 1 : 0;
             List<net.minecraft.client.gui.components.Button> buttons = new ArrayList<>();
             for (Object each : asks.children())
@@ -84,6 +85,13 @@ final class Look {
         // LOOK=factories: the gravity factories at work, and their screens
         if ("factories".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 5000;
+        // LOOK=power: the generators, and the fusion generator from afar and near
+        if ("power".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 6000;
+        if (ticks >= 6000) {
+            power(mc);
+            return;
+        }
         if (ticks >= 5000) {
             factories(mc);
             return;
@@ -173,6 +181,40 @@ final class Look {
         *///?} else {
         return mc.screen;
         //?}
+    }
+
+    private void power(Minecraft mc) {
+        switch (++ticks) {
+            case 6001 -> stand(mc, 53.5, 102.9, 24.6, 180, 12);
+            case 6040 -> mc.getSingleplayerServer().execute(() -> ShownPower.start(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), new OrderStage(mc.getSingleplayerServer().overworld())));
+            case 6100 -> picture(mc, "power.png");
+            case 6101 -> click(mc, new BlockPos(51, 101, 20), Direction.SOUTH);
+            case 6130 -> picture(mc, "power-screen.png");
+            case 6131 -> mc.player.closeContainer();
+            case 6132 -> click(mc, new BlockPos(54, 101, 20), Direction.SOUTH);
+            case 6160 -> picture(mc, "power-plain.png");
+            case 6161 -> mc.player.closeContainer();
+            case 6162 -> stand(mc, 200.5, 125, 275, 180, 0);
+            case 6400 -> picture(mc, "fusion.png");
+            case 6401 -> stand(mc, 214.5, 136, 222.5, 147, 8);
+            case 6430 -> mc.getSingleplayerServer().execute(() -> ShownPower.heat(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), 9000));
+            case 6540 -> picture(mc, "fusion-star.png");
+            case 6541 -> stand(mc, 204.5, 107.2, 209.5, 155, 20);
+            case 6575 -> picture(mc, "fusion-near.png");
+            case 6576 -> stand(mc, 200.5, 105.2, 203.6, 180, 8);
+            case 6590 -> click(mc, new BlockPos(200, 104, 200), Direction.SOUTH);
+            case 6620 -> picture(mc, "fusion-screen.png");
+            case 6621 -> com.lumina.bridge.modern.ScreenSide.act((com.lumina.bridge.modern.MachineMenu) mc.player.containerMenu, "open", 0);
+            case 6650 -> picture(mc, "fusion-target.png");
+            case 6652 -> mc.player.closeContainer();
+            case 6653 -> mc.getSingleplayerServer().execute(() -> ShownPower.heat(com.lumina.bridge.modern.Worlds.of(mc.getSingleplayerServer().overworld()), 200000));
+            case 6654 -> stand(mc, 200.5, 125, 255, 180, 0);
+            case 6655 -> command(mc, "time set 18000");
+            case 6780 -> picture(mc, "fusion-night.png");
+            case 6790 -> mc.stop();
+            default -> {
+            }
+        }
     }
 
     private void factories(Minecraft mc) {

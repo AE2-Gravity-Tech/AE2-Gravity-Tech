@@ -106,6 +106,11 @@ final class Blocks implements Registrar {
     }
 
     @Override
+    public void look(BlockSpec spec) {
+        ModernLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
+    }
+
+    @Override
     public void item(ItemSpec spec) {
         items.add(spec);
     }

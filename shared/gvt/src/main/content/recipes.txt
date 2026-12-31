@@ -47,3 +47,8 @@ twin_star_hub
 annihilation_tnt
 machines/gravity_processing_factory
 large_factory/large_gravity_factory
+machines/crystal_generator
+machines/graviton_generator
+machines/gravity_constrainer
+machines/energy_port
+machines/fusion_controller

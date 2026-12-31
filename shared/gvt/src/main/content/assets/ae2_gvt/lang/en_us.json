@@ -70,5 +70,7 @@
   "gui.ae2_gvt.stock_assembly.unused": "No recipe uses this",
   "gui.ae2_gvt.stock_assembly.auto_all.hint": "Marks up to 64 materials in the network that the machine has a recipe for.",
   "gui.ae2_gvt.stock_assembly.auto_items.hint": "Marks up to 64 materials in the network that the machine has a recipe for.",
-  "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "Marks up to 64 materials in the network that the machine has a recipe for."
+  "gui.ae2_gvt.stock_assembly.auto_fluids.hint": "Marks up to 64 materials in the network that the machine has a recipe for.",
+  "gui.ae2_gvt.fusion.done": "Done",
+  "gui.ae2_gvt.fusion.range": "From %s to %s K"
 }

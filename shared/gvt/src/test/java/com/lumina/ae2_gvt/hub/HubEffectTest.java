@@ -18,7 +18,7 @@ class HubEffectTest {
     /** x, y, z, mode, and the length of the normal, for each corner. */
     private static List<float[]> corners(Layer layer, Face front, float seconds) {
         List<float[]> out = new ArrayList<>();
-        HubEffect.SPEC.draw(layer, front, seconds, false, 30, 70, -40, (x, y, z, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
+        HubEffect.SPEC.draw(layer, front, seconds, false, 0, 30, 70, -40, (x, y, z, rgb, alpha, u, v, mode, value, nx, ny, nz) ->
                 out.add(new float[]{x, y, z, mode, nx * nx + ny * ny + nz * nz, value, alpha}));
         return out;
     }

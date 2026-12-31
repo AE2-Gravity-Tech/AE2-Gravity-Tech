@@ -130,7 +130,7 @@ public class SpecBlock extends Block implements Ours {
             state = state.withProperty(FACING, EnumFacing.NORTH);
         if (hasAxis())
             state = state.withProperty(AXIS, EnumFacing.Axis.Y);
-        if (isBud())
+        if (points())
             state = state.withProperty(POINTS, EnumFacing.UP);
         if (spec.band())
             state = state.withProperty(PART, "single");
@@ -192,6 +192,11 @@ public class SpecBlock extends Block implements Ours {
         return spec.nature().shape() == BlockSpec.Shape.BUD;
     }
 
+    /** Its picture has six ways: a crystal, or one that looks up and down too. */
+    final boolean points() {
+        return isBud() || spec.turn() == BlockSpec.Turn.FACING;
+    }
+
     /** Whether tools with silk touch bring it whole; those that give themselves do with any. */
     private boolean isSilky() {
         return spec.nature().loot() == null || spec.nature().loot().silk();
@@ -247,7 +252,7 @@ public class SpecBlock extends Block implements Ours {
             properties.add(FACING);
         if (making.turn() == BlockSpec.Turn.AXIS)
             properties.add(AXIS);
-        if (making.nature().shape() == BlockSpec.Shape.BUD)
+        if (making.nature().shape() == BlockSpec.Shape.BUD || making.turn() == BlockSpec.Turn.FACING)
             properties.add(POINTS);
         if (making.band())
             properties.add(PART);
@@ -376,12 +381,12 @@ public class SpecBlock extends Block implements Ours {
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return isBud() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() | (spec.nature().works() && state.getValue(WORKING) ? WORKS : 0) : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : spec.nature().works() && state.getValue(WORKING) ? WORKS : 0;
+        return points() ? state.getValue(POINTS).ordinal() : turns() ? state.getValue(FACING).ordinal() | (spec.nature().works() && state.getValue(WORKING) ? WORKS : 0) : hasAxis() ? AXES.indexOf(state.getValue(AXIS)) : spec.nature().works() && state.getValue(WORKING) ? WORKS : 0;
     }
 
     @Override
     public IBlockState getStateFromMeta(int number) {
-        return isBud() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? (spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState()).withProperty(FACING, Positions.toMc(front(number)))
+        return points() ? getDefaultState().withProperty(POINTS, EnumFacing.values()[number % 6]) : turns() ? (spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState()).withProperty(FACING, Positions.toMc(front(number)))
                 : hasAxis() ? getDefaultState().withProperty(AXIS, AXES.get(number > 2 ? 0 : number))
                 : spec.nature().works() ? getDefaultState().withProperty(WORKING, (number & WORKS) != 0) : getDefaultState();
     }
@@ -402,6 +407,8 @@ public class SpecBlock extends Block implements Ours {
     public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing side, float x, float y, float z, int number, EntityLivingBase placer, EnumHand hand) {
         if (isBud())
             return getDefaultState().withProperty(POINTS, side);
+        if (points())
+            return getDefaultState().withProperty(POINTS, EnumFacing.getDirectionFromEntityLiving(pos, placer));
         return turns() ? getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite())
                 : getStateFromMeta(hasAxis() ? axisNumber(side.ordinal()) : 0);
     }
@@ -552,6 +559,8 @@ public class SpecBlock extends Block implements Ours {
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         if (turns())
             world.setBlockMetadataWithNotify(x, y, z, AGAINST_YAW[MathHelper.floor_double(placer.rotationYaw * 4 / 360 + 0.5) & 3].ordinal(), 2);
+        else if (points() && !isBud())
+            world.setBlockMetadataWithNotify(x, y, z, net.minecraft.block.BlockPistonBase.determineOrientation(world, x, y, z, placer), 2);
     }
 
     @Override

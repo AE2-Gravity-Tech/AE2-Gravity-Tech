@@ -28,6 +28,8 @@ import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 /** How our blocks look while their structure is formed: what the server tells of it, and what the pictures ask. */
 public final class LegacyLooks {
     static final Dress.Room ROOM = new Dress.Room();
+    /** Those of no block. */
+    static final java.util.List<com.lumina.bridge.content.BlockSpec> ONLY = new java.util.ArrayList<>();
     static final java.util.List<com.lumina.bridge.effect.SceneSpec> SCENES = new java.util.ArrayList<>();
     /** What {@link #SCENES} are told, in the way of how a structure looks. */
     static final String SCENE = "scene";

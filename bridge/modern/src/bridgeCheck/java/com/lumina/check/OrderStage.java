@@ -46,7 +46,7 @@ final class OrderStage implements OrderCheck.Stage {
         this.level = level;
     }
 
-    private static final Map<String, String> AE2 = Map.of("energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
+    private static final Map<String, String> AE2 = Map.of("battery", "ae2:energy_cell", "energy", "ae2:creative_energy_cell", "drive", "ae2:drive", "provider", "ae2:pattern_provider",
             "assembler", "ae2:molecular_assembler", "cpu", "ae2:1k_crafting_storage", "wrench", "ae2:certus_quartz_wrench", "singularity", "ae2:singularity",
             //? if >=26.1 {
             /*"terminal", "ae2:me_chest");
@@ -326,6 +326,23 @@ final class OrderStage implements OrderCheck.Stage {
         //?} else {
         /*return level.getBlockEntity(Positions.toMc(pos)).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(AssertionError::new)
                 .receiveEnergy(energy, false);
+        *///?}
+    }
+
+    @Override
+    public long draw(Pos pos, int energy) {
+        //? if >=26.1 {
+        /*var from = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Energy.BLOCK, Positions.toMc(pos), Direction.UP);
+        try (var move = net.neoforged.neoforge.transfer.transaction.Transaction.openRoot()) {
+            int out = from.extract(energy, move);
+            move.commit();
+            return out;
+        }
+        *///?} elif >=1.21 {
+        return level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, Positions.toMc(pos), Direction.UP).extractEnergy(energy, false);
+        //?} else {
+        /*return level.getBlockEntity(Positions.toMc(pos)).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(AssertionError::new)
+                .extractEnergy(energy, false);
         *///?}
     }
 

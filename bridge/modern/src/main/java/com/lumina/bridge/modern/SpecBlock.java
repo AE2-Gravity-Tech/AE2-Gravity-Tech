@@ -33,6 +33,8 @@ import java.util.List;
 /** A block made of its {@link BlockSpec}. */
 class SpecBlock extends Block implements Ours {
     static final Property<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    /** Six ways, for those that look up and down too. */
+    static final Property<Direction> LOOKS = BlockStateProperties.FACING;
     /** For the pictures only: in the world it is always false. */
     static final BooleanProperty FORMED = BooleanProperty.create("formed");
     static final BooleanProperty WORKING = BooleanProperty.create("working");
@@ -69,6 +71,8 @@ class SpecBlock extends Block implements Ours {
         BlockState state = defaultBlockState();
         if (turns())
             state = state.setValue(FACING, Direction.NORTH);
+        if (looksAnywhere())
+            state = state.setValue(LOOKS, Direction.UP);
         if (hasAxis())
             state = state.setValue(AXIS, Direction.Axis.Y);
         if (spec.band())
@@ -154,6 +158,10 @@ class SpecBlock extends Block implements Ours {
         return spec.turn() == BlockSpec.Turn.FRONT;
     }
 
+    private boolean looksAnywhere() {
+        return spec.turn() == BlockSpec.Turn.FACING;
+    }
+
     private boolean hasAxis() {
         return spec.turn() == BlockSpec.Turn.AXIS;
     }
@@ -162,6 +170,8 @@ class SpecBlock extends Block implements Ours {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         if (making.turn() == BlockSpec.Turn.FRONT)
             builder.add(FACING);
+        if (making.turn() == BlockSpec.Turn.FACING)
+            builder.add(LOOKS);
         if (making.turn() == BlockSpec.Turn.AXIS)
             builder.add(AXIS);
         if (making.band())
@@ -176,11 +186,15 @@ class SpecBlock extends Block implements Ours {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         if (hasAxis())
             return banded(defaultBlockState().setValue(AXIS, context.getClickedFace().getAxis()), context.getLevel(), context.getClickedPos());
+        if (looksAnywhere())
+            return defaultBlockState().setValue(LOOKS, context.getNearestLookingDirection().getOpposite());
         return turns() ? defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()) : defaultBlockState();
     }
 
     @Override
     public BlockState rotate(BlockState state, Rotation by) {
+        if (looksAnywhere())
+            return state.setValue(LOOKS, by.rotate(state.getValue(LOOKS)));
         return turns() ? state.setValue(FACING, by.rotate(state.getValue(FACING))) : hasAxis() ? RotatedPillarBlock.rotatePillar(state, by) : state;
     }
 
@@ -215,6 +229,8 @@ class SpecBlock extends Block implements Ours {
 
     @Override
     public BlockState mirror(BlockState state, Mirror by) {
+        if (looksAnywhere())
+            return state.setValue(LOOKS, by.mirror(state.getValue(LOOKS)));
         return turns() ? state.setValue(FACING, by.mirror(state.getValue(FACING))) : state;
     }
 

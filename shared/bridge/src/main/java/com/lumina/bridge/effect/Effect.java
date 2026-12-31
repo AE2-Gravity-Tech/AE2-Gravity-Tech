@@ -15,9 +15,10 @@ public interface Effect {
     /**
      * @param seconds time in the world
      * @param working its machine is at work
+     * @param shown   what the machine said last: {@link com.lumina.bridge.content.Site#shows}
      * @param x       the eye, in blocks from the block's middle; y and z too
      */
-    record Frame(float seconds, boolean working, float x, float y, float z) {
+    record Frame(float seconds, boolean working, int shown, float x, float y, float z) {
     }
 
     /** Off by the player's choice. */

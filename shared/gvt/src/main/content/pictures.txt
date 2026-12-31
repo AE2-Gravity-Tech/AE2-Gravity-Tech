@@ -18,3 +18,8 @@ gui/pattern_assembly
 gui/stock_assembly
 block/pattern_assembly_overlay
 block/stock_assembly_overlay
+gui/generator_crystal
+gui/generator_plain
+gui/fusion_controller
+block/energy_port_overlay
+block/antigravity_window_lit

@@ -23,6 +23,11 @@ public interface Player {
 
     boolean isSneaking();
 
+    /** What the player holds; null for nothing. */
+    default @Nullable Key inHand() {
+        return null;
+    }
+
     /** What hangs on the mouse in an open screen; null for nothing. */
     @Nullable Key holding();
 

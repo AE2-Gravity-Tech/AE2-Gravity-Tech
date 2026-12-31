@@ -186,6 +186,51 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
         return Nbt.toNbt(out);
     }
 
+    // ── the number for its effect, from here to the players' computers ──
+
+    private static final String SHOWN = "shown";
+    private int shown;
+
+    @Override
+    public void shows(int number) {
+        if (shown == number)
+            return;
+        shown = number;
+        level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
+    public int shown() {
+        return shown;
+    }
+
+    private CompoundTag told(CompoundTag tag) {
+        if (block.spec.effect() != null)
+            tag.putInt(SHOWN, shown);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.@Nullable Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return block.spec.effect() == null ? null : net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    //? if >=26.4 {
+    /*@Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
+        return told(super.getUpdateTag(registries));
+    }
+    *///?} elif >=1.21 {
+    @Override
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        return told(super.getUpdateTag(registries));
+    }
+    //?} else {
+    /*@Override
+    public CompoundTag getUpdateTag() {
+        return told(super.getUpdateTag());
+    }
+    *///?}
+
     private void read(CompoundTag tag) {
         Data in = Nbt.fromNbt(tag);
         if (machine == null)
@@ -204,6 +249,7 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        shown = input.getIntOr(SHOWN, shown);
         read(input.read(TAG, CompoundTag.CODEC).orElseGet(CompoundTag::new));
     }
 
@@ -223,6 +269,8 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        if (tag.contains(SHOWN))
+            shown = tag.getInt(SHOWN);
         read(tag.getCompound(TAG));
     }
     //?} else {
@@ -235,6 +283,8 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        if (tag.contains(SHOWN))
+            shown = tag.getInt(SHOWN);
         read(tag.getCompound(TAG));
     }
     *///?}
@@ -346,33 +396,37 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
     }
 
     // what came in is remembered until the transaction is over
-    private static final class Cables extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<Long> implements net.neoforged.neoforge.transfer.energy.EnergyHandler {
+    private static final class Cables extends net.neoforged.neoforge.transfer.transaction.SnapshotJournal<long[]> implements net.neoforged.neoforge.transfer.energy.EnergyHandler {
         private final Energy energy;
-        private long coming;
+        private long coming, going;
 
         Cables(Energy energy) {
             this.energy = energy;
         }
 
         @Override
-        protected Long createSnapshot() {
-            return coming;
+        protected long[] createSnapshot() {
+            return new long[]{coming, going};
         }
 
         @Override
-        protected void revertToSnapshot(Long before) {
-            coming = before;
+        protected void revertToSnapshot(long[] before) {
+            coming = before[0];
+            going = before[1];
         }
 
         @Override
-        protected void onRootCommit(Long before) {
-            energy.insert(coming, false);
-            coming = 0;
+        protected void onRootCommit(long[] before) {
+            if (coming > 0)
+                energy.insert(coming, false);
+            if (going > 0)
+                energy.extract(going, false);
+            coming = going = 0;
         }
 
         @Override
         public long getAmountAsLong() {
-            return energy.stored() + coming;
+            return energy.gives() ? energy.stored() - going : energy.stored() + coming;
         }
 
         @Override
@@ -392,7 +446,12 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
 
         @Override
         public int extract(int amount, net.neoforged.neoforge.transfer.transaction.TransactionContext transaction) {
-            return 0;
+            int out = energy.gives() ? (int) Math.max(0, energy.extract(going + amount, true) - going) : 0;
+            if (out > 0) {
+                updateSnapshots(transaction);
+                going += out;
+            }
+            return out;
         }
     }
     *///?} elif >=1.21 {
@@ -413,7 +472,7 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
 
         @Override
         public int extractEnergy(int most, boolean simulate) {
-            return 0;
+            return (int) energy.extract(most, simulate);
         }
 
         @Override
@@ -428,7 +487,7 @@ public final class MachineEntity extends BlockEntity implements Standing, IInWor
 
         @Override
         public boolean canExtract() {
-            return false;
+            return energy.gives();
         }
 
         @Override

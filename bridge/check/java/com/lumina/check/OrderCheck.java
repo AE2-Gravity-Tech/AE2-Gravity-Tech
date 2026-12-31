@@ -108,6 +108,9 @@ public final class OrderCheck {
         /** From a cable of energy; how much went in. */
         long charge(Pos pos, int energy);
 
+        /** By one; how much came out. */
+        long draw(Pos pos, int energy);
+
         /** As AE2's pattern provider beside it does with an encoded pattern: whether the machine took it. */
         boolean hand(Pos pos, Key pattern);
 

@@ -37,6 +37,10 @@ public interface Site {
     default void working(boolean on) {
     }
 
+    /** A number its {@link com.lumina.bridge.effect.Effect} gets on the players' computers; for one that has such. Not saved. */
+    default void shows(int number) {
+    }
+
     /** The same for what brings the engine. */
     HostNode host(NetworkNode.Spec spec, NetworkHost host);
 }

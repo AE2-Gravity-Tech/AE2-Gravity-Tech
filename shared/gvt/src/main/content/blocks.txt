@@ -56,3 +56,9 @@ gravity_processing_factory
 pattern_assembly
 stock_assembly
 large_gravity_factory
+crystal_generator
+graviton_generator
+accretion_generator
+gravity_constrainer
+energy_port
+fusion_controller

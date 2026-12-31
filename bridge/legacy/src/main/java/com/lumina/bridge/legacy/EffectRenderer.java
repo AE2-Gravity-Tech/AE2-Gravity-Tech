@@ -107,7 +107,7 @@ final class EffectRenderer extends TileEntitySpecialRenderer<MachineTile> {
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             for (Effect.Layer layer : Effect.Layer.values()) {
-                spec.draw(layer, machine.front(), seconds, machine.looksWorking(), eye[0] - mx, eye[1] - my, eye[2] - mz, brush(mx, my, mz));
+                spec.draw(layer, machine.front(), seconds, machine.looksWorking(), machine.shown(), eye[0] - mx, eye[1] - my, eye[2] - mz, brush(mx, my, mz));
                 boolean solid = layer == Effect.Layer.SOLID;
                 GL11.glDepthMask(solid);
                 if (solid) {
