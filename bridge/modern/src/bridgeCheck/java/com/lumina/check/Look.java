@@ -106,6 +106,13 @@ final class Look {
         // LOOK=building: what is to be built, and the builder's modes
         if ("building".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 12000;
+        // LOOK=wireless, with -Pwith=wtlib: the pattern terminal to carry, and in that mod's universal terminal
+        if ("wireless".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 13000;
+        if (ticks >= 13000) {
+            wireless(mc);
+            return;
+        }
         if (ticks >= 12000) {
             building(mc);
             return;
@@ -326,6 +333,54 @@ final class Look {
             default -> {
             }
         }
+    }
+
+    private void wireless(Minecraft mc) {
+        switch (++ticks) {
+            case 13001 -> stand(mc, 402, 11.4, 403.5, 180, 12);
+            case 13060 -> give(mc);
+            case 13120 -> System.out.println("look: carried " + mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+            case 13160 -> picture(mc, "wireless.png");
+            case 13161 -> mc.player.closeContainer();
+            case 13165 -> universal(mc);
+            case 13180 -> System.out.println("look: universal " + mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+            case 13220 -> picture(mc, "wireless-universal.png");
+            case 13221, 13261 -> {
+                try {
+                    screen(mc).getClass().getMethod("cycleTerminal").invoke(screen(mc));
+                } catch (ReflectiveOperationException e) {
+                    System.out.println("look: no next terminal, " + e);
+                }
+            }
+            case 13260 -> picture(mc, "wireless-next.png");
+            case 13300 -> picture(mc, "wireless-round.png");
+            case 13310 -> mc.stop();
+            default -> {
+            }
+        }
+    }
+
+    /** Ours and AE2's crafting terminal made into one, by the recipe. */
+    private static void universal(Minecraft mc) {
+        //? if <26.1 {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+            var level = mc.getSingleplayerServer().overworld();
+            List<net.minecraft.world.item.ItemStack> in = List.of(player.getInventory().getItem(0).copy(), Hub.items.named("ae2:wireless_crafting_terminal").handle(AEItemKey.class).toStack(1));
+            //? if >=1.21 {
+            var grid = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, in);
+            var made = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).map(found -> found.value().assemble(grid, level.registryAccess()));
+            //?} else {
+            /*var grid = new net.minecraft.world.inventory.TransientCraftingContainer(player.inventoryMenu, 2, 1);
+            grid.setItem(0, in.get(0));
+            grid.setItem(1, in.get(1));
+            var made = level.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, level).map(found -> found.assemble(grid, level.registryAccess()));
+            *///?}
+            System.out.println("look: made " + made);
+            made.ifPresent(stack -> player.getInventory().setItem(0, stack));
+            player.inventoryMenu.broadcastChanges();
+        });
+        //?}
     }
 
     private void building(Minecraft mc) {

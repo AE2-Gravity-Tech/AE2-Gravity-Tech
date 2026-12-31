@@ -13,3 +13,11 @@ mandatory=true
 versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
+
+# our terminal joins those it has made
+[[dependencies.${mod_id}]]
+modId="ae2wtlib"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

@@ -156,7 +156,12 @@ public final class ClientEntry {
         //? if >=26.1 {
         /*bus.addListener((RegisterMenuScreensEvent event) -> appeng.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
         *///?} else {
-        bus.addListener((RegisterMenuScreensEvent event) -> appeng.init.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE));
+        bus.addListener((RegisterMenuScreensEvent event) -> {
+            if (Terminals.isUniversal())
+                appeng.init.client.InitScreens.register(event, Terminals.menu(), UniversalTerminalScreen::of, UniversalTerminalScreen.STYLE);
+            else
+                appeng.init.client.InitScreens.register(event, Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE);
+        });
         bus.addListener((net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) -> {
             event.register(ClientEntry::partColour, Terminals.parts());
             event.register(ClientEntry::cellColour, com.lumina.bridge.modern.CellItem.all().toArray(new net.minecraft.world.level.ItemLike[0]));
@@ -168,7 +173,10 @@ public final class ClientEntry {
         //?} else {
         /*bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             MenuScreens.register(ScreenSide.type(), MachineScreen::new);
-            appeng.init.client.InitScreens.register(Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE);
+            if (Terminals.isUniversal())
+                appeng.init.client.InitScreens.register(Terminals.menu(), UniversalTerminalScreen::of, UniversalTerminalScreen.STYLE);
+            else
+                appeng.init.client.InitScreens.register(Terminals.menu(), TerminalScreen::new, TerminalScreen.STYLE);
         }));
         bus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) -> {
             event.register(ClientEntry::partColour, Terminals.parts());

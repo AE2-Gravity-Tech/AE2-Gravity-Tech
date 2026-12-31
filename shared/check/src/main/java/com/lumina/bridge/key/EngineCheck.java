@@ -259,7 +259,7 @@ public final class EngineCheck {
         int started = com.lumina.bridge.ModContent.startAll(new com.lumina.bridge.Platform() {
             @Override
             public java.nio.file.Path configFolder() {
-                return java.nio.file.Paths.get("there is none");
+                return java.nio.file.Paths.get("build", "engineCheck");
             }
 
             @Override

@@ -16,6 +16,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(property("java") as Stri
 repositories {
     mavenCentral()
     maven("https://repo.spongepowered.org/repository/maven-public/") { content { includeGroup("org.spongepowered") } }
+    maven("https://modmaven.dev/") { content { includeGroup("de.mari_023") } }      // the API of AE2 Wireless Terminals
     exclusiveContent {
         forRepository { maven("https://api.modrinth.com/maven") { name = "Modrinth" } }
         filter { includeGroup("maven.modrinth") }
@@ -33,6 +34,10 @@ dependencies {
     runtimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     runtimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     compileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    (findProperty("wtlib_version") as String?)?.let {
+        compileOnly("de.mari_023:ae2wtlib_api:${property("wtlib_api_version")}") { isTransitive = false }
+        if (findProperty("with") == "wtlib") runtimeOnly("maven.modrinth:applied-energistics-2-wireless-terminals:$it")
+    }
     listOf("jei", "emi").forEach { viewer -> (findProperty("${viewer}_version") as String?)?.let {
         compileOnly("maven.modrinth:$viewer:$it")
         if (findProperty("with") == viewer) runtimeOnly("maven.modrinth:$viewer:$it")      // -Pwith=jei to look at it in the game

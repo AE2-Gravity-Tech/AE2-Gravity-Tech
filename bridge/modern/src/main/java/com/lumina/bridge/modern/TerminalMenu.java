@@ -44,6 +44,7 @@ public final class TerminalMenu extends PatternEncodingTermMenu implements Talks
     TerminalMenu(MenuType<?> type, int id, Inventory inventory, TerminalHost host) {
         super(type, id, inventory, host, true);
         this.host = host;
+        host.addSlots(this::addSlot);
         mode = EncodingMode.PROCESSING;
         host.getLogic().setMode(EncodingMode.PROCESSING);
         terminal = isServerSide() ? host.spec().terminal().apply(this) : null;

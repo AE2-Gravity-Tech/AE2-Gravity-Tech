@@ -23,7 +23,7 @@ val convert = tasks.register("contentResources") {
     inputs.files(fileTree(newest) { include("assets/$ns/**", "resourcepacks/**") }, fileTree(older) { include("assets/$ns/textures/block/controller_orbit_*") })
     inputs.files(rootProject.fileTree("shared") { include("*/src/main/resources/assets/**") })
     inputs.dir(rootProject.file("bridge/shaders"))
-    inputs.property("rules", 31)
+    inputs.property("rules", 32)
     outputs.dir(out)
     outputs.file(used)
     doLast {

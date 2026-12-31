@@ -33,6 +33,11 @@ dependencies {
     modRuntimeOnly("maven.modrinth:ae2:${property("ae2_version")}")
     modRuntimeOnly("maven.modrinth:guideme:${property("guideme_version")}")
     modCompileOnly("maven.modrinth:ae2:${property("ae2_version")}")
+    (findProperty("wtlib_version") as String?)?.let {
+        modCompileOnly("maven.modrinth:applied-energistics-2-wireless-terminals:$it")
+        if (findProperty("with") == "wtlib")        // and what it cannot do without
+            listOf("applied-energistics-2-wireless-terminals:$it", "architectury-api:1MKTLiiG", "cloth-config:t8TXrZvZ", "curios:IPQlZkz1").forEach { mod -> modRuntimeOnly("maven.modrinth:$mod") }
+    }
     listOf("jei", "emi").forEach { viewer -> (findProperty("${viewer}_version") as String?)?.let {
         modCompileOnly("maven.modrinth:$viewer:$it")
         if (findProperty("with") == viewer) modRuntimeOnly("maven.modrinth:$viewer:$it")      // -Pwith=jei to look at it in the game

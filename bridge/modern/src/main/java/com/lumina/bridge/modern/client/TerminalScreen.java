@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 /** AE2's pattern terminal without its choice of kinds, and with our view's buttons beside the pattern. */
-public final class TerminalScreen extends PatternEncodingTermScreen<TerminalMenu> {
+public class TerminalScreen extends PatternEncodingTermScreen<TerminalMenu> {
     static final String STYLE = "/screens/terminals/ae2_gvt_pattern_terminal.json";
     /** AE2's picture of the pattern with a slot more; places are from the screen's lower left corner. */
     private static final String PANEL = "ae2_gvt:textures/gui/pattern_terminal_panel.png";

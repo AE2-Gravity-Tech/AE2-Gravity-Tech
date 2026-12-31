@@ -24,12 +24,34 @@ public final class Terminals {
     static MenuType<TerminalMenu> menu;
     private static final List<TerminalSpec> SPECS = new ArrayList<>();
     private static final List<Item> PARTS = new ArrayList<>();
-    private static final List<TerminalItem> CARRIED = new ArrayList<>();
+    private static final List<appeng.items.tools.powered.WirelessTerminalItem> CARRIED = new ArrayList<>();
 
     private Terminals() {
     }
 
+    /** Whether AE2 Wireless Terminals is there, for the versions it is known in. */
+    public static boolean isUniversal() {
+        //? if >=26.1 {
+        /*return false;
+        *///?} elif >=1.21 {
+        return net.neoforged.fml.ModList.get().isLoaded("ae2wtlib");
+        //?} else {
+        /*return net.minecraftforge.fml.ModList.get().isLoaded("ae2wtlib");
+        *///?}
+    }
+
     static void start(IEventBus bus) {
+        //? if >=1.21 && <26.1 {
+        if (isUniversal())
+            UniversalTerminal.start(() -> CARRIED.get(0));
+        //?} elif <1.21 {
+        /*// after that mod has made its own in this event; a bit later AE2 takes no more keys
+        if (isUniversal())
+            bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (net.minecraftforge.registries.RegisterEvent event) -> {
+                if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ITEM))
+                    UniversalTerminal.started(CARRIED.get(0));
+            });
+        *///?}
         // what AE2 does for its own: energy cards, the link to a network, charging
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> CARRIED.forEach(item -> {
             appeng.api.upgrades.Upgrades.add(appeng.core.definitions.AEItems.ENERGY_CARD, item, 2, appeng.core.localization.GuiText.WirelessTerminals.getTranslationKey());
@@ -54,7 +76,11 @@ public final class Terminals {
 
     static Item item(TerminalSpec spec, Item.Properties properties) {
         if (spec.wireless()) {
-            TerminalItem item = new TerminalItem(spec, properties.stacksTo(1));
+            //? if >=26.1 {
+            /*TerminalItem item = new TerminalItem(spec, properties.stacksTo(1));
+            *///?} else {
+            appeng.items.tools.powered.WirelessTerminalItem item = isUniversal() ? UniversalTerminal.make(spec) : new TerminalItem(spec, properties.stacksTo(1));
+            //?}
             CARRIED.add(item);
             return item;
         }
@@ -64,6 +90,8 @@ public final class Terminals {
     }
 
     static MenuType<TerminalMenu> makeMenu() {
+        if (menu != null)
+            return menu;
         var of = MenuTypeBuilder.<TerminalMenu, TerminalHost>create(TerminalMenu::new, TerminalHost.class);
         //? if >=1.21 {
         return menu = of.buildUnregistered(ModernScreens.id("pattern_terminal"));

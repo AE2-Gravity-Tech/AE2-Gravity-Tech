@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 //? if >=1.21 {
 import appeng.menu.locator.ItemMenuHostLocator;
@@ -25,7 +26,6 @@ import net.minecraft.world.phys.BlockHitResult;
 //?} else {
 /*import appeng.core.localization.PlayerMessages;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 *///?}
 import org.jetbrains.annotations.Nullable;
 
@@ -33,6 +33,7 @@ import java.util.function.BiConsumer;
 
 /** A {@link TerminalSpec} to carry: AE2's wireless terminal with the patterns' slots and what is remembered kept in it. */
 public final class TerminalItem extends WirelessTerminalItem {
+    private static final String KEPT = ModId.ID, PATTERNS = "patterns", REST = "kept";
     private final TerminalSpec spec;
 
     TerminalItem(TerminalSpec spec, Properties properties) {
@@ -57,12 +58,58 @@ public final class TerminalItem extends WirelessTerminalItem {
     }
     *///?}
 
+    /** Reads the patterns' slots out of one, and returns what else it remembers. */
+    static Data load(ItemStack stack, PatternEncodingLogic logic, Player player) {
+        //? if >=1.21 {
+        CompoundTag saved = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        //?} else {
+        /*CompoundTag saved = stack.getTag() == null ? new CompoundTag() : stack.getTag();
+        *///?}
+        Data kept;
+        //? if >=26.1 {
+        /*CompoundTag own = saved.getCompoundOrEmpty(KEPT);
+        logic.readFromNBT(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, player.registryAccess(), own.getCompoundOrEmpty(PATTERNS)));
+        kept = Nbt.fromNbt(own.getCompoundOrEmpty(REST));
+        *///?} else {
+        CompoundTag own = saved.getCompound(KEPT);
+        //? if >=1.21 {
+        logic.readFromNBT(own.getCompound(PATTERNS), player.registryAccess());
+        //?} else {
+        /*logic.readFromNBT(own.getCompound(PATTERNS));
+        *///?}
+        kept = Nbt.fromNbt(own.getCompound(REST));
+        //?}
+        return kept;
+    }
+
+    static void save(ItemStack stack, PatternEncodingLogic logic, Data kept, Player player) {
+        CompoundTag own = new CompoundTag();
+        //? if >=26.1 {
+        /*var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, player.registryAccess());
+        logic.writeToNBT(out);
+        CompoundTag patterns = out.buildResult();
+        *///?} else {
+        CompoundTag patterns = new CompoundTag();
+        //? if >=1.21 {
+        logic.writeToNBT(patterns, player.registryAccess());
+        //?} else {
+        /*logic.writeToNBT(patterns);
+        *///?}
+        //?}
+        own.put(PATTERNS, patterns);
+        own.put(REST, Nbt.toNbt(kept));
+        //? if >=1.21 {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(KEPT, own));
+        //?} else {
+        /*stack.getOrCreateTag().put(KEPT, own);
+        *///?}
+    }
+
     //? if >=1.21 {
     static final class Host extends WirelessTerminalMenuHost<TerminalItem> implements TerminalHost, IPatternTerminalLogicHost {
     //?} else {
     /*static final class Host extends WirelessTerminalMenuHost implements TerminalHost, IPatternTerminalLogicHost {
     *///?}
-        private static final String KEPT = ModId.ID, PATTERNS = "patterns", REST = "kept";
         private final TerminalSpec spec;
         private final PatternEncodingLogic logic = new PatternEncodingLogic(this);
         private Data kept;
@@ -72,26 +119,12 @@ public final class TerminalItem extends WirelessTerminalItem {
         Host(TerminalItem item, Player player, ItemMenuHostLocator locator, BiConsumer<Player, ISubMenu> back) {
             super(item, player, locator, back);
             spec = item.spec;
-            CompoundTag saved = getItemStack().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         //?} else {
         /*Host(TerminalSpec spec, Player player, int slot, ItemStack stack, BiConsumer<Player, ISubMenu> back) {
             super(player, slot, stack, back);
             this.spec = spec;
-            CompoundTag saved = stack.getTag() == null ? new CompoundTag() : stack.getTag();
         *///?}
-            //? if >=26.1 {
-            /*CompoundTag own = saved.getCompoundOrEmpty(KEPT);
-            logic.readFromNBT(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, player.registryAccess(), own.getCompoundOrEmpty(PATTERNS)));
-            kept = Nbt.fromNbt(own.getCompoundOrEmpty(REST));
-            *///?} else {
-            CompoundTag own = saved.getCompound(KEPT);
-            //? if >=1.21 {
-            logic.readFromNBT(own.getCompound(PATTERNS), player.registryAccess());
-            //?} else {
-            /*logic.readFromNBT(own.getCompound(PATTERNS));
-            *///?}
-            kept = Nbt.fromNbt(own.getCompound(REST));
-            //?}
+            kept = load(getItemStack(), logic, player);
             loading = false;
         }
 
@@ -100,26 +133,7 @@ public final class TerminalItem extends WirelessTerminalItem {
         public void markForSave() {
             if (loading || isClientSide())
                 return;
-            CompoundTag own = new CompoundTag();
-            //? if >=26.1 {
-            /*var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, getPlayer().registryAccess());
-            logic.writeToNBT(out);
-            CompoundTag patterns = out.buildResult();
-            *///?} else {
-            CompoundTag patterns = new CompoundTag();
-            //? if >=1.21 {
-            logic.writeToNBT(patterns, getPlayer().registryAccess());
-            //?} else {
-            /*logic.writeToNBT(patterns);
-            *///?}
-            //?}
-            own.put(PATTERNS, patterns);
-            own.put(REST, Nbt.toNbt(kept));
-            //? if >=1.21 {
-            CustomData.update(DataComponents.CUSTOM_DATA, getItemStack(), tag -> tag.put(KEPT, own));
-            //?} else {
-            /*getItemStack().getOrCreateTag().put(KEPT, own);
-            *///?}
+            save(getItemStack(), logic, kept, getPlayer());
         }
 
         @Override

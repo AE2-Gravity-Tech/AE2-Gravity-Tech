@@ -16,3 +16,18 @@ side="BOTH"
 
 [[mixins]]
 config="lumina_bridge.mixins.json"
+
+# it asks for our terminal while it is loaded
+[[dependencies.${mod_id}]]
+modId="ae2wtlib"
+type="optional"
+versionRange="*"
+ordering="BEFORE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="ae2wtlib_api"
+type="optional"
+versionRange="*"
+ordering="BEFORE"
+side="BOTH"

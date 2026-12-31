@@ -21,4 +21,8 @@ interface TerminalHost extends IPatternTerminalMenuHost {
     }
 
     boolean isNear(Player player);
+
+    /** Slots of the item it is opened on, besides those that all have. */
+    default void addSlots(java.util.function.BiConsumer<net.minecraft.world.inventory.Slot, appeng.menu.SlotSemantic> to) {
+    }
 }
