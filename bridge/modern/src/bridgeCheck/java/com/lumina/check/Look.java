@@ -216,7 +216,7 @@ final class Look {
             case 1000 -> {
                 picture(mc, "effect.png");
                 //? if >=26.4
-                /*System.out.println("look: improved transparency " + mc.options.improvedTransparency().get());*/
+                //System.out.println("look: improved transparency " + mc.options.improvedTransparency().get());
             }
             case 1002 -> command(mc, "time set 18000");
             case 1040 -> picture(mc, "effect-night.png");

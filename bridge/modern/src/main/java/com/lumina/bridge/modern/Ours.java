@@ -192,7 +192,7 @@ interface Ours {
                 level.gameEvent(by, net.minecraft.world.level.gameevent.GameEvent.PRIME_FUSE, pos);
             }
             //? if >=26.1
-            /*return true;*/
+            //return true;
         }
 
         @Override

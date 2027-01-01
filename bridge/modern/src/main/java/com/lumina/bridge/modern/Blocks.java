@@ -229,7 +229,7 @@ final class Blocks implements Registrar {
         event.register(Registries.BLOCK, to -> controllerSpecs.forEach(spec -> {
             BlockBehaviour.Properties of = BlockBehaviour.Properties.of().strength(6).mapColor(MapColor.METAL);
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
+            //of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));
             OwnController block = new OwnController(spec, of);
             to.register(id(spec.id()), block);
             controllers.add(block);
@@ -237,7 +237,7 @@ final class Blocks implements Registrar {
         event.register(Registries.ITEM, to -> controllers.forEach(block -> {
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(block.spec.id()))).useBlockDescriptionPrefix();*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(block.spec.id()))).useBlockDescriptionPrefix();
             Item item = new BlockItem(block, of);
             to.register(id(block.spec.id()), item);
             tabs.computeIfAbsent(block.spec.tab(), t -> new ArrayList<>()).add(item);
@@ -261,7 +261,7 @@ final class Blocks implements Registrar {
                 return;
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id()))).useBlockDescriptionPrefix();*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(spec.id()))).useBlockDescriptionPrefix();
             Item item = new BlockItem(block, of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
@@ -274,13 +274,13 @@ final class Blocks implements Registrar {
         event.register(Registries.ITEM, to -> Matter.all().forEach(matter -> {
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(matter.id())));*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(matter.id())));
             to.register(id(matter.id()), matter.drawnAs = new Item(of));
         }));
         event.register(Registries.ITEM, to -> items.forEach(spec -> {
             Item.Properties of = new Item.Properties().stacksTo(spec.stack());
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));
             if (spec.drawnAs() != null) {
                 MarkItem mark = new MarkItem(spec.drawnAs(), of);
                 to.register(id(spec.id()), mark);
@@ -296,7 +296,7 @@ final class Blocks implements Registrar {
         event.register(Registries.ITEM, to -> armor.forEach(spec -> {
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));
             Item item = new WornItem(spec, of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
@@ -304,7 +304,7 @@ final class Blocks implements Registrar {
         event.register(Registries.ITEM, to -> Terminals.all().forEach(spec -> {
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));
             Item item = Terminals.item(spec, of);
             to.register(id(spec.id()), item);
             tabs.computeIfAbsent(spec.tab(), t -> new ArrayList<>()).add(item);
@@ -312,7 +312,7 @@ final class Blocks implements Registrar {
         event.register(Registries.ITEM, to -> parts.forEach(spec -> {
             Item.Properties of = new Item.Properties();
             //? if >=26.1
-            /*of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));*/
+            //of.setId(ResourceKey.create(Registries.ITEM, id(spec.id())));
             Item item = new appeng.items.parts.PartItem<>(of, MachinePart.class, part -> new MachinePart(part, spec));
             to.register(id(spec.id()), item);
             PART_ITEMS.add(item);
@@ -369,7 +369,7 @@ final class Blocks implements Registrar {
                     .isViewBlocking((state, level, pos) -> false);
                     //?}
         //? if >=26.1
-        /*of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));*/
+        //of.setId(ResourceKey.create(Registries.BLOCK, id(spec.id())));
         //? if >=26.4 {
         /*of.sound(switch (spec.material()) {
             case METAL -> BlockSoundSets.METAL;

@@ -106,7 +106,7 @@ final class WornLook extends ModelBiped {
             for (Worn.Face face : faces) {
                 float[] a = face.at();
                 //? if <1.8
-                /*to.setNormal(face.nx(), face.ny(), face.nz());*/
+                //to.setNormal(face.nx(), face.ny(), face.nz());
                 for (int i = 0; i < a.length; i += 5) {
                     double x = (a[i] + face.nx() * over) * scale, y = (a[i + 1] + face.ny() * over) * scale, z = (a[i + 2] + face.nz() * over) * scale;
                     //? if >=1.8 {

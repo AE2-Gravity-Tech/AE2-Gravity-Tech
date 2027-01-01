@@ -336,8 +336,8 @@ final class SceneRenderer implements Canvas {
         var game = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         game.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) -> onStage(event, null));
         //? if >=26.4 {
-        game.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) -> onStage(event, event.getRenderPass()));
-        //?} else {
+        /^game.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) -> onStage(event, event.getRenderPass()));
+        ^///?} else {
         game.addListener((net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) -> onStage(event, event));
         //?}
         game.addListener((net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent event) -> {
@@ -366,16 +366,16 @@ final class SceneRenderer implements Canvas {
                 if (!PICTURES.containsKey(pass.picture()))
                     picture(pass.picture());
         //? if >=26.4 {
-        if (sky != null && !sky.passes().stream().allMatch(KEPT::containsKey))
+        /^if (sky != null && !sky.passes().stream().allMatch(KEPT::containsKey))
             sky.scene().draw(view, to);
-        //?}
+        ^///?}
         ModernLooks.SCENES.forEach(spec -> spec.scene().draw(view, to));
     }
 
     @Override
     public void draw(Pass pass, float x, float y, float z, float half, Consumer<Brush> corners) {
         //? if >=26.4 {
-        if (pass.way() == Pass.Way.SKY) {
+        /^if (pass.way() == Pass.Way.SKY) {
             if (into instanceof RenderPass open)
                 kept(open, pass);
             else
@@ -383,7 +383,7 @@ final class SceneRenderer implements Canvas {
             return;
         }
         var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        //?} else {
+        ^///?} else {
         var main = Minecraft.getInstance().getMainRenderTarget();
         //?}
         if (pass.way() == Pass.Way.BENT && !copied(main, x, y, z, half) || pass.picture() != null && !PICTURES.containsKey(pass.picture()))
@@ -435,7 +435,7 @@ final class SceneRenderer implements Canvas {
     }
 
     //? if >=26.4 {
-    // The middle of the level is one open render pass, and nothing can be sent to the device then: a sky's corners are kept there from the frame before.
+    /^// The middle of the level is one open render pass, and nothing can be sent to the device then: a sky's corners are kept there from the frame before.
     private record Kept(com.mojang.renderpearl.api.buffers.GpuBuffer corners, int indices) {
         static Kept of(Consumer<Brush> corners) {
             try (var bytes = new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 12)) {
@@ -532,7 +532,7 @@ final class SceneRenderer implements Canvas {
                 pass.setUniform("Sampler1", reads.getDepthTextureView(), samplers.getClampToEdge(com.mojang.renderpearl.api.textures.FilterMode.NEAREST));
         }
     }
-    //?} else {
+    ^///?} else {
     private static final com.mojang.blaze3d.vertex.ByteBufferBuilder BYTES = new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 18);
 
     private static TextureTarget target(int width, int height, com.mojang.blaze3d.pipeline.@Nullable RenderTarget like) {

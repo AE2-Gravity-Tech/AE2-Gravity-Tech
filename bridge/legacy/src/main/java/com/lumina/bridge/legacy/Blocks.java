@@ -56,14 +56,15 @@ public final class Blocks implements Registrar {
             block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
         blocks.add(block);
         LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
-        //? if <1.8
+        //? if <1.8 {
         /*if (block instanceof Ours.Slab slab) {
             GameRegistry.registerBlock(slab, SlabItem.class, spec.id());
             GameRegistry.registerBlock(slab.other, SlabItem.class, spec.id() + "_double");
         } else if (spec.tab() == null)
             GameRegistry.registerBlock(block, null, spec.id());
         else
-            GameRegistry.registerBlock(block, spec.id());*/
+            GameRegistry.registerBlock(block, spec.id());
+        *///?}
     }
 
     @Override

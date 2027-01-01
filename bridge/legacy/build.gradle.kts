@@ -240,27 +240,34 @@ val prepareLook = tasks.register("prepareLook") {
     }
 }
 
-/** In the check's folder, with the checks, and on Java 8, which cannot read what the compiler makes: the brought-down jar instead. */
-fun JavaExec.checking(folder: Directory) {
-    dependsOn("bridgeCheckClasses", tasks.shadeDowngradedApi)
+/** On Java 8, which cannot read what the compiler makes: the brought-down jar instead. The checks come along only where they are asked for. */
+fun JavaExec.running(folder: Directory, checks: Boolean) {
+    dependsOn(tasks.shadeDowngradedApi)
+    if (checks)
+        dependsOn("bridgeCheckClasses")
+    doFirst { folder.asFile.mkdirs() }
     workingDir = folder.asFile
     (findProperty("run_jvm_args") as String?)?.split(" ")?.let { jvmArgs(it) }
     (findProperty("run_args") as String?)?.split(" ")?.let { args(it) }
     val newer = tasks.jar.flatMap { it.archiveFile }
     val given = classpath
-    classpath = files(given).filter { it != newer.get().asFile } + files(tasks.shadeDowngradedApi.flatMap { it.archiveFile }) + bridgeCheckSources.output
+    classpath = files(given).filter { it != newer.get().asFile } + files(tasks.shadeDowngradedApi.flatMap { it.archiveFile }) + (if (checks) bridgeCheckSources.output else files())
 }
 tasks.named<JavaExec>("runServer") {
     dependsOn(prepareWorldCheck)
-    checking(worldCheckFolder)
+    running(worldCheckFolder, true)
 }
 // what the player's computer needs besides
 val clientWith = configurations.create("clientWith")
 dependencies { (findProperty("client_with") as String?)?.split(" ")?.forEach { "clientWith"(it.removeSuffix("+")) { isTransitive = it.endsWith("+") } } }
+// runClient is to play by hand, in a folder nothing clears; runLook is the same game, taking its pictures
+val looking = gradle.startParameter.taskNames.any { it.endsWith("runLook") }
 tasks.named<JavaExec>("runClient") {
-    dependsOn(prepareLook)
-    checking(lookFolder)
+    if (looking)
+        dependsOn(prepareLook)
+    running(if (looking) lookFolder else layout.projectDirectory.dir("run/play"), looking)
     classpath += clientWith
     (findProperty("client_jvm_args") as String?)?.split(" ")?.let { jvmArgs(it) }
     args("--width", "1280", "--height", "720")
 }
+tasks.register("runLook") { dependsOn("runClient") }

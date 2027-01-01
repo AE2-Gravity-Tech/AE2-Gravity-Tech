@@ -246,7 +246,7 @@ public final class CellItem extends Item implements ICellWorkbenchItem {
         }
 
         //? if <1.21
-        /*private static final String STORED = "stored";*/
+        //private static final String STORED = "stored";
 
         private void save() {
             if (!unsaved)
@@ -387,7 +387,7 @@ public final class CellItem extends Item implements ICellWorkbenchItem {
     }
 
     //? if <1.21
-    /*private static final String FUZZY = "FuzzyMode";*/
+    //private static final String FUZZY = "FuzzyMode";
 
     @Override
     public void setFuzzyMode(ItemStack stack, FuzzyMode mode) {

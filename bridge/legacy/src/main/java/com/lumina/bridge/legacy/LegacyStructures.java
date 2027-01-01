@@ -124,7 +124,7 @@ public final class LegacyStructures implements Structures {
     void start() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(this);
         //? if <1.8
-        /*FMLCommonHandler.instance().bus().register(this);*/
+        //FMLCommonHandler.instance().bus().register(this);
     }
 
     private static net.minecraft.world.World of(WorldEvent event) {
