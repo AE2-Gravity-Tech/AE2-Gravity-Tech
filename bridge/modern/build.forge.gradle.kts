@@ -162,6 +162,13 @@ legacyForge {
         create("lumina_check") { sourceSet(bridgeCheckSources) }
     }
     runs {
+        // to play by hand: the mod and AE2 as a player has them, in a folder nothing clears
+        create("client") {
+            client()
+            gameDirectory = layout.projectDirectory.dir("run/play")
+            loadedMods = setOf(mods[property("mod_id") as String])
+            disableIdeRun()     // .run/ has a button for every version
+        }
         create("look") {
             client()
             gameDirectory = lookFolder

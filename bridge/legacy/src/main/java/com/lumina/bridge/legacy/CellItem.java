@@ -95,7 +95,7 @@ final class CellItem extends Item implements ICellWorkbenchItem {
             if (each.cell.cards() != null)
                 for (Upgrades card : new Upgrades[]{Upgrades.FUZZY, Upgrades.INVERTER,
                         //? if <1.8
-                        /*Upgrades.DISTRIBUTION, Upgrades.VOID_OVERFLOW*/
+                        //Upgrades.DISTRIBUTION, Upgrades.VOID_OVERFLOW
                 })
                     card.registerItem(new ItemStack(each), 1);
     }

@@ -1,7 +1,7 @@
 package com.lumina.bridge.modern.client;
 
 //? if >=26.1
-/*import com.lumina.bridge.Face;*/
+//import com.lumina.bridge.Face;
 import com.lumina.bridge.ModId;
 import com.lumina.bridge.effect.Brush;
 import com.lumina.bridge.effect.Effect;
@@ -301,7 +301,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
     }
 
     //? if >=26.4 {
-    // light is drawn in three stages more when the player has improved transparency on; it asks for its pipeline by the stage, null without
+    /^// light is drawn in three stages more when the player has improved transparency on; it asks for its pipeline by the stage, null without
     private static final Map<String, RenderPipeline> PIPELINES = new java.util.concurrent.ConcurrentHashMap<>();
 
     static void start(IEventBus bus) {
@@ -347,7 +347,7 @@ final class EffectRenderer implements BlockEntityRenderer<MachineEntity> {
                     }, null, null, null);
         });
     }
-    //?} else {
+    ^///?} else {
     static void start(IEventBus bus) {
         Map<String, Map<Effect.Layer, RenderPipeline>> pipelines = new HashMap<>();
         bus.addListener((RegisterRenderPipelinesEvent event) -> {

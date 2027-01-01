@@ -36,7 +36,7 @@ public final class Nbt {
         *///?}
             out.values.put(key, valueOf(tag.getTag(key)));
         //? if <1.8
-        /*}*/
+        //}
         return out;
     }
 

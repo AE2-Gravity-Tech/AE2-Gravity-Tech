@@ -71,8 +71,8 @@ import java.util.Map;
         Map<String, Material.Baked> pictures = new HashMap<>();
         for (String picture : ModernLooks.pictures())
             //? if >=26.4 {
-            pictures.put(picture, event.getMaterialBaker().get(new Material(Identifier.fromNamespaceAndPath(ModId.ID, "block/" + picture)), () -> "formed " + picture));
-            //?} else {
+            /^pictures.put(picture, event.getMaterialBaker().get(new Material(Identifier.fromNamespaceAndPath(ModId.ID, "block/" + picture)), () -> "formed " + picture));
+            ^///?} else {
             pictures.put(picture, new Material.Baked(event.getTextureGetter().apply(Identifier.fromNamespaceAndPath(ModId.ID, "block/" + picture)), false));
             //?}
         Map<BlockState, BlockStateModel> models = event.getBakingResult().blockStateModels();
@@ -116,8 +116,8 @@ import java.util.Map;
             this.picture = picture;
             BakedQuad.MaterialInfo info = BakedQuad.MaterialInfo.of(picture, layer.glass() ? Transparency.TRANSLUCENT : layer.clear() ? Transparency.TRANSPARENT : Transparency.NONE, -1,
                     //? if >=26.4 {
-                    null,
-                    //?} else {
+                    /^null,
+                    ^///?} else {
                     true,
                     //?}
                     0, true);

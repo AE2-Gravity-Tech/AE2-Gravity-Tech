@@ -59,7 +59,7 @@ public final class LegacyEntry implements Platform {
         ModContent.startAll(this);
         Recipes.tags();
         //? if <1.8
-        /*Recipes.crafting((name, recipe) -> cpw.mods.fml.common.registry.GameRegistry.addRecipe(recipe));*/
+        //Recipes.crafting((name, recipe) -> cpw.mods.fml.common.registry.GameRegistry.addRecipe(recipe));
         Recipes.inscriber();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Cards());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Dismantle());

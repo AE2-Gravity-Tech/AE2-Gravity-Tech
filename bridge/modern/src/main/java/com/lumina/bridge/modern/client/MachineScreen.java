@@ -103,7 +103,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float part) {
         //? if <1.21
-        /*renderBackground(graphics);*/
+        //renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, part);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 200);       // the items are so high
