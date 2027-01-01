@@ -2,6 +2,7 @@ package com.lumina.ae2_gvt.compat.wtlib;
 
 import appeng.menu.locator.ItemMenuHostLocator;
 import de.mari_023.ae2wtlib.api.terminal.ItemWT;
+import de.mari_023.ae2wtlib.api.terminal.ItemWUT;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -21,15 +22,14 @@ public class QuantumTerminalItem extends ItemWT {
     public boolean open(Player player, ItemMenuHostLocator locator, boolean returningFromSubmenu) {
         if (!player.level().isClientSide()) {
             ItemStack stack = locator.locateItem(player);
-            if (!stack.isEmpty()) {
+            // the universal terminal already counts as this one: refused, it could neither be opened nor switched any more,
+            // so there it opens without a network, as that mod's own terminals do
+            if (!stack.isEmpty() && !(stack.getItem() instanceof ItemWUT)) {
                 if (!player.isCreative() && getAECurrentPower(stack) <= 0) {
                     player.displayClientMessage(Component.translatable("ae2_gvt.wireless_terminal.no_power"), true);
                     return false;
                 }
-                // Asked of the item in the slot: opened from the universal terminal it is that one, not this, and AE2 refuses
-                // a host built for an item other than the one in the slot.
-                if (stack.getItem() instanceof ItemWT held
-                        && held.getMenuHost(player, locator, null) instanceof QuantumTerminalMenuHost host) {
+                if (getMenuHost(player, locator, null) instanceof QuantumTerminalMenuHost host) {
                     host.refreshLink();
                     if (!host.getLinkStatus().connected()) {
                         player.displayClientMessage(host.getLinkStatus().statusDescription(), true);

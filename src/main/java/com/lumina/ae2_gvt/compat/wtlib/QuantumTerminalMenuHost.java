@@ -9,6 +9,7 @@ import com.lumina.ae2_gvt.terminal.ITwinStarTermHost;
 import com.lumina.ae2_gvt.terminal.TwinStarTermState;
 import de.mari_023.ae2wtlib.api.gui.AE2wtlibSlotSemantics;
 import de.mari_023.ae2wtlib.api.terminal.ItemWT;
+import de.mari_023.ae2wtlib.api.terminal.ItemWUT;
 import de.mari_023.ae2wtlib.api.terminal.WTMenuHost;
 import appeng.menu.ISubMenu;
 import appeng.menu.locator.ItemMenuHostLocator;
@@ -59,10 +60,12 @@ public class QuantumTerminalMenuHost extends WTMenuHost
 
     /**
      * The terminal closes when it is no longer connected: out of power, out of reach, unlinked. Just opened, it is given a
-     * moment to find out (its first tick has not run yet).
+     * moment to find out (its first tick has not run yet). In the universal terminal it stays open, as the others there do.
      */
     @Override
     public boolean isValid() {
+        if (getItemStack().getItem() instanceof ItemWUT)
+            return super.isValid();
         return super.isValid() && (getPlayer().isCreative() || getItem().getAECurrentPower(getItemStack()) > 0)
                 && (getLinkStatus().connected() || getPlayer().level().getGameTime() - openedAt < 20);
     }
