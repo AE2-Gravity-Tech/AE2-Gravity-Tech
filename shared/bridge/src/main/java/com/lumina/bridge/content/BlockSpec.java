@@ -110,6 +110,11 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
         return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, loot, nature.growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
 
+    /** Its item is not given by itself: {@link Machine#broken} does. */
+    public BlockSpec keeping() {
+        return giving(Loot.NONE);
+    }
+
     public BlockSpec growing(Growth growth) {
         return with(new Nature(nature.shape, nature.height, nature.margin, nature.clear, nature.loot, growth, nature.blown, nature.fuse, nature.works, nature.tower));
     }
@@ -180,6 +185,8 @@ public record BlockSpec(String id, @Nullable String tab, Material material, floa
      * @param fortune up to one more for each level of that
      */
     public record Loot(String item, boolean silk, boolean fortune) {
+        /** Nothing by itself. */
+        public static final Loot NONE = new Loot("", false, false);
     }
 
     /** What happens now and then, as a crop grows. */

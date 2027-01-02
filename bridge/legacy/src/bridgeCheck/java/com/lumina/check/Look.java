@@ -18,6 +18,8 @@ import com.lumina.lmb.world.Multiblocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ScreenShotHelper;
 //? if >=1.8 {
 import net.minecraft.util.EnumFacing;
@@ -37,7 +39,7 @@ import net.minecraft.world.WorldSettings.GameType;
 
 /** Development only: opens the world the checks left, places a hub and clicks both as a player at the computer does, takes a picture and ends. */
 public final class Look {
-    private int ticks, waited, held;
+    private int ticks, late, waited, held;
     private boolean opened;
 
     static void start() {
@@ -112,6 +114,34 @@ public final class Look {
         // LOOK=extras: the button in the video settings, and where it leads
         if ("extras".equals(System.getenv("LOOK")) && ticks == 60)
             ticks = 14000;
+        // LOOK=items: everything of ours in the slots of a pack, and a block that has a front in the hand
+        if ("items".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 13000;
+        if (ticks >= 13000 && ticks < 14000) {
+            items(mc);
+            return;
+        }
+        // LOOK=orders: something picked at a terminal of AE2's, on a network with a hub
+        if ("orders".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 15000;
+        // LOOK=beside: the three tabs, a controller put into the air, where parts go, and what is added to AE2's screens
+        if ("beside".equals(System.getenv("LOOK")) && ticks == 60)
+            ticks = 16000;
+        // LOOK=theory: the test hub full of patterns, what the developers' commands say, the whole theory, and the test storage
+        if ("theory".equals(System.getenv("LOOK")) && ticks >= 60) {
+            if (theory == null)
+                theory = new ShownTheory(new TheoryGame(mc));
+            theory.tick();
+            return;
+        }
+        if (ticks >= 16000) {
+            beside(mc);
+            return;
+        }
+        if (ticks >= 15000) {
+            orders(mc);
+            return;
+        }
         if (ticks >= 14000) {
             extras(mc);
             return;
@@ -426,9 +456,177 @@ public final class Look {
                 picture(mc, "viewer-world_interaction.png");
                 break;
             case 10300:
+                viewed("structures");
+                break;
+            case 10340:
+                picture(mc, "viewer-structures.png");
+                break;
+            case 10350:
                 mc.shutdown();
                 break;
             default:
+        }
+    }
+
+    private ShownTheory theory;
+
+    //? if <1.8 {
+    /*private static java.util.Queue<Runnable> waiting;
+
+    public static final class ServerSide {
+        @cpw.mods.fml.common.eventhandler.SubscribeEvent
+        public void tick(cpw.mods.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+            for (Runnable next = waiting.poll(); next != null; next = waiting.poll())
+                next.run();
+        }
+    }
+    *///?}
+
+    private static final class TheoryGame implements ShownTheory.Game {
+        private final Minecraft mc;
+
+        TheoryGame(Minecraft mc) {
+            this.mc = mc;
+        }
+
+        //? if >=1.8 {
+        private net.minecraft.world.WorldServer level() {
+            return mc.getIntegratedServer().getWorld(0);
+        }
+
+        private EntityPlayerMP player() {
+            return mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
+        }
+
+        @Override
+        public void onServer(Runnable run) {
+            mc.getIntegratedServer().addScheduledTask(run);
+        }
+
+        @Override
+        public void command(String line) {
+            mc.player.sendChatMessage(line);
+        }
+
+        @Override
+        public void allow() {
+            mc.getIntegratedServer().getPlayerList().setCommandsAllowedForAll(true);
+        }
+
+        private void destroy(com.lumina.bridge.Pos at) {
+            level().destroyBlock(new BlockPos(at.x(), at.y(), at.z()), true);
+        }
+
+        private static ItemStack stack(net.minecraft.entity.item.EntityItem of) {
+            return of.getItem();
+        }
+
+        private static net.minecraft.util.math.AxisAlignedBB around(com.lumina.bridge.Pos at) {
+            return new net.minecraft.util.math.AxisAlignedBB(new BlockPos(at.x(), at.y(), at.z())).grow(2);
+        }
+        //?} else {
+        /*private net.minecraft.world.WorldServer level() {
+            return mc.getIntegratedServer().worldServerForDimension(0);
+        }
+
+        private EntityPlayerMP player() {
+            return (EntityPlayerMP) mc.getIntegratedServer().getConfigurationManager().playerEntityList.get(0);
+        }
+
+        @Override
+        public void onServer(Runnable run) {
+            if (waiting == null) {
+                waiting = new java.util.concurrent.ConcurrentLinkedQueue<>();
+                cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new ServerSide());
+            }
+            waiting.add(run);
+        }
+
+        @Override
+        public void command(String line) {
+            mc.thePlayer.sendChatMessage(line);
+        }
+
+        @Override
+        public void allow() {
+            mc.getIntegratedServer().getConfigurationManager().setCommandsAllowedForAll(true);
+        }
+
+        private void destroy(com.lumina.bridge.Pos at) {
+            level().func_147480_a(at.x(), at.y(), at.z(), true);
+        }
+
+        private static ItemStack stack(net.minecraft.entity.item.EntityItem of) {
+            return of.getEntityItem();
+        }
+
+        private static net.minecraft.util.AxisAlignedBB around(com.lumina.bridge.Pos at) {
+            return net.minecraft.util.AxisAlignedBB.getBoundingBox(at.x() - 2, at.y() - 2, at.z() - 2, at.x() + 3, at.y() + 3, at.z() + 3);
+        }
+        *///?}
+
+        @Override
+        public World world() {
+            return Look.world(mc);
+        }
+
+        @Override
+        public void stand(double x, double y, double z) {
+            Look.stand(mc, x, y, z, 180, 0);
+        }
+
+        @Override
+        public void click(com.lumina.bridge.Pos at) {
+            Look.click(mc, at.x(), at.y(), at.z(), 3);
+        }
+
+        @Override
+        public void ask(String what) {
+            com.lumina.bridge.legacy.MachineGui.ask(mc.currentScreen, what);
+        }
+
+        @Override
+        public Object screen() {
+            return mc.currentScreen;
+        }
+
+        @Override
+        public void picture(String name) {
+            Look.picture(mc, name);
+        }
+
+        @Override
+        public void mine(com.lumina.bridge.Pos at) {
+            onServer(() -> {
+                destroy(at);
+                for (Object each : level().getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class, around(at))) {
+                    net.minecraft.entity.item.EntityItem item = (net.minecraft.entity.item.EntityItem) each;
+                    System.out.println("look: fell " + stack(item) + " " + stack(item).getTagCompound());
+                    player().inventory.setInventorySlotContents(0, stack(item).copy());
+                    item.setDead();
+                }
+                player().inventoryContainer.detectAndSendChanges();
+            });
+        }
+
+        @Override
+        public OrderCheck.Stage stage() {
+            return new OrderStage(level());
+        }
+
+        @Override
+        public void put(com.lumina.bridge.Pos beside) {
+            Look.click(mc, beside.x(), beside.y(), beside.z(), 1);
+        }
+
+        @Override
+        public void close() {
+            Look.close(mc);
+        }
+
+        @Override
+        public void end() {
+            mc.shutdown();
         }
     }
 
@@ -937,6 +1135,355 @@ public final class Look {
         }
     }
 
+    private void orders(Minecraft mc) {
+        // a busy computer is slower than the steps here
+        boolean planned = ticks == 15229 || ticks == 15384;
+        if ((planned || ticks == 15164 || ticks == 15334) && !PageHand.isOrder(mc.currentScreen, planned) && ++late < 600)
+            return;
+        switch (++ticks) {
+            case 15001:
+                stand(mc, 402, 11.4, 403.5, 180, 12);
+                break;
+            case 15150:
+            case 15320:
+                served(mc, () -> pick(onServer(mc)));
+                break;
+            case 15165:
+            case 15335:
+                hand = new PageHand(mc.currentScreen);
+                break;
+            case 15170:
+                picture(mc, "orders-page.png");
+                break;
+            case 15171:
+                hand.type("9999");
+                break;
+            case 15185:
+            case 15345:
+                hand.key(com.lumina.bridge.screen.Page.Press.ENTER);
+                break;
+            case 15230:
+                picture(mc, "orders-missing.png");
+                break;
+            case 15231:
+                hand.plan(20, 92);
+                break;
+            case 15245:
+                picture(mc, "orders-trace.png");
+                break;
+            case 15246:
+                hand.press("plan", 1);
+                break;
+            case 15260:
+                picture(mc, "orders-graph.png");
+                break;
+            case 15261:
+                hand.escape();
+                break;
+            case 15273:
+                hand.press("plan", 5);
+                break;
+            case 15286:
+                hand.press("order", 14);      // AE2's own after all
+                break;
+            case 15300:
+                picture(mc, "orders-original.png");
+                break;
+            case 15385:
+                picture(mc, "orders-plan.png");
+                break;
+            case 15386:
+                hand.press("plan", 2);      // started: back at the terminal
+                break;
+            case 15410:
+                picture(mc, "orders-started.png");
+                break;
+            case 15420:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    private static void hold(Minecraft mc, String id) {
+        onServer(mc, () -> {
+            EntityPlayerMP player = onServer(mc);
+            for (int i = 0; i < 9; i++)
+                player.inventory.setInventorySlotContents(i, Hub.items.named(id).handle(Keys.ItemHandle.class).toStack(1));
+            player.inventoryContainer.detectAndSendChanges();
+        });
+    }
+
+    private static void open(Minecraft mc, appeng.core.sync.GuiBridge screen) {
+        served(mc, () -> {
+            EntityPlayerMP player = onServer(mc);
+            // without a cell in it a chest is no terminal
+            ItemStack cell = Hub.items.named("ae2_gvt:fe_storage_cell_64k").handle(Keys.ItemHandle.class).toStack(1);
+            //? if >=1.8 {
+            net.minecraftforge.items.IItemHandlerModifiable in = (net.minecraftforge.items.IItemHandlerModifiable) ((appeng.tile.storage.TileChest) player.world.getTileEntity(new BlockPos(401, 10, 401))).getInternalInventory();
+            if (in.getStackInSlot(1).isEmpty())
+                in.setStackInSlot(1, cell);
+            appeng.util.Platform.openGUI(player, player.world.getTileEntity(new BlockPos(401, 10, 401)), appeng.api.util.AEPartLocation.UP, screen);
+            //?} else {
+            /*net.minecraft.inventory.IInventory in = (net.minecraft.inventory.IInventory) player.worldObj.getTileEntity(401, 10, 401);
+            if (in.getStackInSlot(1) == null)
+                in.setInventorySlotContents(1, cell);
+            appeng.util.Platform.openGUI(player, player.worldObj.getTileEntity(401, 10, 401), net.minecraftforge.common.util.ForgeDirection.UP, screen);
+            *///?}
+        });
+    }
+
+    /** As a click on the tab does. */
+    private static void tab(Minecraft mc, String name) {
+        try {
+            for (java.lang.reflect.Method method : net.minecraft.client.gui.inventory.GuiContainerCreative.class.getDeclaredMethods())
+                if (method.getParameterCount() == 1 && method.getParameterTypes()[0] == net.minecraft.creativetab.CreativeTabs.class && method.getReturnType() == void.class
+                        && !java.lang.reflect.Modifier.isStatic(method.getModifiers())) {
+                    method.setAccessible(true);
+                    //? if >=1.8 {
+                    net.minecraft.creativetab.CreativeTabs[] all = net.minecraft.creativetab.CreativeTabs.CREATIVE_TAB_ARRAY;
+                    //?} else {
+                    /*net.minecraft.creativetab.CreativeTabs[] all = net.minecraft.creativetab.CreativeTabs.creativeTabArray;
+                    *///?}
+                    // the game goes back to the first of the page it is on
+                    java.lang.reflect.Field page = net.minecraft.client.gui.inventory.GuiContainerCreative.class.getDeclaredField("tabPage");
+                    page.setAccessible(true);
+                    page.setInt(null, 1);
+                    for (net.minecraft.creativetab.CreativeTabs tab : all)
+                        if (tab != null && tab.getTabLabel().equals(name)) {
+                            method.invoke(mc.currentScreen, tab);
+                            //? if >=1.8 {
+                            net.minecraft.util.NonNullList<ItemStack> in = net.minecraft.util.NonNullList.create();
+                            tab.displayAllRelevantItems(in);
+                            //?} else {
+                            /*java.util.List<ItemStack> in = new java.util.ArrayList<>();
+                            tab.displayAllReleventItems(in);
+                            *///?}
+                            System.out.println("look: tab " + name + " has " + in.size() + ": " + in.stream().map(ItemStack::getDisplayName).collect(java.util.stream.Collectors.toList()));
+                        }
+                    return;
+                }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void into(Minecraft mc) {
+        //? if >=1.8 {
+        System.out.println("look: into the air " + mc.playerController.processRightClick(mc.player, mc.world, EnumHand.MAIN_HAND));
+        //?} else {
+        /*System.out.println("look: into the air " + mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem()));
+        *///?}
+    }
+
+    private static void mouse(Minecraft mc, int x, int y) {
+        int scale = mc.displayWidth / mc.currentScreen.width;
+        org.lwjgl.input.Mouse.setCursorPosition(x * scale, mc.displayHeight - 1 - y * scale);
+    }
+
+    private void beside(Minecraft mc) {
+        // the chunks of the hub come in one by one
+        if (ticks == 16199 && (engine(mc) == null || !engine(mc).hasHub()) && ++late < 900)
+            return;
+        Pos air = Pos.of(700, 151, 704);
+        switch (++ticks) {
+            case 16001:
+                stand(mc, 700.5, 150, 700.5, 0, 0);
+                break;
+            case 16060:
+                //? if >=1.8 {
+                mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiContainerCreative(mc.player));
+                //?} else {
+                /*mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiContainerCreative(mc.thePlayer));
+                *///?}
+                break;
+            case 16065:
+                tab(mc, "ae2_gvt");
+                break;
+            case 16070:
+                picture(mc, "beside-tab.png");
+                break;
+            case 16071:
+                tab(mc, "ae2_gvt.building_blocks");
+                break;
+            case 16076:
+                picture(mc, "beside-tab-building.png");
+                break;
+            case 16077:
+                tab(mc, "lumina_multiblock");
+                break;
+            case 16082:
+                picture(mc, "beside-tab-multiblock.png");
+                break;
+            case 16083:
+                close(mc);
+                break;
+            case 16084:
+                hold(mc, ShownBeside.PUT);
+                break;
+            case 16100:
+                picture(mc, "beside-height.png");
+                break;
+            case 16101:
+                into(mc);
+                break;
+            case 16112:
+                System.out.println("look: there is " + world(mc).machine(air));
+                hold(mc, ShownBeside.PART);
+                break;
+            case 16135:
+                picture(mc, "beside-places.png");
+                break;
+            case 16136:
+                onServer(mc, () -> com.lumina.lmb.world.Multiblocks.game().erase(world(mc), air));
+                break;
+            case 16137:
+                hold(mc, ShownBeside.TALL);
+                break;
+            case 16155:
+                picture(mc, "beside-tall.png");
+                break;
+            case 16156:
+                stand(mc, 402, 11.4, 403.5, 180, 12);
+                break;
+            case 16200:
+                open(mc, appeng.core.sync.GuiBridge.GUI_ME);
+                break;
+            case 16225:
+                picture(mc, "beside-terminal.png");
+                break;
+            case 16226:
+            case 16231:
+                com.lumina.bridge.screen.Beside.Line.all.numbers();
+                break;
+            case 16230:
+                picture(mc, "beside-numbers.png");
+                break;
+            case 16232:
+                ShownBeside.button(com.lumina.bridge.legacy.BesideScreen.over(mc.currentScreen));
+                break;
+            case 16260:
+                picture(mc, "beside-network.png");
+                break;
+            case 16261:
+                new PageHand(mc.currentScreen).tab(0);
+                break;
+            case 16285:
+                picture(mc, "beside-back.png");
+                break;
+            case 16190:         // the chest needs a moment with a new cell
+                open(mc, appeng.core.sync.GuiBridge.GUI_ME);
+                break;
+            case 16286:
+                onServer(mc, () -> ShownBeside.plan(engine(mc)));
+                break;
+            case 16310:
+                onServer(mc, () -> ShownBeside.start(engine(mc), onServer(mc).getUniqueID()));
+                break;
+            case 16312:
+                open(mc, appeng.core.sync.GuiBridge.GUI_CRAFTING_STATUS);
+                break;
+            case 16360:
+                mouse(mc, com.lumina.bridge.legacy.BesideScreen.over(mc.currentScreen).left() + 30, com.lumina.bridge.legacy.BesideScreen.over(mc.currentScreen).top() + 30);
+                break;
+            case 16370:
+                picture(mc, "beside-status.png");
+                break;
+            case 16371:
+                System.out.println("look: under the mouse " + com.lumina.bridge.legacy.BesideScreen.over(mc.currentScreen).under(0, 0));
+                ShownBeside.twice(com.lumina.bridge.legacy.BesideScreen.over(mc.currentScreen), 0, 0);
+                break;
+            case 16380:
+                close(mc);
+                break;
+            case 16390:
+                picture(mc, "beside-sites.png");
+                break;
+            case 16391:
+                onServer(mc, () -> ShownBeside.cancel(engine(mc)));
+                break;
+            case 16400:
+                mc.shutdown();
+                break;
+            default:
+        }
+    }
+
+    /** As AE2 does when a player picks something that can be made. */
+    private static void pick(EntityPlayerMP player) {
+        //? if >=1.8 {
+        appeng.util.Platform.openGUI(player, player.world.getTileEntity(new BlockPos(401, 10, 401)), appeng.api.util.AEPartLocation.UP, appeng.core.sync.GuiBridge.GUI_CRAFTING_AMOUNT);
+        appeng.container.implementations.ContainerCraftAmount open = (appeng.container.implementations.ContainerCraftAmount) player.openContainer;
+        open.setItemToCraft(appeng.api.AEApi.instance().storage().getStorageChannel(appeng.api.storage.channels.IItemStorageChannel.class).createStack(GameCheck.stack("minecraft:stick", 0)));
+        //?} else {
+        /*net.minecraft.tileentity.TileEntity chest = player.worldObj.getTileEntity(401, 10, 401);
+        appeng.util.Platform.openGUI(player, chest, net.minecraftforge.common.util.ForgeDirection.UP, appeng.core.sync.GuiBridge.GUI_CRAFTING_AMOUNT, 0);
+        appeng.container.implementations.ContainerCraftAmount open = (appeng.container.implementations.ContainerCraftAmount) player.openContainer;
+        open.setPrimaryGui(new appeng.container.PrimaryGui(appeng.core.sync.GuiBridge.GUI_ME, new ItemStack(net.minecraft.init.Blocks.chest), chest, net.minecraftforge.common.util.ForgeDirection.UP));
+        open.setItemToCraft(appeng.api.AEApi.instance().storage().createItemStack(GameCheck.stack("minecraft:stick", 0)));
+        *///?}
+    }
+
+    private static final int PACK = 36, PAGE = 40;
+
+    //? if >=1.8 {
+    private static final ItemStack NONE = ItemStack.EMPTY;
+    //?} else {
+    /*private static final ItemStack NONE = null;
+    *///?}
+
+    private void items(Minecraft mc) {
+        java.util.List<ItemStack> all = new java.util.ArrayList<>();
+        //? if >=1.8 {
+        for (Item item : Item.REGISTRY)
+            if (item.getRegistryName().getNamespace().equals(com.lumina.bridge.ModId.ID))
+                all.add(new ItemStack(item));
+        //?} else {
+        /*for (Object item : Item.itemRegistry)
+            if (Item.itemRegistry.getNameForObject(item).startsWith(com.lumina.bridge.ModId.ID + ":"))
+                all.add(new ItemStack((Item) item));
+        *///?}
+        int pages = (all.size() + PACK - 1) / PACK, at = ++ticks - 13001, page = at / PAGE;
+        if (at == 0) {
+            stand(mc, 60.5, 104.5, 51.5, 0, 24);
+            for (int i = 0; i < all.size(); i++)
+                System.out.println("look: item " + i / PACK + "/" + i % PACK + " " + Keys.of(all.get(i)).id());
+        }
+        if (page < pages && at % PAGE == 1)
+            onServer(mc, () -> {
+                EntityPlayerMP player = onServer(mc);
+                player.setGameType(GameType.SURVIVAL);
+                player.capabilities.disableDamage = true;       // it falls
+                for (int i = 0; i < PACK; i++)
+                    player.inventory.setInventorySlotContents(i, page * PACK + i < all.size() ? all.get(page * PACK + i) : NONE);
+                player.inventoryContainer.detectAndSendChanges();
+            });
+        if (page < pages && at % PAGE == 20)
+            //? if >=1.8 {
+            mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.player));
+            //?} else {
+            /*mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.thePlayer));
+            *///?}
+        if (page < pages && at % PAGE == 35)
+            picture(mc, "items-" + page + ".png");
+        if (at == pages * PAGE) {
+            mc.displayGuiScreen(null);
+            onServer(mc, () -> {
+                EntityPlayerMP player = onServer(mc);
+                player.inventory.setInventorySlotContents(player.inventory.currentItem, GameCheck.stack("ae2_gvt:fusion_controller", 0));
+                player.inventoryContainer.detectAndSendChanges();
+            });
+        }
+        if (at == pages * PAGE + 30)
+            picture(mc, "items-hand.png");
+        if (at == pages * PAGE + 31)
+            mc.gameSettings.thirdPersonView = 2;
+        if (at == pages * PAGE + 50)
+            picture(mc, "items-other-hand.png");
+        if (at == pages * PAGE + 60)
+            mc.shutdown();
+    }
+
     private void materials(Minecraft mc) {
         switch (++ticks) {
             case 3001:
@@ -1314,6 +1861,25 @@ public final class Look {
         //?} else {
         /*System.out.println("look: " + mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getCurrentEquippedItem(), x, y, z, side,
                 Vec3.createVectorHelper(x + 0.5, y + 0.5, z + 0.5)));
+        *///?}
+    }
+
+    //? if <1.8 {
+    /*private static final java.util.Queue<Runnable> NEXT = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    @SubscribeEvent
+    public void served(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && !NEXT.isEmpty())
+            NEXT.remove().run();
+    }
+    *///?}
+
+    /** On the server's own thread: 1.7.10 opens a screen from nowhere else. */
+    private static void served(Minecraft mc, Runnable does) {
+        //? if >=1.8 {
+        mc.getIntegratedServer().addScheduledTask(does);
+        //?} else {
+        /*NEXT.add(does);
         *///?}
     }
 

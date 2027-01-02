@@ -43,6 +43,7 @@ public final class Storage {
         sizes(registrar, "universal_cell", "fe_storage_cell_", List.of(Text.of("item.ae2_gvt.universal_cell.tooltip")), MOST_TYPES, 2, null);
         registrar.item(ItemSpec.cell(BLACK_HOLE_DISK, GravityTech.ID, new BigCell(BLACK_HOLE_DISK, false)));
         registrar.item(ItemSpec.cell(RECOVERY_DISK, null, new BigCell(RECOVERY_DISK, true)));
+        registrar.block(Hub.metal(TestStorage.ID).keeping().withMachine(TestStorage::new));
         registrar.block(Hub.metal("white_hole_energy_cell").withMachine(WhiteHoleCell::new));
     }
 

@@ -128,10 +128,32 @@ public final class PageScreen extends Screen implements Window {
 
     private final class Drawing implements Brush.Surface {
         //? if >=26.1 {
-        /*private final GuiGraphicsExtractor graphics;
+        /*//? if >=26.4 {
+        private static final net.minecraft.client.gui.GuiPipeline PIPELINE = net.minecraft.client.gui.GuiPipeline.TEXTURED;
+        //?} else {
+        private static final com.mojang.blaze3d.pipeline.RenderPipeline PIPELINE = net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+        //?}
+        private final GuiGraphicsExtractor graphics;
 
         Drawing(GuiGraphicsExtractor graphics) {
             this.graphics = graphics;
+        }
+
+        @Override
+        public void line(double x1, double y1, double x2, double y2, double width, int argb) {
+            double dx = x2 - x1, dy = y2 - y1;
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) x1, (float) y1).rotate((float) Math.atan2(dy, dx)).translate(0, (float) -width / 2).scale((float) Math.sqrt(dx * dx + dy * dy), (float) width);
+            graphics.fill(0, 0, 1, 1, argb);
+            graphics.pose().popMatrix();
+        }
+
+        @Override
+        public void picture(String picture, double left, double top, double width, double height, int u, int v, int across, int down, int wide, int high) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) left, (float) top).scale((float) width / across, (float) height / down);
+            graphics.blit(PIPELINE, net.minecraft.resources.Identifier.parse(picture), 0, 0, u, v, across, down, wide, high);
+            graphics.pose().popMatrix();
         }
 
         // it draws whole units only, each of any size
@@ -169,6 +191,39 @@ public final class PageScreen extends Screen implements Window {
             graphics.setComponentTooltipForNextFrame(font, lines.stream().<Component>map(Component::literal).toList(), mouseX, mouseY);
         }
         *///?} else {
+        @Override
+        public void line(double x1, double y1, double x2, double y2, double width, int argb) {
+            double dx = x2 - x1, dy = y2 - y1, length = Math.sqrt(dx * dx + dy * dy);
+            if (length < 0.01)
+                return;
+            double nx = -dy / length * width / 2, ny = dx / length * width / 2;
+            VertexConsumer to = graphics.bufferSource().getBuffer(RenderType.gui());
+            // both ways round: one of them is not drawn
+            corner(to, x1 + nx, y1 + ny, argb);
+            corner(to, x1 - nx, y1 - ny, argb);
+            corner(to, x2 - nx, y2 - ny, argb);
+            corner(to, x2 + nx, y2 + ny, argb);
+            corner(to, x1 + nx, y1 + ny, argb);
+            corner(to, x2 + nx, y2 + ny, argb);
+            corner(to, x2 - nx, y2 - ny, argb);
+            corner(to, x1 - nx, y1 - ny, argb);
+        }
+
+        @Override
+        public void picture(String picture, double left, double top, double width, double height, int u, int v, int across, int down, int wide, int high) {
+            graphics.flush();       // a picture is drawn at once
+            com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+            graphics.pose().pushPose();
+            graphics.pose().translate(left, top, 0);
+            graphics.pose().scale((float) width / across, (float) height / down, 1);
+            //? if >=1.21 {
+            graphics.blit(net.minecraft.resources.ResourceLocation.parse(picture), 0, 0, (float) u, (float) v, across, down, wide, high);
+            //?} else {
+            /*graphics.blit(new net.minecraft.resources.ResourceLocation(picture), 0, 0, (float) u, (float) v, across, down, wide, high);
+            *///?}
+            graphics.pose().popPose();
+        }
+
         /** Things are drawn raised: what lies over them has to be higher still. */
         private static final int RAISE = 300;
 
@@ -476,6 +531,24 @@ public final class PageScreen extends Screen implements Window {
     @Override
     public @Nullable Key named(String id) {
         return ScreenSide.items().named(id);
+    }
+
+    @Override
+    public boolean isShifted() {
+        //? if >=26.1 {
+        /*return Minecraft.getInstance().hasShiftDown() || Minecraft.getInstance().hasControlDown();
+        *///?} else {
+        return hasShiftDown() || hasControlDown();
+        //?}
+    }
+
+    @Override
+    public int bookmark(java.util.Collection<Key> keys) {
+        //? if >=26.1 {
+        /*return -1;
+        *///?} else {
+        return ViewerSide.bookmark(keys);
+        //?}
     }
 
     @Override

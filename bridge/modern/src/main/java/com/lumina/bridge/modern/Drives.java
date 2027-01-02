@@ -78,6 +78,8 @@ final class Drives {
             if (node.getOwner() instanceof Ae2Node ours) {
                 if (ours.spec.source() != null)
                     endless.add(ours.spec.source().storage()::isEndless);
+                if (ours.spec.source() != null && ours.spec.source().storage() instanceof IBigStorage exact)
+                    big.add(exact);
                 continue;
             }
             IBigStorage exact = StorageAdapters.of(node.getOwner());

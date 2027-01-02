@@ -24,6 +24,7 @@ import de.mari_023.ae2wtlib.api.gui.AE2wtlibSlotSemantics;
 import de.mari_023.ae2wtlib.api.gui.Icon;
 import de.mari_023.ae2wtlib.api.registration.AddTerminalEvent;
 import de.mari_023.ae2wtlib.api.terminal.ItemWT;
+import de.mari_023.ae2wtlib.api.terminal.ItemWUT;
 import de.mari_023.ae2wtlib.api.terminal.WTMenuHost;
 //?} else {
 /*import appeng.menu.locator.MenuLocator;
@@ -69,9 +70,10 @@ public final class UniversalTerminal extends ItemWT {
     @Override
     public boolean open(Player player, ItemMenuHostLocator locator, boolean back) {
         ItemStack stack = locator.locateItem(player);
-        // asked of the item that is there: a universal terminal, maybe, and AE2 refuses a host made for another one
-        return (player.level().isClientSide() || stack.isEmpty() || isReady(player, stack,
-                stack.getItem() instanceof ItemWT held && held.getMenuHost(player, locator, null) instanceof Host host ? host : null)) && super.open(player, locator, back);
+        // a universal terminal already counts as this one: refused, it could neither be opened nor switched any more, so there it
+        // opens without a network, as that mod's own do
+        return (player.level().isClientSide() || stack.isEmpty() || stack.getItem() instanceof ItemWUT
+                || isReady(player, stack, getMenuHost(player, locator, null) instanceof Host host ? host : null)) && super.open(player, locator, back);
     }
     //?} else {
     /*// once the item is there, and that mod's own are

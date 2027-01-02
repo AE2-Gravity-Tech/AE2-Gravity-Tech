@@ -94,19 +94,23 @@ public final class SideButtons implements View.Controls {
                 canvas.fill(left, top, SIZE, SIZE, 0x60FFFFFF);
             return;
         }
-        canvas.fill(left, top, SIZE, SIZE, under ? 0xFFA082F0 : 0xFF4E4474);
-        canvas.fill(left + 1, top + 1, SIZE - 2, SIZE - 2, under ? 0xFF2C2642 : 0xFF1E1C2C);
-        List<String> icon = button.icon();
-        for (int row = 0; row < icon.size(); row++)
-            for (int column = 0; column < icon.get(row).length(); column++)
-                if (icon.get(row).charAt(column) == '#')
-                    canvas.fill(left + 4 + column, top + 4 + row, 1, 1, 0xFFDEDEEA);
+        face(canvas, button.icon(), left, top, under);
         String label = button.label();
         if (label != null)
             canvas.text(Text.plain(label), left + (SIZE - canvas.width(Text.plain(label))) / 2 + 1, top + 4, 0xFFDEDEEA);
         Key thing = button.thing();
         if (thing != null)
             canvas.key(thing, left + 2, top + 2, SIZE - 4);
+    }
+
+    /** One without words, as all of ours look. */
+    public static void face(Canvas canvas, List<String> icon, int left, int top, boolean under) {
+        canvas.fill(left, top, SIZE, SIZE, under ? 0xFFA082F0 : 0xFF4E4474);
+        canvas.fill(left + 1, top + 1, SIZE - 2, SIZE - 2, under ? 0xFF2C2642 : 0xFF1E1C2C);
+        for (int row = 0; row < icon.size(); row++)
+            for (int column = 0; column < icon.get(row).length(); column++)
+                if (icon.get(row).charAt(column) == '#')
+                    canvas.fill(left + 4 + column, top + 4 + row, 1, 1, 0xFFDEDEEA);
     }
 
     /** Empty while the mouse is on none. */

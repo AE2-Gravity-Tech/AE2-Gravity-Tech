@@ -47,6 +47,14 @@ final class MachineBlock extends SpecBlock implements EntityBlock {
     }
     *///?}
 
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.@Nullable LivingEntity by, net.minecraft.world.item.ItemStack stack) {
+        super.setPlacedBy(level, pos, state, by, stack);
+        com.lumina.bridge.data.Data kept = ToolItem.read(stack);
+        if (kept.size() > 0 && !level.isClientSide() && level.getBlockEntity(pos) instanceof MachineEntity entity)
+            entity.machine().placed(kept);
+    }
+
     private static InteractionResult used(Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide())
             return InteractionResult.SUCCESS;       // the machine is only on the server

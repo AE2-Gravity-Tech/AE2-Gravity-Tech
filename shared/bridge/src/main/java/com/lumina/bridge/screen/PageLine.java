@@ -26,7 +26,7 @@ public final class PageLine {
     /** The old versions take no more in one packet from a player. */
     private static final int PART = 30_000;
     private static final int MOST_FROM_PLAYER = 1 << 20, MOST_FROM_SERVER = 1 << 25;
-    private static final byte OPEN = 0, TELL = 1, CLOSE = 2, KEY = 3;
+    private static final byte OPEN = 0, TELL = 1, CLOSE = 2, KEY = 3, ASK = 4;
 
     /** How a version writes a tree of values, and sends a packet to the other side. */
     public interface Ends {
@@ -115,6 +115,33 @@ public final class PageLine {
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(packet, 1, packet.length - 1))) {
             String id = in.readUTF();
             pressed.accept(id, in.readBoolean() ? new com.lumina.bridge.Pos(in.readLong()) : null);
+        } catch (IOException e) {
+            // no game of ours says that
+        }
+        return true;
+    }
+
+    /** From the player's computer, for {@link Beside}; false when it is too long. */
+    public static boolean ask(Ends ends, Data data) {
+        try {
+            byte[] said = ends.pack(data), all = new byte[said.length + 1];
+            if (all.length > PART)
+                return false;
+            all[0] = ASK;
+            System.arraycopy(said, 0, all, 1, said.length);
+            ends.send(all);
+            return true;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** False when it is another packet. */
+    public static boolean isAsk(byte[] packet, Ends ends, Consumer<Data> asked) {
+        if (packet.length == 0 || packet[0] != ASK)
+            return false;
+        try {
+            asked.accept(ends.unpack(java.util.Arrays.copyOfRange(packet, 1, packet.length)));
         } catch (IOException e) {
             // no game of ours says that
         }

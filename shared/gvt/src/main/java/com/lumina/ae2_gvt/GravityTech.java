@@ -23,6 +23,7 @@ import com.lumina.ae2_gvt.material.Materials;
 import com.lumina.ae2_gvt.power.Generator;
 import com.lumina.ae2_gvt.quantum.Quantum;
 import com.lumina.ae2_gvt.building.Builder;
+import com.lumina.ae2_gvt.building.PartPlaces;
 import com.lumina.ae2_gvt.recipe.RecipePages;
 import com.lumina.ae2_gvt.rift.Rift;
 import com.lumina.ae2_gvt.storage.Storage;
@@ -40,6 +41,9 @@ public final class GravityTech implements ModContent {
 
     @Override
     public void register(Registrar registrar) {
+        Tabs.register(registrar);
+        registrar.held(new PartPlaces());
+        registrar.beside(new com.lumina.ae2_gvt.hub.BesideScreens());
         Hub.register(registrar);
         Materials.register(registrar);
         Materials.looks(registrar);
@@ -61,10 +65,12 @@ public final class GravityTech implements ModContent {
         Storage.register(registrar);
         Armor.register(registrar);
         RecipePages.register(registrar);
+        registrar.recipes(com.lumina.ae2_gvt.building.StructurePages.PAGE);
         Builder.register(registrar);
         registrar.videoPage("gui.ae2_gvt.video", LookPage::new);
         registrar.grown("gravity", "antigravity", "paradox");
         Quantum.register(registrar);
+        com.lumina.ae2_gvt.tools.Tools.register(registrar);
     }
 
     @Override
@@ -72,6 +78,7 @@ public final class GravityTech implements ModContent {
         Settings.start(platform);
         Options.start(platform);
         Started.start(platform);
+        com.lumina.bridge.network.Ordering.set(com.lumina.ae2_gvt.hub.HubPanel::order);
         Hub.items = platform.items();
         Access.items = platform.items();
         Multiblocks.start(platform.structures());
@@ -89,6 +96,7 @@ public final class GravityTech implements ModContent {
         KindRecipes.start(platform);
         Rift.start(platform);
         Aftermath.start(platform.structures());
+        com.lumina.ae2_gvt.tools.Tools.start(platform);
         Twinstar.start(platform);
         platform.log("Minecraft " + platform.minecraft() + ", AE2 " + platform.ae2() + ": the engine counts to "
                 + Amount.of(Long.MAX_VALUE).add(Amount.ONE));

@@ -1,5 +1,6 @@
 package com.lumina.twinstar.client.graph;
 
+import com.lumina.twinstar.client.order.TheoryGraph;
 import com.lumina.bridge.Pos;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
@@ -15,6 +16,7 @@ import com.lumina.twinstar.usage.Usage;
 import com.lumina.twinstar.usage.UsageList;
 import org.jetbrains.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -28,7 +30,7 @@ import java.util.Locale;
  * left what to choose from, on the right the chosen one. Kinds of things are told by shapes, not by colour alone.
  */
 public final class NetworkPage implements Page {
-    private static final int HEAD = 26, ROW = 20, TALL = 30, ASK_TICKS = 40, PLAN_TICKS = 4, GREY = 0xFF8D94A3;
+    private static final int HEAD = 26, ROW = 20, TALL = 30, ASK_TICKS = 40, GREY = 0xFF8D94A3;
     private static final long TWICE_MS = 400;
     private static final String[] DISK = {".####..", ".#####.", ".#...#.", ".#...#.", ".#####.", ".###.#.", ".#####."}, OUTSIDE = {".......", "#######", "#.....#", "#######", "#..#..#", "#.....#", "#######"},
             INTO = {"...#...", "...#...", ".#####.", "..###..", "...#...", "#.....#", "#######"}, OUT = {"...#...", "..###..", ".#####.", "...#...", "...#...", "#.....#", "#######"},
@@ -75,32 +77,17 @@ public final class NetworkPage implements Page {
     private record Need(Key what, double log) {
     }
 
-    private record Step(String runs, @Nullable Key machine, boolean lacksMachine, List<Amount> in, List<Amount> out) {
-    }
-
-    private record Plan(Key what, BigInteger amount, boolean complete, boolean fits, long nanos, List<Amount> missing, List<Amount> used, List<Step> steps) {
-    }
-
     private record Theory(Key what, boolean known, int level, double cost, boolean raw, boolean mined, boolean endless, List<Route> routes, int more, List<Need> needs, List<Amount> loop, List<Amount> users) {
     }
 
     // what the player chose last stays for the next time
     private static Leaf leaf = Leaf.ORDER;
     private static int span = 1;
-    private static boolean most;
     private static boolean showIdle;
 
     private Window window;
     private Field search;
     private boolean typing;
-    /** how many to make; it is typed into, not the search */
-    private Field amount;
-    private boolean amounting;
-    private @Nullable Key ordered;
-    private @Nullable Plan plan;
-    /** only the steps that make or take it */
-    private @Nullable Key traced;
-    private boolean planning, planned;
     private final List<Spot> presses = new ArrayList<>();
     private int width, height, scroll, side, listHigh, sideHigh, ticks;
     private double lastX;
@@ -116,6 +103,8 @@ public final class NetworkPage implements Page {
     private int items, patterns, loops;
     private boolean ready;
     private @Nullable Theory theory;
+    /** Over all of this while it is open. */
+    private @Nullable TheoryGraph graph;
     private final Deque<Key> before = new ArrayDeque<>();
     private String said = "";
     private String lastPick = "";
@@ -130,7 +119,6 @@ public final class NetworkPage implements Page {
         this.window = window;
         GraphText.window(window);
         search = GraphPopup.field(48, "", t -> true, "");
-        amount = GraphPopup.field(60, "", t -> true, "1");
         turn(leaf);
     }
 
@@ -151,10 +139,10 @@ public final class NetworkPage implements Page {
 
     @Override
     public void tick() {
+        if (graph != null)
+            graph.tick();
         if (++ticks % ASK_TICKS == 0 && leaf == Leaf.USAGE)
             ask(NetworkDesk.USAGE, null);
-        if (planning && ticks % PLAN_TICKS == 0)
-            ask(NetworkDesk.PLAN, null);
     }
 
     // ── what the desk says ──
@@ -165,6 +153,10 @@ public final class NetworkPage implements Page {
 
     @Override
     public void told(Data in) {
+        if (graph != null) {
+            graph.told(in);
+            return;
+        }
         switch (in.getString(NetworkDesk.ASKED)) {
             case NetworkDesk.STORED -> {
                 List<Stored> now = new ArrayList<>();
@@ -185,15 +177,12 @@ public final class NetworkPage implements Page {
                             each.getString(NetworkDesk.WORLD), each.getLong(NetworkDesk.POS)));
             }
             case NetworkDesk.USAGE -> usage(in.getData(NetworkDesk.ALL));
-            case NetworkDesk.PLAN -> {
-                planning = in.getBoolean(NetworkDesk.BUSY);
-                if (!planning)
-                    plan(in);
-            }
-            case NetworkDesk.START -> {
-                said = in.getBoolean(NetworkDesk.STARTED) ? of("order.started") : of("order.refused." + in.getString(NetworkDesk.WHY));
-                if (in.getBoolean(NetworkDesk.STARTED))
-                    plan = null;
+            case NetworkDesk.SHOW -> {
+                Key what = key(in, NetworkDesk.WHAT);
+                if (what == null)
+                    return;
+                turn(Leaf.THEORY);
+                ask(NetworkDesk.THEORY, what);
             }
             case NetworkDesk.LIGHT -> said = of("usage.light." + in.getString(NetworkDesk.LIT));
             case NetworkDesk.THEORY -> {
@@ -246,21 +235,6 @@ public final class NetworkPage implements Page {
                 out.add(new Amount(what, each.getString(NetworkDesk.AMOUNT)));
         }
         return out;
-    }
-
-    private void plan(Data in) {
-        if (in.getBoolean(NetworkDesk.FAILED)) {
-            said = of("order.failed");
-            return;
-        }
-        List<Step> steps = new ArrayList<>();
-        for (Data each : in.getList(NetworkDesk.STEPS))
-            steps.add(new Step(each.getString(NetworkDesk.RUNS), key(each, NetworkDesk.MACHINE), each.getBoolean(NetworkDesk.MISSING), amounts(each, NetworkDesk.IN), amounts(each, NetworkDesk.OUT)));
-        Key what = key(in, NetworkDesk.WHAT);
-        traced = null;
-        side = 0;
-        plan = what == null ? null : new Plan(what, new BigInteger(in.getString(NetworkDesk.AMOUNT)), in.getBoolean(NetworkDesk.COMPLETE), in.getBoolean(NetworkDesk.FITS), in.getLong(NetworkDesk.NANOS),
-                amounts(in, NetworkDesk.MISSING), amounts(in, NetworkDesk.USED), steps);
     }
 
     private void theory(Data in) {
@@ -356,6 +330,10 @@ public final class NetworkPage implements Page {
 
     @Override
     public void draw(Brush g, int mx, int my) {
+        if (graph != null) {
+            graph.draw(g, mx, my);
+            return;
+        }
         width = window.width();
         height = window.height();
         lastX = mx;
@@ -384,7 +362,7 @@ public final class NetworkPage implements Page {
         sideHigh = switch (leaf) {
             case FINDER -> places(g, sx + 8, width - sx - 16, from, mx, my);
             case USAGE -> machine(g, sx + 8, width - sx - 16, from, mx, my);
-            case ORDER -> order(g, sx + 8, width - sx - 16, from, mx, my);
+            case ORDER -> words(g, of("order.pick"), sx + 8, from + 8, width - sx - 16, GraphPaint.TEXT) - from;
             case THEORY -> theory(g, sx + 8, width - sx - 16, from, mx, my);
         };
         g.unclip();
@@ -394,7 +372,7 @@ public final class NetworkPage implements Page {
         g.fill(0, HEAD - 1, width, 1, GraphPaint.LINE);
         int x = button(g, "< " + of("requests.back"), 6, 5, false, mx, my, () -> ask(NetworkDesk.BACK, null)) + 6;
         for (Leaf each : Leaf.values())
-            x = button(g, of(each.id + ".title"), x, 5, leaf == each, mx, my, () -> turn(each));
+            x = button(g, of(each == Leaf.ORDER ? "network.order" : each.id + ".title"), x, 5, leaf == each, mx, my, () -> turn(each));
         x = button(g, of("requests.title"), x, 5, false, mx, my, () -> ask(NetworkDesk.REQUESTS, null));
         if (!said.isEmpty())
             g.text(window.cut(said, width - x - 12), x + 6, 9, GraphPaint.ORANGE);
@@ -428,124 +406,6 @@ public final class NetworkPage implements Page {
         }
         out.add(text);
         return out;
-    }
-
-    // ── orders ──
-
-    private void order(Key what) {
-        ordered = what;
-        plan = null;
-        planning = false;
-        said = "";
-        side = 0;
-        amounting(true);
-    }
-
-    private void amounting(boolean on) {
-        if (on)
-            typing(false);
-        amounting = on;
-        amount.focus(on);
-        window.typing(on);
-    }
-
-    /** Null for what is no amount. */
-    private @Nullable BigInteger wanted() {
-        BigInteger n = ordered == null ? null : com.lumina.corelib.util.AmountParser.parseBaseUnits(amount.text(), Math.max(1, ordered.amountPerUnit()), java.math.RoundingMode.CEILING);
-        return n == null || n.signum() <= 0 || com.lumina.corelib.util.AmountParser.beyondLimit(n) ? null : n;
-    }
-
-    private void work() {
-        BigInteger wanted = wanted();
-        if (wanted == null)
-            return;
-        amounting(false);
-        plan = null;
-        planning = true;
-        said = "";
-        window.tell(new Data().putString(NetworkDesk.ASKED, NetworkDesk.PLAN).put(NetworkDesk.WHAT, window.write(ordered)).putString(NetworkDesk.AMOUNT, wanted.toString()).putBoolean(NetworkDesk.MOST, most));
-    }
-
-    /** Things to press that make only their steps be shown. */
-    private int traces(Brush g, List<Amount> all, String[] sign, int color, int x, int y, int w, int top, int mx, int my) {
-        int half = w >= 220 ? (w - 6) / 2 : w, n = w >= 220 ? 2 : 1;
-        for (int i = 0; i < all.size(); i++) {
-            Amount each = all.get(i);
-            int ax = x + i % n * (half + 6), ay = y + i / n * 19;
-            if (ay + 19 < top || ay > height)
-                continue;
-            row(g, ax, ay, half, 17, each.what.equals(traced), top, mx, my);
-            g.key(each.what, ax + 1, ay, 16);
-            sign(g, sign, ax + half - 10, ay + 5, color);
-            String text = brief(new BigInteger(each.amount), each.what);
-            g.text(window.cut(text + "  " + each.what.displayName(), half - 34), ax + 20, ay + 5, GraphPaint.TEXT);
-            press(ax, ay, half, 17, top, () -> traced = each.what.equals(traced) ? null : each.what);
-        }
-        return y + (all.size() + n - 1) / n * 19 + 4;
-    }
-
-    private static boolean has(List<Amount> all, Key what) {
-        return all.stream().anyMatch(a -> a.what.equals(what));
-    }
-
-    private int order(Brush g, int x, int w, int top, int mx, int my) {
-        int y = top + 8 - side, from = y;
-        if (ordered == null)
-            return words(g, of("order.pick"), x, y, w, GraphPaint.TEXT) - from;
-        g.key(ordered, x, y, 16);
-        g.text(window.cut(ordered.displayName(), w - 22), x + 22, y + 4, GraphPaint.TEXT);
-        y += 22;
-        BigInteger wanted = wanted();
-        GraphPaint.framed(g, x, y, Math.min(150, w), 16, 3, GraphPaint.FIELD, wanted == null ? GraphPaint.ORANGE : amounting ? GraphPaint.ACCENT : GraphPaint.LINE);
-        amount.draw(g, x + 5, y + 4, Math.min(150, w) - 10);
-        press(x, y, Math.min(150, w), 16, top, () -> amounting(true));
-        if (wanted != null && w > 170)
-            g.text(window.cut("= " + BigAmountFormat.fullForm(wanted, Math.max(1, ordered.amountPerUnit()), ordered.unit()), w - 156), x + 156, y + 4, GraphPaint.DIM);
-        y += 21;
-        int next = button(g, of("order.plan"), x, y, false, mx, my, this::work);
-        button(g, of(most ? "order.most_on" : "order.most_off"), next, y, most, mx, my, () -> most = !most);
-        y += 22;
-        if (planning)
-            return words(g, of("order.planning"), x, y, w, GraphPaint.DIM) - from;
-        if (plan == null)
-            return words(g, of("order.hint"), x, y, w, GraphPaint.DIM) - from;
-        Plan p = plan;
-        y = words(g, of(p.complete ? "order.complete" : p.fits ? "order.incomplete" : "order.too_big", brief(p.amount, p.what), String.format(Locale.ROOT, "%.0f", p.nanos / 1e6)), x, y, w, p.complete ? GraphPaint.TEXT : GraphPaint.ORANGE) + 2;
-        if (p.fits) {
-            next = x;
-            if (p.complete)
-                next = button(g, of("order.start"), next, y, true, mx, my, () -> ask(NetworkDesk.START, null));
-            else
-                next = button(g, of("order.force"), next, y, false, mx, my, () -> ask(NetworkDesk.FORCE, null));
-            y += 21;
-        }
-        if (!p.missing.isEmpty()) {
-            y = words(g, of("order.missing"), x, y, w, GraphPaint.ORANGE) + 2;
-            y = traces(g, p.missing, LACKS, GraphPaint.ORANGE, x, y, w, top, mx, my);
-        }
-        if (!p.used.isEmpty()) {
-            y = words(g, of("order.used"), x, y, w, GraphPaint.TEXT) + 2;
-            y = traces(g, p.used, OUT, GREY, x, y, w, top, mx, my);
-        }
-        if (!p.steps.isEmpty())
-            y = words(g, traced == null ? of("order.steps", p.steps.size()) : of("order.traced", traced.displayName()), x, y, w, GraphPaint.TEXT) + 2;
-        for (Step each : p.steps) {
-            if (traced != null && !has(each.in, traced) && !has(each.out, traced))
-                continue;
-            int start = y, inner = x + 8, wide = w - 12;
-            y += 4;
-            String runs = of("order.runs", BigAmountFormat.shortForm(new BigInteger(each.runs), 1, ""));
-            if (each.machine != null) {
-                g.key(each.machine, inner, y, 12);
-                g.text(window.cut(each.machine.displayName() + (each.lacksMachine ? "  " + of("order.no_machine") : ""), wide - 20 - window.width(runs)), inner + 15, y + 3, each.lacksMachine ? GraphPaint.ORANGE : GraphPaint.DIM);
-            }
-            right(g, runs, inner + wide, y + 3, GraphPaint.DIM);
-            y = things(g, each.in, inner, y + 15, wide, top, mx, my) - 2;
-            g.text("↓", inner + 4, y, GraphPaint.DIM);
-            y = things(g, each.out, inner, y + 10, wide, top, mx, my) + 2;
-            g.fill(x, start, 1, y - start - 3, each.lacksMachine ? GraphPaint.ORANGE : GraphPaint.LINE);
-        }
-        return y + 6 - from;
     }
 
     // ── where it is ──
@@ -768,12 +628,12 @@ public final class NetworkPage implements Page {
                 continue;
             n++;
             if (y + ROW > top && y < height) {
-                row(g, 6, y, sx - 16, ROW - 3, leaf == Leaf.ORDER ? each.equals(ordered) : theory != null && each.equals(theory.what), top, mx, my);
+                row(g, 6, y, sx - 16, ROW - 3, leaf == Leaf.THEORY && theory != null && each.equals(theory.what), top, mx, my);
                 g.key(each, 8, y, 16);
                 g.text(window.cut(each.displayName(), sx - 46), 28, y + 5, GraphPaint.TEXT);
                 press(6, y, sx - 16, ROW - 3, top, () -> {
                     if (leaf == Leaf.ORDER)
-                        order(each);
+                        ask(NetworkDesk.ORDER, each);
                     else
                         look(each);
                 });
@@ -805,15 +665,19 @@ public final class NetworkPage implements Page {
                 g.fill(at - 1, y - 1, wide, 18, GraphPaint.CARD_HOT);
             g.key(each.what, at, y, 16);
             g.text(text, at + 18, y + 5, GraphPaint.DIM);
-            press(at, y, wide, 17, top, () -> {
-                if (leaf == Leaf.ORDER)
-                    traced = each.what.equals(traced) ? null : each.what;
-                else
-                    look(each.what);
-            });
+            press(at, y, wide, 17, top, () -> look(each.what));
             at += wide + 4;
         }
         return y + 20;
+    }
+
+    /** Opens the graph, with one item's part of it or for the player to search. */
+    private void whole(Brush g, int x, int y, @Nullable Key start, int top, int mx, int my) {
+        if (y >= top)
+            button(g, of("theory.whole"), x, y, false, mx, my, () -> {
+                typing(false);
+                graph = new TheoryGraph(window, start, () -> graph = null);
+            });
     }
 
     private int theory(Brush g, int x, int w, int top, int mx, int my) {
@@ -822,14 +686,18 @@ public final class NetworkPage implements Page {
             y = words(g, of("theory.pick"), x, y, w, GraphPaint.TEXT) + 4;
             if (ready)
                 y = words(g, of("theory.filter.0", items) + "　" + of("theory.filter.1", patterns) + "　" + of("theory.filter.2", loops), x, y, w, GraphPaint.DIM) + 4;
-            return words(g, of("theory.prediction"), x, y, w, GraphPaint.DIM) - from;
+            y = words(g, of("theory.prediction"), x, y, w, GraphPaint.DIM) + 6;
+            whole(g, x, y, null, top, mx, my);
+            return y + 20 - from;
         }
         Theory t = theory;
         int left = x;
         if (!before.isEmpty())
             left = button(g, "<", x, y, false, mx, my, () -> ask(NetworkDesk.THEORY, before.pop()));
         g.key(t.what, left, y, 16);
-        g.text(window.cut(t.what.displayName(), x + w - left - 22), left + 22, y + 4, GraphPaint.TEXT);
+        int whole = window.width(of("theory.whole")) + 12;
+        g.text(window.cut(t.what.displayName(), x + w - left - 28 - whole), left + 22, y + 4, GraphPaint.TEXT);
+        whole(g, x + w - whole, y, t.what, top, mx, my);
         y += 22;
         if (!t.known)
             return words(g, of("theory.unknown"), x, y, w, GraphPaint.DIM) - from;
@@ -886,18 +754,30 @@ public final class NetworkPage implements Page {
     // ── the mouse and the keys ──
 
     private void typing(boolean on) {
-        if (on && amounting)
-            amounting(false);
         typing = on;
         search.focus(on);
         window.typing(on);
     }
 
     @Override
+    public void dragged(double x, double y, double dx, double dy) {
+        if (graph != null)
+            graph.dragged(dx, dy);
+    }
+
+    @Override
+    public void released(double x, double y) {
+        if (graph != null)
+            graph.released(x, y);
+    }
+
+    @Override
     public void pressed(double x, double y, int button) {
+        if (graph != null) {
+            graph.pressed(x, y, button);
+            return;
+        }
         boolean was = typing;
-        if (amounting)
-            amounting(false);
         // what was drawn last lies on top
         for (int i = presses.size() - 1; i >= 0; i--) {
             Spot p = presses.get(i);
@@ -914,6 +794,10 @@ public final class NetworkPage implements Page {
 
     @Override
     public void wheel(double x, double y, double up) {
+        if (graph != null) {
+            graph.wheel(x, y, up);
+            return;
+        }
         int by = (int) Math.round(-up * 24);
         if (lastX < split())
             scroll = Math.max(0, scroll + by);
@@ -923,11 +807,9 @@ public final class NetworkPage implements Page {
 
     @Override
     public void pressed(Page.Press key) {
-        if (amounting) {
-            if (key == Page.Press.ENTER)
-                work();
-            else
-                amount.pressed(key);
+        if (graph != null) {
+            graph.pressed(key);
+            return;
         }
         if (typing) {
             search.pressed(key);
@@ -937,8 +819,10 @@ public final class NetworkPage implements Page {
 
     @Override
     public void typed(String text) {
-        if (amounting)
-            amount.typed(text);
+        if (graph != null) {
+            graph.typed(text);
+            return;
+        }
         if (typing) {
             search.typed(text);
             scroll = 0;
@@ -947,9 +831,13 @@ public final class NetworkPage implements Page {
 
     @Override
     public boolean escaped() {
-        if (typing || amounting) {
+        if (graph != null) {
+            if (!graph.escaped())
+                graph = null;
+            return true;
+        }
+        if (typing) {
             typing(false);
-            amounting(false);
             return true;
         }
         ask(NetworkDesk.BACK, null);

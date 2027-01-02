@@ -41,6 +41,7 @@ public final class BlockPictures {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BesideScreen());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
     }
@@ -106,6 +107,7 @@ public final class BlockPictures {
         EffectRenderer.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Marks());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new VideoButton());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BesideScreen());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new SceneRenderer());
         ModelRegistry.registerModid(ModId.ID);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new BlockPictures(blocks));
@@ -182,6 +184,16 @@ public final class BlockPictures {
             if (block.spec.formed())
                 property(block, new Named("formed", "false"));      // only its picture is another one, never the world: see DressedModel
         }
+    }
+
+    // GTNHLib gives every block that has a model its own way to draw the item, each time all is read again; a
+    // crystal's item is a picture, which the game draws itself. To be called when GTNHLib listens already
+    static void flat(Blocks blocks) {
+        ((net.minecraft.client.resources.IReloadableResourceManager) net.minecraft.client.Minecraft.getMinecraft().getResourceManager()).registerReloadListener(read -> {
+            for (Block each : blocks.blocks)
+                if (each instanceof SpecBlock block && block.isBud())
+                    net.minecraftforge.client.MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(block), null);
+        });
     }
 
     @cpw.mods.fml.common.eventhandler.SubscribeEvent

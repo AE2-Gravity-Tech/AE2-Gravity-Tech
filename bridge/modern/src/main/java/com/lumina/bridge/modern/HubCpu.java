@@ -19,6 +19,12 @@ import java.util.function.ToLongFunction;
 
 /** The hub in AE2's list of CPUs. AE2 has one job on each, so the hub is one that is always free and one for each job. */
 public final class HubCpu implements ICraftingCPU {
+    /** AE2's status screen on the server. */
+    public interface Shown {
+        /** Null while it shows one of AE2's own. */
+        @Nullable HubCpu lumina$cpu();
+    }
+
     private final NetworkService engine;
     private final @Nullable NetworkJob job;
 

@@ -21,6 +21,10 @@ public interface Machine {
     default void save(Data out) {
     }
 
+    /** It was just placed by an item that keeps something: what {@link Items#with} put on it. */
+    default void placed(Data item) {
+    }
+
     /** It is in the world now: placed, or its chunk loaded. After {@link #load}. */
     default void started() {
     }

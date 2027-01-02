@@ -10,9 +10,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Something pointed out in the world, to be seen through walls: a box from one corner to the other, or a line between two places. */
-public record Mark(boolean line, double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
+/**
+ * Something pointed out in the world: a box from one corner to the other, or a line between two places.
+ *
+ * @param fill    how much its faces cover, to 255; {@code edge} its lines
+ * @param through seen through walls
+ */
+public record Mark(boolean line, double x0, double y0, double z0, double x1, double y1, double z1, int rgb, int fill, int edge, boolean through) {
     private static final double OUT = 0.004;
+    private static final int FILL = 0x38, EDGE = 0xE6;
+
+    public Mark(boolean line, double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
+        this(line, x0, y0, z0, x1, y1, z1, rgb, FILL, EDGE, true);
+    }
+
+    public Mark with(int fill, int edge, boolean through) {
+        return new Mark(line, x0, y0, z0, x1, y1, z1, rgb, fill, edge, through);
+    }
+
+    /** One side of a block. */
+    public static Mark face(Pos at, Face side, int rgb) {
+        int x = Math.max(side.dx, 0), y = Math.max(side.dy, 0), z = Math.max(side.dz, 0);
+        return new Mark(false, at.x() + x, at.y() + y, at.z() + z, at.x() + (side.dx == 0 ? 1 : x), at.y() + (side.dy == 0 ? 1 : y), at.z() + (side.dz == 0 ? 1 : z), rgb);
+    }
 
     /** The whole block. */
     public static Mark block(Pos at, int rgb) {
@@ -64,13 +84,21 @@ public record Mark(boolean line, double x0, double y0, double z0, double x1, dou
         SHOWN.put(data.getString("name"), new Shown(now, System.currentTimeMillis() + (long) data.getInt("ticks") * MILLIS_PER_TICK));
     }
 
+    private static List<Mark> held = List.of();
+
+    /** Besides those the server told of, until the next call. */
+    public static void now(List<Mark> marks) {
+        held = marks;
+    }
+
     public static List<Mark> shown() {
         if (SHOWN.isEmpty())
-            return List.of();
+            return held;
         long now = System.currentTimeMillis();
         SHOWN.values().removeIf(s -> now >= s.until);
         List<Mark> out = new ArrayList<>();
         SHOWN.values().forEach(s -> out.addAll(s.marks));
+        out.addAll(held);
         return out;
     }
 
@@ -79,6 +107,8 @@ public record Mark(boolean line, double x0, double y0, double z0, double x1, dou
     /** The corners of its faces, four for each, as x, y, z. */
     public double[][] faces() {
         double[][] c = corners();
+        if (!line && (x0 == x1 || y0 == y1 || z0 == z1))        // flat: the one face
+            return x0 == x1 ? new double[][]{c[0], c[3], c[7], c[4]} : y0 == y1 ? new double[][]{c[0], c[1], c[5], c[4]} : new double[][]{c[0], c[1], c[2], c[3]};
         int[] order = {0, 1, 2, 3, 5, 4, 7, 6, 4, 0, 3, 7, 1, 5, 6, 2, 3, 2, 6, 7, 4, 5, 1, 0};
         double[][] out = new double[line ? 0 : order.length][];
         for (int i = 0; i < out.length; i++)

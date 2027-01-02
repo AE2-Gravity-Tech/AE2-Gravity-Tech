@@ -16,7 +16,7 @@ public final class Twinstar {
         NetworkServices.set(NetworkEngine::new);
     }
 
-    static Platform platform() {
+    public static Platform platform() {
         return platform;
     }
 }

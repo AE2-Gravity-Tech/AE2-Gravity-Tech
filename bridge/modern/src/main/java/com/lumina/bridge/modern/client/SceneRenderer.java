@@ -51,7 +51,7 @@ final class SceneRenderer implements Canvas {
                 new float[]{turn.m01(), turn.m11(), turn.m21()}, SceneRenderer::blockPicture, id -> ModernLooks.seen(level, id));
     }
 
-    private static float @Nullable [] blockPicture(com.lumina.bridge.content.Structures.Block block) {
+    static float @Nullable [] blockPicture(com.lumina.bridge.content.Structures.Block block) {
         var state = com.lumina.bridge.modern.ModernStructures.state(block);
         if (state == null)
             return null;

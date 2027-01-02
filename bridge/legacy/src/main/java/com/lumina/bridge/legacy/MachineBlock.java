@@ -37,7 +37,9 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
                 && machine.machine().used(new LegacyPlayer(who), Face.values()[side]);
     }
 
-    private static void placed(TileEntity tile, EntityLivingBase placer) {
+    private static void placed(TileEntity tile, EntityLivingBase placer, ItemStack stack) {
+        if (tile instanceof MachineTile machine && placer instanceof EntityPlayerMP && stack.getTagCompound() != null)
+            machine.machine().placed(com.lumina.bridge.data.Nbt.fromNbt(stack.getTagCompound()));
         if (tile instanceof MachineTile machine && placer instanceof EntityPlayerMP player)
             machine.placedBy(player);
     }
@@ -51,7 +53,7 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     @Override
     public void onBlockPlacedBy(World world, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         super.onBlockPlacedBy(world, pos, state, placer, stack);
-        placed(world.getTileEntity(pos), placer);
+        placed(world.getTileEntity(pos), placer, stack);
     }
 
     @Override
@@ -75,7 +77,7 @@ final class MachineBlock extends SpecBlock implements ITileEntityProvider {
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
         super.onBlockPlacedBy(world, x, y, z, placer, stack);
-        placed(world.getTileEntity(x, y, z), placer);
+        placed(world.getTileEntity(x, y, z), placer, stack);
     }
 
     @Override

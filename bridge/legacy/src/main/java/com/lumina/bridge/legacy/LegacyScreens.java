@@ -168,7 +168,21 @@ public final class LegacyScreens implements IGuiHandler {
             CHANNEL.sendTo(packet, player);
     }
 
+    /** From the player's computer, for {@link com.lumina.bridge.screen.Beside}. */
+    static boolean ask(Data data) {
+        return PageLine.ask(new PageEnds(CHANNEL::sendToServer), data);
+    }
+
+    static void beside(EntityPlayerMP player, Data data) {
+        show(player, MARKS, com.lumina.bridge.screen.Beside.Line.wrap(data));
+    }
+
     private static void fromPlayer(EntityPlayerMP player, byte[] packet) {
+        if (PageLine.isAsk(packet, toPlayer(player), said -> {
+            if (!com.lumina.bridge.recipe.Gather.arrived(player.getUniqueID(), said, LegacyItems.INSTANCE::read))
+                OpenScreen.asked(player, said);
+        }))
+            return;
         if (!PageLine.isKey(packet, (key, at) -> Wearers.pressed(player, key.isEmpty() ? Wearers.PICKED : key, at)))
             PageLine.fromPlayer(player.getUniqueID(), packet);
     }
@@ -295,9 +309,10 @@ public final class LegacyScreens implements IGuiHandler {
         @Override
         public @Nullable IMessage onMessage(Shown packet, MessageContext context) {
             MachineGui.onThread(player -> {
-                if (packet.window == MARKS)
-                    Mark.read(packet.data);
-                else if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
+                if (packet.window == MARKS) {
+                    if (!com.lumina.bridge.screen.Beside.Line.told(packet.data))
+                        Mark.read(packet.data);
+                } else if (player.openContainer instanceof MachineContainer open && open.windowId == packet.window)
                     open.shown = packet.data;
                 else if (net.minecraft.client.Minecraft.getMinecraft().currentScreen instanceof TerminalGui gui && gui.inventorySlots.windowId == packet.window)
                     gui.shown = packet.data;

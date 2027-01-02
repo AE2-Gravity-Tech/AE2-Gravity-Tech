@@ -5,6 +5,7 @@ import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 
 /** What a {@link Page} can ask of the game it is open in. */
@@ -32,6 +33,16 @@ public interface Window {
 
     /** The player is about to type, or not any more: input methods and the game's own keys go by it. */
     void typing(boolean on);
+
+    /** Shift or Ctrl is down. */
+    default boolean isShifted() {
+        return false;
+    }
+
+    /** Into the bookmarks of the recipe viewer that is there; how many were new, -1 without one that can. */
+    default int bookmark(Collection<Key> keys) {
+        return -1;
+    }
 
     String clipboard();
 

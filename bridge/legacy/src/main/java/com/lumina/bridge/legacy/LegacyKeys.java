@@ -52,7 +52,10 @@ public final class LegacyKeys {
         //?} else {
         /*net.minecraft.client.entity.EntityClientPlayerMP player = mc.thePlayer;
         *///?}
-        if (event.phase != TickEvent.Phase.END || player == null)
+        if (event.phase != TickEvent.Phase.END)
+            return;
+        Held.tick();
+        if (player == null)
             return;
         keys.forEach((spec, key) -> {
             while (key.isPressed())

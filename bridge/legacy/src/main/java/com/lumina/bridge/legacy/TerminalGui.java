@@ -61,6 +61,8 @@ public final class TerminalGui extends GuiPatternTerm {
     /*TerminalGui(InventoryPlayer inventory, ITerminalHost host) {
         super(inventory, host, new TerminalContainer(inventory, host));
         view = view((TerminalHost) host);
+        if (cpw.mods.fml.common.Loader.isModLoaded("NotEnoughItems"))
+            NEILuminaConfig.fill();
     }
     *///?}
 

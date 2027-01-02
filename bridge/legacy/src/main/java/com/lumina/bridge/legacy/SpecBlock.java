@@ -319,6 +319,8 @@ public class SpecBlock extends Block implements Ours {
     public void getDrops(net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
         if (part(getMetaFromState(state)) > 0)
             return;
+        if (spec.nature().loot() == BlockSpec.Loot.NONE)
+            return;
         net.minecraft.item.ItemStack loot = Ours.loot(spec, fortune, world instanceof World in ? in.rand : RANDOM);
         drops.add(loot != null ? loot : new net.minecraft.item.ItemStack(this));
     }
@@ -535,7 +537,7 @@ public class SpecBlock extends Block implements Ours {
     public java.util.ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int number, int fortune) {
         ItemStack loot = Ours.loot(spec, fortune, world.rand);
         java.util.ArrayList<ItemStack> out = new java.util.ArrayList<>();
-        if (part(number) > 0)
+        if (part(number) > 0 || spec.nature().loot() == BlockSpec.Loot.NONE)
             return out;
         out.add(loot != null ? loot : new ItemStack(this));
         return out;
@@ -553,9 +555,11 @@ public class SpecBlock extends Block implements Ours {
 
     // ── one that is drawn by nothing but its effect ──
 
+    private static final int FLAT = 1;      // the game's number for flowers: their items are a picture, not a block
+
     @Override
     public int getRenderType() {
-        return isGhost() ? -1 : super.getRenderType();
+        return isGhost() ? -1 : isBud() ? FLAT : super.getRenderType();     // in the world its model is drawn whatever this says
     }
 
     // in the world only: the item is a cube

@@ -96,6 +96,10 @@ public interface Network {
     /** Tell the player who placed an order, if still online. */
     void tell(UUID player, Text message);
 
+    /** The same for what {@link com.lumina.bridge.screen.Beside} shows. */
+    default void show(UUID player, Data data) {
+    }
+
     // ── for saving: as the items they are ──
 
     Data writeKey(Key key);

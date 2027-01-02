@@ -73,9 +73,11 @@ final class TerminalDesk implements TerminalSite {
 
     /** @param ae2 writes the pattern into the slot, or does nothing when it lacks something */
     void write(List<NetworkPattern.@Nullable Stack> in, List<NetworkPattern.Stack> out, Runnable ae2) {
-        if (out.isEmpty() || in.stream().allMatch(java.util.Objects::isNull))
-            return;
         LegacyPlayer who = new LegacyPlayer(player);
+        if (out.isEmpty() || in.stream().allMatch(java.util.Objects::isNull)) {
+            terminal.unwritten(who, true);
+            return;
+        }
         Terminal.Writing wish = terminal.write(who, in, out);
         if (wish.refused())
             return;
@@ -86,7 +88,8 @@ final class TerminalDesk implements TerminalSite {
             into.accept(Stacks.of(wish.instead() != null ? wish.instead() : plain(now), 1));
             if (terminal.written(who, Stacks.key(slot.get())))
                 into.accept(Stacks.EMPTY);
-        }
+        } else
+            terminal.unwritten(who, false);
         last = Stacks.key(slot.get());
         writing = false;
         container.detectAndSendChanges();

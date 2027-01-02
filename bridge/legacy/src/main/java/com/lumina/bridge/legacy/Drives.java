@@ -125,8 +125,11 @@ final class Drives {
         for (Class<? extends IGridHost> kind : grid.getMachinesClasses())
             if (Ae2Node.class.isAssignableFrom(kind))
                 for (IGridNode node : grid.getMachines(kind))
-                    if (node.isActive() && ((Ae2Node) node.getMachine()).spec.source() != null)
+                    if (node.isActive() && ((Ae2Node) node.getMachine()).spec.source() != null) {
                         endless.add(((Ae2Node) node.getMachine()).spec.source().storage()::isEndless);
+                        if (((Ae2Node) node.getMachine()).spec.source().storage() instanceof IBigStorage exact)
+                            big.add(new Exact(exact));
+                    }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

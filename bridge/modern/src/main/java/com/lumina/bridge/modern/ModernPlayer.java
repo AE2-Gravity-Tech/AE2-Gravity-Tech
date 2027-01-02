@@ -171,6 +171,16 @@ record ModernPlayer(ServerPlayer player) implements Player {
     }
 
     @Override
+    public void beside(com.lumina.bridge.data.Data data) {
+        ModernScreens.beside(player, data);
+    }
+
+    @Override
+    public com.lumina.bridge.Pos at() {
+        return com.lumina.bridge.Positions.of(player.blockPosition());
+    }
+
+    @Override
     public boolean isSneaking() {
         return player.isShiftKeyDown();
     }

@@ -35,6 +35,8 @@ import com.gtnewhorizon.gtnhlib.client.model.BakedModelQuadContext;
 import com.gtnewhorizon.gtnhlib.client.model.baked.BakedModel;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelDeserializer.Position;
 import com.gtnewhorizon.gtnhlib.client.model.loading.ModelRegistry;
+import com.gtnewhorizon.gtnhlib.client.model.loading.ResourceLoc;
+import com.gtnewhorizon.gtnhlib.client.model.unbaked.JSONModel;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuad;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.ModelQuadView;
 import com.gtnewhorizon.gtnhlib.client.renderer.cel.model.quad.properties.ModelQuadFacing;
@@ -142,6 +144,8 @@ final class DressedModel extends BakedModelWrapper<IBakedModel> {
 
     static BakedModel of(net.minecraft.block.Block block, BakedModelQuadContext context) {
         BakedModel plain = ModelRegistry.getBakedModel(context.getBlockState());
+        if (context instanceof BakedModelQuadContext.Item)
+            return block instanceof SpecBlock ours && ours.isBud() ? plain : Held.of(block);        // a crystal's is a FlatItem
         Dress dress = context instanceof BakedModelQuadContext.World in ? LegacyLooks.dress(in.getWorld(), in.getX(), in.getY(), in.getZ(), block) : null;
         if (dress == null)
             return plain;
@@ -190,6 +194,68 @@ final class DressedModel extends BakedModelWrapper<IBakedModel> {
             quad.setTexV(i, picture.getInterpolatedV(piece.uv()[i * 2 + 1] * DEPTH));
         }
         return quad;
+    }
+
+    // as an item: from the item's own file, which GTNHLib passes over for the block's. In a slot it would also
+    // show the back, a quarter turn from where the newer versions have it: so the model is turned, for its shades
+    // to turn with it, and the other ways to hold it turn back
+    private static final class Held implements BakedModel {
+        private static final int QUARTER = 90;
+        private static final Map<net.minecraft.block.Block, Held> ALL = new HashMap<>();
+
+        private final JSONModel from;
+        private final BakedModel plain;
+        private final Map<ModelQuadFacing, List<ModelQuadView>> turned = new EnumMap<>(ModelQuadFacing.class);
+
+        private Held(JSONModel from) {
+            this.from = from;
+            plain = from.bake();
+        }
+
+        static Held of(net.minecraft.block.Block block) {
+            JSONModel from = ModelRegistry.getJSONModel(new ResourceLoc.ModelLoc(ModId.ID, "item/" + Ours.of(block).id()));
+            Held held = ALL.get(block);
+            if (held == null || held.from != from)      // another one each time the pictures are read again
+                ALL.put(block, held = new Held(from));
+            return held;
+        }
+
+        @Override
+        public List<ModelQuadView> getQuads(BakedModelQuadContext context) {
+            List<ModelQuadView> out = turned.get(context.getQuadFacing());
+            if (out == null) {
+                out = new ArrayList<>();
+                for (ModelQuadView quad : plain.getQuads(context))
+                    out.add(turned(quad));
+                turned.put(context.getQuadFacing(), out);
+            }
+            return out;
+        }
+
+        // north to the east
+        private static ModelQuadView turned(ModelQuadView quad) {
+            ModelQuad out = new ModelQuad(quad);
+            for (int i = 0; i < 4; i++) {
+                out.setX(i, 1 - quad.getZ(i));
+                out.setZ(i, quad.getX(i));
+            }
+            return out;
+        }
+
+        @Override
+        public Position.ModelDisplay getDisplay(Position position, BakedModelQuadContext context) {
+            Position.ModelDisplay display = plain.getDisplay(position, context);
+            if (position == Position.GUI)
+                return display;
+            org.joml.Vector3f turn = new org.joml.Vector3f(display.rotation());
+            turn.y += QUARTER;
+            return new Position.ModelDisplay(turn, display.translation(), display.scale());
+        }
+
+        @Override
+        public IIcon getParticle(BakedModelQuadContext context) {
+            return plain.getParticle(context);
+        }
     }
 }
 *///?}

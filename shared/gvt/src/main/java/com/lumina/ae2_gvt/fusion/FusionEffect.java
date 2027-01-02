@@ -10,7 +10,8 @@ import com.lumina.bridge.effect.EffectSpec;
  * shader's work, fusion_plasma.fsh, on one square through its middle that faces the eye: what stands before the middle hides it, what is behind is seen through its light.
  */
 final class FusionEffect implements Effect {
-    static final EffectSpec SPEC = new EffectSpec("fusion_plasma", 12, 40, new FusionEffect());
+    /** It looks the same from all sides, and the shader is told where the eye is. */
+    static final EffectSpec SPEC = new EffectSpec("fusion_plasma", 12, 40, new FusionEffect(), false);
 
     /** For the shader. */
     private static final int RING = 0, DISC = 1, LIGHT = 2, FULL = 255;

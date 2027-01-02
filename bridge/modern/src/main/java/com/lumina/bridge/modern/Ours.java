@@ -61,6 +61,8 @@ interface Ours {
     /** So there is no loot table to keep for each version. */
     static List<ItemStack> drops(BlockSpec spec, Block block, int count, LootParams.Builder with) {
         BlockSpec.Loot loot = spec.nature().loot();
+        if (loot == BlockSpec.Loot.NONE)
+            return List.of();
         if (loot == null || loot.silk() && level(Enchantments.SILK_TOUCH, with) > 0)
             return List.of(new ItemStack(block, count));
         int more = loot.fortune() ? level(Enchantments

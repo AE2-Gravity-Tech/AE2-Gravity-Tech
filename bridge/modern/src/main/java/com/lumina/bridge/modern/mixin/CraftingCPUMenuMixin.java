@@ -23,7 +23,7 @@ import java.util.Map;
 
 /** AE2's crafting status screen knows only its own CPUs: for one of the hub's, what it shows and its buttons come from here. */
 @Mixin(value = CraftingCPUMenu.class, remap = false)
-public abstract class CraftingCPUMenuMixin extends AEBaseMenu {
+public abstract class CraftingCPUMenuMixin extends AEBaseMenu implements HubCpu.Shown {
     /** The job is sent whole, so not every tick. */
     @Unique
     private static final int lumina$EVERY = 5;
@@ -37,6 +37,11 @@ public abstract class CraftingCPUMenuMixin extends AEBaseMenu {
 
     private CraftingCPUMenuMixin(MenuType<?> type, int id, Inventory inventory, Object host) {
         super(type, id, inventory, host);
+    }
+
+    @Override
+    public HubCpu lumina$cpu() {
+        return lumina$cpu;
     }
 
     @Inject(method = "setCPU", at = @At("HEAD"))

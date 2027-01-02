@@ -22,18 +22,19 @@ import java.util.function.BiConsumer;
  * @param exact what was asked for, of any size
  * @param fits  whether the hub has the capacity for it
  * @param nanos elapsed time including network capture, queueing and planning
+ * @param stages of it: reading the stock, waiting, bringing the patterns up to date, planning
  */
 public record Planned(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long nanos,
-                      @Nullable HubState.Prepared prepared, Amount total) implements NetworkOrder {
+                      @Nullable HubState.Prepared prepared, Amount total, long[] stages) implements NetworkOrder {
     public Planned(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long nanos) {
         this(what, exact, plan, snapshot, index, fits, nanos, null,
-                fits ? EngineJob.totalOf(index, plan, snapshot) : Amount.ZERO);
+                fits ? EngineJob.totalOf(index, plan, snapshot) : Amount.ZERO, new long[0]);
     }
 
-    static Planned prepare(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long start) {
+    static Planned prepare(Key what, Amount exact, Plan plan, Snapshot snapshot, KeyIndex index, boolean fits, long start, long[] stages) {
         HubState.Prepared prepared = fits ? new HubState.Prepared(plan, snapshot) : null;
         Amount total = fits ? EngineJob.totalOf(index, plan, snapshot) : Amount.ZERO;
-        return new Planned(what, exact, plan, snapshot, index, fits, System.nanoTime() - start, prepared, total);
+        return new Planned(what, exact, plan, snapshot, index, fits, System.nanoTime() - start, prepared, total, stages);
     }
 
     /** What the plan makes: with "as many as there is material for" that may be less than was asked. */

@@ -127,9 +127,97 @@ public final class JeiPages implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         opened = runtime;
+        com.lumina.bridge.recipe.Gather.viewer = () -> opened == null ? null : new Walk(opened);
         List<ItemStack> marks = ViewerSide.marks();
         if (!marks.isEmpty())
             runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, marks);
+    }
+
+    /** False before JEI is ready. */
+    public static boolean bookmark(java.util.Collection<com.lumina.bridge.key.Key> keys, java.util.Set<com.lumina.bridge.key.Key> added) {
+        if (opened == null)
+            return false;
+        for (com.lumina.bridge.key.Key key : keys)
+            opened.getIngredientManager().createTypedIngredient(VanillaTypes.ITEM_STACK, ViewerSide.stack(key)).ifPresent(each -> {
+                if (!opened.getBookmarkManager().contains(each) && opened.getBookmarkManager().add(each))
+                    added.add(key);
+            });
+        return true;
+    }
+
+    /** All recipes JEI shows, for who works on the engine. */
+    private static final class Walk implements com.lumina.bridge.recipe.Gather.Walk {
+        /** Those of the crafting table and the stonecutter come from the server; the others make nothing, or not always the same. */
+        private static final java.util.Set<ResourceLocation> WITHOUT = java.util.Set.of(mezz.jei.api.constants.RecipeTypes.CRAFTING.getUid(), mezz.jei.api.constants.RecipeTypes.STONECUTTING.getUid(),
+                mezz.jei.api.constants.RecipeTypes.INFORMATION.getUid(), mezz.jei.api.constants.RecipeTypes.FUELING.getUid(), mezz.jei.api.constants.RecipeTypes.COMPOSTING.getUid(),
+                mezz.jei.api.constants.RecipeTypes.ANVIL.getUid());
+        private final IJeiRuntime of;
+        private final java.util.Iterator<IRecipeCategory<?>> categories;
+        private IRecipeCategory<?> category;
+        private java.util.Iterator<?> recipes = java.util.Collections.emptyIterator();
+
+        Walk(IJeiRuntime of) {
+            this.of = of;
+            categories = of.getRecipeManager().createRecipeCategoryLookup().get().toList().iterator();
+        }
+
+        @Override
+        public boolean step(java.util.function.Consumer<com.lumina.bridge.recipe.Gather.Shown> to, Map<String, Integer> skipped) {
+            if (recipes.hasNext()) {
+                one(category, recipes.next(), to, skipped);
+                return true;
+            }
+            if (!categories.hasNext())
+                return false;
+            category = categories.next();
+            List<?> all = of.getRecipeManager().createRecipeLookup(category.getRecipeType()).get().toList();
+            if (!WITHOUT.contains(category.getRecipeType().getUid()))
+                recipes = all.iterator();
+            else if (!all.isEmpty())
+                skipped.merge(category.getRecipeType().getUid().toString(), all.size(), Integer::sum);
+            return true;
+        }
+
+        @SuppressWarnings("unchecked")
+        private <T> void one(IRecipeCategory<T> in, Object recipe, java.util.function.Consumer<com.lumina.bridge.recipe.Gather.Shown> to, Map<String, Integer> skipped) {
+            String uid = in.getRecipeType().getUid().toString();
+            ResourceLocation id;
+            try {
+                id = in.getRegistryName((T) recipe);
+            } catch (RuntimeException e) {
+                id = null;
+            }
+            var laid = of.getRecipeManager().createRecipeLayoutDrawable(in, (T) recipe, of.getJeiHelpers().getFocusFactory().getEmptyFocusGroup());
+            if (laid.isEmpty())
+                skipped.merge(uid, 1, Integer::sum);
+            else
+                to.accept(new com.lumina.bridge.recipe.Gather.Shown(id == null ? null : id.toString(), uid, slots(laid.get().getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT)),
+                        slots(laid.get().getRecipeSlotsView().getSlotViews(RecipeIngredientRole.OUTPUT))));
+        }
+
+        /** Items and fluids; a slot with anything else is empty. */
+        private static List<List<Stack>> slots(List<mezz.jei.api.gui.ingredient.IRecipeSlotView> views) {
+            List<List<Stack>> out = new ArrayList<>();
+            for (var view : views) {
+                if (view.isEmpty())
+                    continue;
+                List<Stack> options = new ArrayList<>();
+                view.getAllIngredients().limit(com.lumina.bridge.recipe.Gather.MOST_OPTIONS).forEach(each -> {
+                    ItemStack item = each.getIngredient(VanillaTypes.ITEM_STACK).orElse(ItemStack.EMPTY);
+                    //? if >=1.21 {
+                    FluidStack fluid = each.getIngredient(NeoForgeTypes.FLUID_STACK).orElse(FluidStack.EMPTY);
+                    //?} else {
+                    /*FluidStack fluid = each.getIngredient(ForgeTypes.FLUID_STACK).orElse(FluidStack.EMPTY);
+                    *///?}
+                    if (!item.isEmpty())
+                        options.add(new Stack(com.lumina.bridge.key.Keys.of(appeng.api.stacks.AEItemKey.of(item)), item.getCount()));
+                    else if (!fluid.isEmpty())
+                        options.add(new Stack(com.lumina.bridge.key.Keys.of(AEFluidKey.of(fluid)), fluid.getAmount()));
+                });
+                out.add(options);
+            }
+            return out;
+        }
     }
 
     private static ItemStack item(String id) {
@@ -173,7 +261,11 @@ public final class JeiPages implements IModPlugin {
 
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, Shown recipe, IFocusGroup focuses) {
+            List<ItemStack> also = recipe.also().stream().map(each -> ViewerSide.stack(each.key())).toList();
+            if (!also.isEmpty())
+                builder.addInvisibleIngredients(RecipeIngredientRole.INPUT).addItemStacks(also);
             for (RecipePage.Slot each : recipe.slots()) {
+                boolean tells = recipe.live() != null && each == recipe.slots().get(0);
                 IRecipeSlotBuilder slot = builder.addSlot(each.role() == Role.OUT ? RecipeIngredientRole.OUTPUT : each.role() == Role.KEPT ? RecipeIngredientRole.CATALYST : RecipeIngredientRole.INPUT, each.x() + 1, each.y() + 1);
                 List<ItemStack> items = new ArrayList<>();
                 List<FluidStack> fluids = new ArrayList<>();
@@ -195,11 +287,11 @@ public final class JeiPages implements IModPlugin {
                 Stack first = each.options().get(0);
                 if (first.amount() > 1)
                     slot.setOverlay(new Amount(Shapes.brief(first.key(), first.amount())), 0, 0);
-                if (first.amount() >= 1000 || !each.hint().isEmpty())
+                if (first.amount() >= 1000 || !each.hint().isEmpty() || tells)
                     slot.addRichTooltipCallback((view, tooltip) -> {
                         if (first.amount() >= 1000)
                             tooltip.add(Component.literal("× " + java.text.NumberFormat.getInstance().format(first.amount() / Math.max(1, first.key().amountPerUnit())) + first.key().unit()));
-                        for (Text line : each.hint())
+                        for (Text line : tells ? recipe.live().first() : each.hint())
                             tooltip.add(ViewerSide.component(line));
                     });
             }
@@ -208,12 +300,38 @@ public final class JeiPages implements IModPlugin {
         @Override
         public void draw(Shown recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
             recipe.draw(ViewerSide.canvas(graphics));
+            if (recipe.live() != null)
+                recipe.live().draw(ViewerSide.canvas(graphics), mouseX, mouseY, ViewerSide.isDown(), true);
+        }
+
+        @Override
+        public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, Shown recipe, IFocusGroup focuses) {
+            if (recipe.live() != null)
+                builder.addGuiEventListener(new mezz.jei.api.gui.inputs.IJeiGuiEventListener() {
+                    @Override
+                    public net.minecraft.client.gui.navigation.ScreenRectangle getArea() {
+                        return new net.minecraft.client.gui.navigation.ScreenRectangle(0, 0, page.width(), page.height());
+                    }
+
+                    //? if >=1.21 {
+                    @Override
+                    public boolean mouseScrolled(double x, double y, double across, double by) {
+                    //?} else {
+                    /*@Override
+                    public boolean mouseScrolled(double x, double y, double by) {
+                    *///?}
+                        return recipe.live().scrolled(x, y, by, net.minecraft.client.gui.screens.Screen.hasShiftDown());
+                    }
+                });
         }
 
         @Override
         public void getTooltip(ITooltipBuilder tooltip, Shown recipe, IRecipeSlotsView slots, double mouseX, double mouseY) {
             for (Text line : recipe.hint(mouseX, mouseY))
                 tooltip.add(ViewerSide.component(line));
+            if (recipe.live() != null)
+                for (Text line : recipe.live().hint(mouseX, mouseY, true))
+                    tooltip.add(ViewerSide.component(line));
         }
     }
 

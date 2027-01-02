@@ -60,10 +60,14 @@ public final class Hub {
         registrar.block(stone("hub_helix_white").withLight(12).withFormedLook());
         registrar.block(stone("hub_ring").withLight(15).asBand().withFormedLook());
         registrar.block(stone("hub_pillar").withLight(10).turned(Turn.AXIS).withFormedLook());
+        registrar.block(forTests("dummy_twinstar_cpu").withMachine(TestCpu::new));
+        registrar.screen(TestCpu.SCREEN);
+        registrar.page(TestCpuPage.PAGE);
         registrar.screen(HubPanel.SCREEN);
         registrar.page(HubPanel.PATTERN_GRAPH);
         registrar.page(HubPanel.STOCK_REQUESTS);
         registrar.page(HubPanel.NETWORK);
+        registrar.page(HubPanel.ORDER);
         registrar.command("gvt hub build", HubStructure.BUILD);
         registrar.command("gvt hub clear", HubStructure.CLEAR);
     }
@@ -71,6 +75,11 @@ public final class Hub {
     /** A machine's block. */
     public static BlockSpec metal(String id) {
         return BlockSpec.of(id, TAB, Material.METAL, 2.2f, 11f);
+    }
+
+    /** In no tab of the creative inventory: a test fetches it with the game's command. */
+    public static BlockSpec forTests(String id) {
+        return BlockSpec.of(id, "tests", Material.METAL, 2.2f, 11f);
     }
 
     private static BlockSpec frame(String id) {

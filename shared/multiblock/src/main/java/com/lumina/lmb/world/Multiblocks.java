@@ -54,6 +54,11 @@ public final class Multiblocks {
         STANDS_FOR.put(definition.id(), standsFor);
     }
 
+    /** All kinds there are. */
+    public static Collection<Definition<Block>> definitions() {
+        return DEFINITIONS.values();
+    }
+
     /** The structure whose controller is at {@code pos}; null when there is none. */
     public static @Nullable Instance<Block> at(World world, Pos pos) {
         Level level = LEVELS.get(world);
@@ -97,6 +102,11 @@ public final class Multiblocks {
             for (Problem p : LEVELS.get(world).engine.problems(structure, most))
                 out.add(p.type() + " " + p.role() + " at " + com.lumina.lmb.core.Pos.str(p.pos()) + ": " + game.at(world, new Pos(p.pos())));
         return out;
+    }
+
+    /** The library's own view of a world, for those who work on it. */
+    public static Engine<Block> engine(World world) {
+        return LEVELS.get(world).engine;
     }
 
     /** All in a world, formed or not. */

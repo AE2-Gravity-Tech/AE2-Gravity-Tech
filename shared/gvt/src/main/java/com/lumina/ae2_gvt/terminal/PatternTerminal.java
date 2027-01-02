@@ -116,7 +116,8 @@ public final class PatternTerminal implements Terminal {
 
     /** What there is to know of the network; the page of what is to be in stock leads back to it. */
     private void network(Player player) {
-        site.open(player, HubPanel.NETWORK, new NetworkDesk(this::network, site::open, who -> site.open(who, HubPanel.STOCK_REQUESTS, new RequestDesk(this::network, this::network))));
+        site.open(player, HubPanel.NETWORK, new NetworkDesk(this::network, site::open, who -> site.open(who, HubPanel.STOCK_REQUESTS, new RequestDesk(this::network, this::network)),
+                (who, what) -> HubPanel.order(who, what, this::network, this::network)));
     }
 
     @Override
@@ -152,6 +153,11 @@ public final class PatternTerminal implements Terminal {
             case NO_ROOM -> Text.of(SAID + "full");
         });
         return stored == NetworkEngine.Stored.DONE;
+    }
+
+    @Override
+    public void unwritten(Player player, boolean empty) {
+        player.hint(Text.of(SAID + (empty ? "empty" : "no_blank")));
     }
 
     /** False when the pattern is for that machine already. What else is attached to it stays. */

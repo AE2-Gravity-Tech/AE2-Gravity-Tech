@@ -12,6 +12,7 @@ import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.PartSpec;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.content.TabSpec;
 import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 
@@ -37,8 +38,14 @@ public final class Blocks implements Registrar {
     /** Parts of AE2's cables, and wireless terminals of AE2. */
     final List<PartItem> parts = new ArrayList<>();
     final List<TerminalItem> carried = new ArrayList<>();
-    private final Map<String, CreativeTabs> tabs = new HashMap<>();
+    private final List<Tab> tabs = new ArrayList<>();
     final Map<String, Command> commands = new LinkedHashMap<>();
+    final Map<String, com.lumina.bridge.content.Typed> typed = new LinkedHashMap<>();
+
+    @Override
+    public void typed(String words, com.lumina.bridge.content.Typed run) {
+        typed.put(words, run);
+    }
 
     static java.util.Collection<Block> all() {
         return BY_SPEC.values();
@@ -49,11 +56,27 @@ public final class Blocks implements Registrar {
     }
 
     @Override
+    public void tab(TabSpec spec) {
+        tabs.add(new Tab(spec));
+    }
+
+    /** The first that lists it, else the one it says it belongs in. */
+    private @org.jetbrains.annotations.Nullable CreativeTabs tab(String id, @org.jetbrains.annotations.Nullable String own) {
+        Tab out = null;
+        for (Tab tab : tabs)
+            if (own != null && tab.spec.items().contains(id))
+                return tab;
+            else if (tab.spec.id().equals(own))
+                out = tab;
+        return out;
+    }
+
+    @Override
     public void block(BlockSpec spec) {
         Block block = Ours.make(spec);
         BY_SPEC.put(spec, block);
         if (spec.tab() != null)
-            block.setCreativeTab(tabs.computeIfAbsent(spec.tab(), tab -> new Tab(tab, block)));
+            block.setCreativeTab(tab(spec.id(), spec.tab()));
         blocks.add(block);
         LegacyLooks.ROOM.add(ModId.ID + ":" + spec.id(), spec);
         //? if <1.8 {
@@ -63,7 +86,7 @@ public final class Blocks implements Registrar {
         } else if (spec.tab() == null)
             GameRegistry.registerBlock(block, null, spec.id());
         else
-            GameRegistry.registerBlock(block, spec.id());
+            GameRegistry.registerBlock(block, block instanceof SpecBlock ours && ours.isBud() ? FlatItem.class : ItemBlock.class, spec.id());
         *///?}
     }
 
@@ -83,7 +106,7 @@ public final class Blocks implements Registrar {
     }
 
     private void add(String id, String tab, Item item) {
-        item.setCreativeTab(tabs.get(tab));       // a tab begins with a block
+        item.setCreativeTab(tab(id, tab));
         items.put(id, item);
         //? if >=1.8 {
         item.setTranslationKey(ModId.ID + "." + id);
@@ -130,7 +153,7 @@ public final class Blocks implements Registrar {
     public void controller(com.lumina.bridge.content.ControllerSpec spec) {
         OwnController block = new OwnController(spec);
         controllers.add(block);
-        block.setCreativeTab(tabs.get(spec.tab()));
+        block.setCreativeTab(tab(spec.id(), spec.tab()));
         //? if >=1.8 {
         block.setTranslationKey(ModId.ID + "." + spec.id());
         //?} else {
@@ -244,24 +267,61 @@ public final class Blocks implements Registrar {
     }
     //?}
 
-    /** A tab's picture is its first block. */
-    private static final class Tab extends CreativeTabs {
-        private final Block first;
+    private static @org.jetbrains.annotations.Nullable Item named(String id) {
+        //? if >=1.8 {
+        return Item.REGISTRY.getObject(new ResourceLocation(ModId.ID, id));
+        //?} else {
+        /*return GameRegistry.findItem(ModId.ID, id);
+        *///?}
+    }
 
-        Tab(String name, Block first) {
-            super(name);
-            this.first = first;
+    private static final class Tab extends CreativeTabs {
+        private final TabSpec spec;
+
+        Tab(TabSpec spec) {
+            super(spec.id());
+            this.spec = spec;
+        }
+
+        /** Those it lists, then those that only say they belong here. */
+        private void fill(List<ItemStack> to, List<ItemStack> own) {
+            java.util.Set<Item> listed = new java.util.HashSet<>();
+            for (String id : spec.items()) {
+                Item item = named(id);
+                if (item != null && listed.add(item))
+                    to.add(new ItemStack(item));
+            }
+            for (ItemStack each : own)
+                if (!listed.contains(each.getItem()))
+                    to.add(each);
         }
 
         //? if >=1.8 {
         @Override
         public ItemStack createIcon() {
-            return new ItemStack(first);
+            return new ItemStack(named(spec.icon()));
+        }
+
+        @Override
+        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+        public void displayAllRelevantItems(net.minecraft.util.NonNullList<ItemStack> to) {
+            net.minecraft.util.NonNullList<ItemStack> own = net.minecraft.util.NonNullList.create();
+            super.displayAllRelevantItems(own);
+            fill(to, own);
         }
         //?} else {
         /*@Override
         public Item getTabIconItem() {
-            return Item.getItemFromBlock(first);
+            return named(spec.icon());
+        }
+
+        @Override
+        @cpw.mods.fml.relauncher.SideOnly(cpw.mods.fml.relauncher.Side.CLIENT)
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public void displayAllReleventItems(List to) {
+            List<ItemStack> own = new ArrayList<>();
+            super.displayAllReleventItems(own);
+            fill(to, own);
         }
         *///?}
     }

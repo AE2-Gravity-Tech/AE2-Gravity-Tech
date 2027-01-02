@@ -4,6 +4,7 @@ import com.lumina.bridge.content.Player;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.key.Key;
+import com.lumina.bridge.network.Ordering;
 import com.lumina.bridge.port.ItemSlots;
 import com.lumina.bridge.screen.PageSpec;
 import com.lumina.bridge.screen.Panel;
@@ -12,11 +13,17 @@ import com.lumina.twinstar.client.graph.PatternGraphPage;
 import com.lumina.twinstar.client.graph.StockRequestPage;
 import com.lumina.twinstar.network.GraphDesk;
 import com.lumina.twinstar.client.graph.NetworkPage;
+import com.lumina.twinstar.client.order.OrderPage;
 import com.lumina.twinstar.network.NetworkDesk;
+import com.lumina.twinstar.network.NetworkEngine;
+import com.lumina.twinstar.network.OrderDesk;
 import com.lumina.twinstar.network.RequestDesk;
+import org.jetbrains.annotations.Nullable;
 
 import java.math.BigInteger;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** The controller's screen, on the server: the two units, a window over the patterns, and what the hub says of itself. */
 public final class HubPanel implements Panel {
@@ -32,18 +39,78 @@ public final class HubPanel implements Panel {
 
     /** The network's patterns and what is attached to them; back leads here again. */
     public static final PageSpec PATTERN_GRAPH = new PageSpec("pattern_graph",
-            site -> new GraphDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site)), PatternGraphPage::new);
+            site -> new GraphDesk(() -> host(site).engine(), player -> host(site).open(player)), PatternGraphPage::new);
 
     /** What the network is to have in stock; back leads to {@link #NETWORK}. */
     public static final PageSpec STOCK_REQUESTS = new PageSpec("stock_requests",
-            site -> new RequestDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> network(player, site)), StockRequestPage::new);
+            site -> new RequestDesk(() -> host(site).engine(), player -> network(player, site)), StockRequestPage::new);
 
     /** What there is to know of the network. */
     public static final PageSpec NETWORK = new PageSpec("network",
-            site -> new NetworkDesk(() -> ((TwinStarHub) site.world().machine(site.pos())).engine(), player -> player.open(SCREEN, site), player -> player.open(STOCK_REQUESTS, site)), NetworkPage::new);
+            site -> new NetworkDesk(() -> host(site).engine(), player -> host(site).open(player), player -> player.open(STOCK_REQUESTS, site),
+                    (player, what) -> order(player, what, () -> host(site).engine(), who -> network(who, site))), NetworkPage::new);
+
+    /** An order, always with a desk of its own. */
+    public static final PageSpec ORDER = new PageSpec("order", site -> {
+        throw new IllegalStateException("for what?");
+    }, OrderPage::new);
+
+    private static HubHost host(com.lumina.bridge.content.Site site) {
+        return (HubHost) site.world().machine(site.pos());
+    }
 
     private static void network(Player player, com.lumina.bridge.content.Site site) {
         player.open(NETWORK, site);
+    }
+
+    /** For what is picked at a terminal of AE2's. */
+    public static void order(Player player, Key what, long amount, Ordering.Origin from) {
+        Supplier<@Nullable NetworkEngine> network = () -> engine(from);
+        player.open(ORDER, new OrderDesk(network, what, amount, true, new OrderDesk.Ways() {
+            @Override
+            public void back(Player who) {
+                from.back(who);
+            }
+
+            @Override
+            public void original(Player who) {
+                from.original(who);
+            }
+
+            @Override
+            public void theory(Player who) {
+                who.open(NETWORK, network(network, what, each -> order(each, what, amount, from)));
+            }
+        }));
+    }
+
+    /** For what is picked on the network's own page. */
+    public static void order(Player player, Key what, Supplier<@Nullable NetworkEngine> network, Consumer<Player> back) {
+        player.open(ORDER, new OrderDesk(network, what, 1, false, new OrderDesk.Ways() {
+            @Override
+            public void back(Player who) {
+                back.accept(who);
+            }
+
+            @Override
+            public void original(Player who) {
+            }
+
+            @Override
+            public void theory(Player who) {
+                who.open(NETWORK, network(network, what, each -> order(each, what, network, back)));
+            }
+        }));
+    }
+
+    /** What there is to know of a network that is not asked at a hub or a terminal of ours. */
+    static NetworkDesk network(Supplier<@Nullable NetworkEngine> network, @Nullable Key shown, Consumer<Player> back) {
+        Consumer<Player> again = who -> who.open(NETWORK, network(network, null, back));
+        return new NetworkDesk(network, back, who -> who.open(STOCK_REQUESTS, new RequestDesk(network, again)), (who, what) -> order(who, what, network, again), shown);
+    }
+
+    private static @Nullable NetworkEngine engine(Ordering.Origin from) {
+        return from.network() instanceof NetworkEngine engine ? engine : null;
     }
 
     private final TwinStarHub hub;

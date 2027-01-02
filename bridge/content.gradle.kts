@@ -112,7 +112,8 @@ val convert = tasks.register("contentResources") {
             "stairs" to mapOf("parent" to "minecraft:block/block", "textures" to mapOf("particle" to "#side"),
                 "elements" to listOf(box(listOf(0, 0, 0), listOf(16, 8, 16)), box(listOf(8, 8, 0), listOf(16, 16, 16)))),
             "slab" to mapOf("parent" to "minecraft:block/block", "textures" to mapOf("particle" to "#side"), "elements" to listOf(box(listOf(0, 0, 0), listOf(16, 8, 16)))),
-            "cube_column" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#end", "down" to "#end")))
+            "cube_column" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#end", "down" to "#end")),
+            "cube_bottom_top" to mapOf("parent" to "minecraft:block/cube", "textures" to sides.associateWith { "#side" } + mapOf("up" to "#top", "down" to "#bottom", "particle" to "#side")))
 
         val done = mutableSetOf<String>()
         fun model(id: String) {
@@ -132,6 +133,9 @@ val convert = tasks.register("contentResources") {
             if (number == 710 && parent in parents) {
                 json["parent"] = "$ns:block/parent/$parent"
                 write("assets/$ns/models/block/parent/$parent.json", JsonOutput.toJson(parents[parent]))
+            }
+            check(number != 710 || (json["parent"] as String?)?.startsWith("minecraft:block/") != true || parent in setOf("block", "cube", "cube_all")) {
+                "$id: GTNHLib has no ${json["parent"]}; put it into parents"
             }
             if (number == 1202 && parent == "slab")
                 json["parent"] = "minecraft:block/half_slab"
@@ -219,7 +223,7 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
                     mapOf("type" to "ae2:model", "model" to "ae2:part/display_base"),
                     status("$ns:part/${id}_on", "$ns:part/${id}_on", "$ns:part/${id}_off"),
-                    status("ae2:part/display_status_hlikechannel", "ae2:part/display_status_on", "ae2:part/display_status_off"))))))
+                    status("ae2:part/display_status_has_channel", "ae2:part/display_status_on", "ae2:part/display_status_off"))))))
             }
         }
 
@@ -242,7 +246,7 @@ val convert = tasks.register("contentResources") {
                 write("assets/$ns/items/$id.json", source("assets/$ns/items/$id.json").readText())
                 write("assets/$ns/ae2/parts/$id.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "ae2:composite", "models" to listOf(
                     mapOf("type" to "ae2:model", "model" to "$ns:part/${id}_base"),
-                    mapOf("type" to "ae2:status_indicator", "active" to "ae2:part/interface_hlikechannel", "powered" to "ae2:part/interface_on", "unpowered" to "ae2:part/interface_off"))))))
+                    mapOf("type" to "ae2:status_indicator", "active" to "ae2:part/interface_has_channel", "powered" to "ae2:part/interface_on", "unpowered" to "ae2:part/interface_off"))))))
             }
         }
 
@@ -352,9 +356,12 @@ val convert = tasks.register("contentResources") {
             if (number >= 260100)
                 write("assets/$ns/items/$item.json", JsonOutput.toJson(mapOf("model" to mapOf("type" to "minecraft:model", "model" to "$ns:item/$item") +
                     (if (item.contains("storage_cell") || item == "recovery_cell") mapOf("tints" to listOf(mapOf("type" to "minecraft:constant", "value" to -1), mapOf("type" to "ae2:storage_cell_state"))) else mapOf()))))
-            if (number == 710)      // where the game itself looks for them
-                listOf("", ".mcmeta").map { to.resolve("assets/$ns/textures/item/$item.png$it") }.filter { it.exists() }
-                    .forEach { it.copyTo(to.resolve("assets/$ns/textures/items/${it.name}")) }
+            if (number == 710) {      // where the game itself looks for them, by the item's own name: one that looks like another has a copy of its picture
+                val like = (read(source("assets/$ns/models/item/$item.json"))["parent"] as String?)?.takeIf { it.startsWith("$ns:item/") }?.substringAfter("/") ?: item
+                listOf("", ".mcmeta").associateWith { to.resolve("assets/$ns/textures/item/$like.png$it") }.filterValues { it.exists() }
+                    .forEach { (end, picture) -> picture.copyTo(to.resolve("assets/$ns/textures/items/$item.png$end")) }
+                check(to.resolve("assets/$ns/textures/items/$item.png").exists()) { "$item has no picture in $minecraft" }
+            }
         }
 
         // armour: faces on the parts of a body out of a model for GeckoLib, and one strip with the armour in the left half and what glows of it in the right

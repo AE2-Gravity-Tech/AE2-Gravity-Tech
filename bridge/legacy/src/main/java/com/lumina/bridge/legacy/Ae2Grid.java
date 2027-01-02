@@ -108,22 +108,32 @@ public final class Ae2Grid implements Ae2Engine {
     private final class Net implements Network {
         private final Contents storage = Ae2Stacks.storage(grid, () -> hosts.isEmpty() ? null : hosts.get(0));
 
-        @Override
-        public void tell(UUID player, Text message) {
+        private @Nullable EntityPlayerMP online(UUID player) {
             WorldServer level = world();
             if (level == null)
-                return;
+                return null;
             //? if >=1.8 {
-            EntityPlayerMP recipient = level.getMinecraftServer().getPlayerList().getPlayerByUUID(player);
-            if (recipient != null)
-                new LegacyPlayer(recipient).tell(message);
+            return level.getMinecraftServer().getPlayerList().getPlayerByUUID(player);
             //?} else {
             /*for (Object online : net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().playerEntityList)
-                if (online instanceof EntityPlayerMP recipient && player.equals(recipient.getUniqueID())) {
-                    new LegacyPlayer(recipient).tell(message);
-                    return;
-                }
+                if (online instanceof EntityPlayerMP recipient && player.equals(recipient.getUniqueID()))
+                    return recipient;
+            return null;
             *///?}
+        }
+
+        @Override
+        public void tell(UUID player, Text message) {
+            EntityPlayerMP recipient = online(player);
+            if (recipient != null)
+                new LegacyPlayer(recipient).tell(message);
+        }
+
+        @Override
+        public void show(UUID player, Data data) {
+            EntityPlayerMP recipient = online(player);
+            if (recipient != null)
+                LegacyScreens.beside(recipient, data);
         }
 
         /** These versions of AE2 do not hand out their list, so everything that provides patterns is asked. */

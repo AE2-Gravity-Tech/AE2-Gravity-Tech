@@ -15,6 +15,11 @@ public interface NetworkHost {
     /** Black hole: items all running jobs may hold at once, of any size; null = unlimited. */
     @Nullable BigInteger capacity();
 
+    /** Where it stands, to say so; null when that is not known. */
+    default com.lumina.bridge.@Nullable Place place() {
+        return null;
+    }
+
     /** False while it cannot work (not formed, no units). */
     boolean isActive();
 

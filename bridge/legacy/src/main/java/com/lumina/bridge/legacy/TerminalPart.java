@@ -162,8 +162,10 @@ public final class TerminalPart extends PartPatternTerminal implements TerminalH
     @SideOnly(Side.CLIENT)
     private static void frame(IPartRenderHelper to) {
         IIcon side = CableBusTextures.PartMonitorSides.getIcon(), back = CableBusTextures.PartMonitorBack.getIcon();
+        // the front is only a rim, as on AE2's: without it one looks inside
+        IIcon rim = appeng.api.AEApi.instance().definitions().parts().patternTerminal().maybeStack(1).get().getIconIndex();
         to.setBounds(2, 2, 14, 14, 14, 16);
-        to.setTexture(side, side, back, SHADES[0], side, side);
+        to.setTexture(side, side, back, rim, side, side);
     }
 
     @Override

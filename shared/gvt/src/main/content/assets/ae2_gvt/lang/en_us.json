@@ -4,6 +4,8 @@
   "gui.ae2_gvt.machine_access.also_hint": "Click with a block in hand: this machine also counts as that one. Empty hand: clears it",
   "message.ae2_gvt.pattern_terminal.no_machine": "The pattern stays in its slot: it names no machine, so put it into a pattern provider",
   "message.ae2_gvt.pattern_terminal.no_hub": "The pattern stays in its slot: no working hub on the network, so its machine was not kept",
+  "message.ae2_gvt.pattern_terminal.empty": "Nothing to write: it needs materials and a product",
+  "message.ae2_gvt.pattern_terminal.no_blank": "No blank pattern: put one in the slot, or into the ME network",
   "message.ae2_gvt.pattern_terminal.not_recipe": "%s makes no such recipe. Lay it out as in a crafting grid, with the same product",
   "message.ae2_gvt.pattern_terminal.stored": "Put into the hub",
   "message.ae2_gvt.pattern_terminal.changed": "The hub has this pattern already; it now goes to %s",
@@ -114,5 +116,11 @@
   "gui.ae2_gvt.builder.refused": "%s blocks refused (protected area)",
   "gui.ae2_gvt.builder.missing": "Missing:",
   "gui.ae2_gvt.video.collider": "Collider effects",
-  "gui.ae2_gvt.video.collider.hint": "What flies in a graviton collider at work"
+  "gui.ae2_gvt.video.collider.hint": "What flies in a graviton collider at work",
+  "itemGroup.lumina_multiblock": "Lumina Multiblock",
+  "gui.ae2_gvt.structures.title": "Multiblock Structures",
+  "gui.ae2_gvt.structures.hint": "Drag to turn, scroll to zoom, shift-scroll for layers",
+  "gui.ae2_gvt.structures.controller": "Controller position: layer %1$s of %2$s, x %3$s, z %4$s",
+  "gui.ae2_gvt.structures.buttons": "Drag to turn, arrows at the lower right: nearer, farther, fewer or more layers",
+  "block.ae2_gvt.big_storage": "Twin-Star Test Storage (unlimited)"
 }

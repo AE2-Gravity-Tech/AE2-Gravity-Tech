@@ -203,6 +203,16 @@ record LegacyPlayer(EntityPlayerMP player) implements Player {
     }
 
     @Override
+    public void beside(com.lumina.bridge.data.Data data) {
+        LegacyScreens.beside(player, data);
+    }
+
+    @Override
+    public com.lumina.bridge.Pos at() {
+        return com.lumina.bridge.Pos.of((int) Math.floor(player.posX), (int) Math.floor(player.posY), (int) Math.floor(player.posZ));
+    }
+
+    @Override
     public boolean isSneaking() {
         return player.isSneaking();
     }

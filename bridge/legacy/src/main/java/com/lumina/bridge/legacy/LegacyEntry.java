@@ -53,6 +53,7 @@ public final class LegacyEntry implements Platform {
         // in the place of AE2's own, which it is and goes on being where there is no hub
         appeng.api.AEApi.instance().registries().gridCache().registerGridCache(appeng.api.networking.crafting.ICraftingGrid.class, HubCrafting.class);
         CellItem.start();
+        TerminalOrders.start();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Wearers());
         if (event.getSide().isClient())
             LegacyKeys.start();
@@ -63,13 +64,22 @@ public final class LegacyEntry implements Platform {
         Recipes.inscriber();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Cards());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Dismantle());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new InAir());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new LegacyLife.Events());
         LegacyStructures.INSTANCE.start();
     }
 
+    //? if <1.8 {
+    /*@Mod.EventHandler
+    public void done(cpw.mods.fml.common.event.FMLLoadCompleteEvent event) {
+        if (event.getSide().isClient())
+            BlockPictures.flat(blocks);
+    }
+    *///?}
+
     @Mod.EventHandler
     public void commands(FMLServerStartingEvent event) {
-        LegacyCommand.of(blocks.commands).forEach(event::registerServerCommand);
+        LegacyCommand.of(blocks.commands, blocks.typed).forEach(event::registerServerCommand);
     }
 
     @SubscribeEvent
@@ -96,6 +106,11 @@ public final class LegacyEntry implements Platform {
     @Override
     public java.util.List<com.google.gson.JsonObject> files(String kind) {
         return kind.equals("factory_borrow") ? Recipes.borrowed() : java.util.Collections.emptyList();
+    }
+
+    @Override
+    public com.lumina.bridge.recipe.Workshop workshop() {
+        return new LegacyWorkshop();
     }
 
     @Override
