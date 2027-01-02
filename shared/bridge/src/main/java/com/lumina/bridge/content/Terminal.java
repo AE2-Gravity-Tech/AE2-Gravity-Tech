@@ -25,6 +25,13 @@ public interface Terminal {
     /** It is written and lies in its slot; true when it went elsewhere, and the slot is empty now. */
     boolean written(Player player, Key pattern);
 
+    /**
+     * AE2 wrote nothing, and says nothing either: tell the player why.
+     *
+     * @param empty there is nothing to write; else a blank pattern is missing
+     */
+    void unwritten(Player player, boolean empty);
+
     /** The player put a written pattern into the slot. */
     void put(Key pattern);
 

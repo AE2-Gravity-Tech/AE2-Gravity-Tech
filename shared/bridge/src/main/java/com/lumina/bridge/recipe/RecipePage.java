@@ -40,8 +40,14 @@ public record RecipePage(String id, Text title, String icon, List<String> statio
      *
      * @param arrow  where the arrow's left upper corner is, from -1 on for none
      * @param number a circuit's, in the place of a slot; 0 for none
+     * @param also   it is found by these as well, though they have no slot
+     * @param live   what moves in it; null for nothing
      */
-    public record Shown(String id, List<Slot> slots, List<Line> lines, int arrowX, int arrowY, int number, int numberX, int numberY) {
+    public record Shown(String id, List<Slot> slots, List<Line> lines, int arrowX, int arrowY, int number, int numberX, int numberY, List<Stack> also, @org.jetbrains.annotations.Nullable Live live) {
+        public Shown(String id, List<Slot> slots, List<Line> lines, int arrowX, int arrowY, int number, int numberX, int numberY) {
+            this(id, slots, lines, arrowX, arrowY, number, numberX, numberY, List.of(), null);
+        }
+
         private static final int DARK = 0xFF373737, LIGHT = 0xFFFFFFFF, IN = 0xFF8B8B8B, INK = 0xFF404040, CARD = 0xFF2B2E45, KEPT = 0xFF2F86C8;
 
         /** What is under the things. */

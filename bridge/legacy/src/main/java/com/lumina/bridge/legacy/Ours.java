@@ -85,7 +85,7 @@ interface Ours {
     /** What another item than the block itself it gives; null for itself. */
     static @Nullable ItemStack loot(BlockSpec spec, int fortune, Random random) {
         BlockSpec.Loot loot = spec.nature().loot();
-        if (loot == null)
+        if (loot == null || loot == BlockSpec.Loot.NONE)
             return null;
         return LegacyItems.INSTANCE.named(loot.item()).handle(Keys.ItemHandle.class).toStack(1 + (loot.fortune() && fortune > 0 ? random.nextInt(fortune + 1) : 0));
     }

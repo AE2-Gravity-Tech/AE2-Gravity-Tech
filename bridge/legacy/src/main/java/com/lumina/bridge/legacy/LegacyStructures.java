@@ -248,7 +248,7 @@ public final class LegacyStructures implements Structures {
         return ((LegacyWorld) world).world;
     }
 
-    private static String id(net.minecraft.block.Block block) {
+    static String id(net.minecraft.block.Block block) {
         //? if >=1.8 {
         String here = String.valueOf(net.minecraft.block.Block.REGISTRY.getNameForObject(block));
         //?} else {
@@ -350,12 +350,7 @@ public final class LegacyStructures implements Structures {
             return isLoaded(world, pos.x() >> 4, pos.z() >> 4) ? Block.AIR : null;
         //? if >=1.8 {
         Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.x() >> 4, pos.z() >> 4);
-        return chunk == null ? null : known.computeIfAbsent(chunk.getBlockState(Positions.toMc(pos)), state -> {
-            net.minecraft.block.Block block = state.getBlock();
-            return new Block(id(block), front(block, block.getMetaFromState(state)), block instanceof Ours.Stairs ? (block.getMetaFromState(state) & 4) != 0 ? Half.UPPER : Half.LOWER
-                    : !(block instanceof BlockSlab slab) || slab.isDouble() ? Half.WHOLE
-                    : state.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP ? Half.UPPER : Half.LOWER);
-        });
+        return chunk == null ? null : known.computeIfAbsent(chunk.getBlockState(Positions.toMc(pos)), LegacyStructures::seen);
         //?} else {
         /*if (!isLoaded(world, pos.x() >> 4, pos.z() >> 4))
             return null;
@@ -363,11 +358,25 @@ public final class LegacyStructures implements Structures {
         int number = world.getBlockMetadata(pos.x(), pos.y(), pos.z());
         Block[] numbers = known.computeIfAbsent(block, b -> new Block[16]);
         if (numbers[number & 15] == null)
-            numbers[number & 15] = new Block(id(block), front(block, number), block instanceof Ours.Stairs ? (number & 4) != 0 ? Half.UPPER : Half.LOWER : !(block instanceof BlockSlab) || block.isOpaqueCube() ? Half.WHOLE
-                    : (number & 8) != 0 ? Half.UPPER : Half.LOWER);
+            numbers[number & 15] = seen(block, number);
         return numbers[number & 15];
         *///?}
     }
+
+    /** As structures see it; from any thread. */
+    //? if >=1.8 {
+    static Block seen(IBlockState state) {
+        net.minecraft.block.Block block = state.getBlock();
+        return new Block(id(block), front(block, block.getMetaFromState(state)), block instanceof Ours.Stairs ? (block.getMetaFromState(state) & 4) != 0 ? Half.UPPER : Half.LOWER
+                : !(block instanceof BlockSlab slab) || slab.isDouble() ? Half.WHOLE
+                : state.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP ? Half.UPPER : Half.LOWER);
+    }
+    //?} else {
+    /*static Block seen(net.minecraft.block.Block block, int number) {
+        return new Block(id(block), front(block, number), block instanceof Ours.Stairs ? (number & 4) != 0 ? Half.UPPER : Half.LOWER : !(block instanceof BlockSlab) || block.isOpaqueCube() ? Half.WHOLE
+                : (number & 8) != 0 ? Half.UPPER : Half.LOWER);
+    }
+    *///?}
 
     @Override
     public boolean isLoaded(World world, int chunkX, int chunkZ) {

@@ -247,12 +247,17 @@ public final class ModernStructures implements Structures {
     }
 
     private Block block(BlockState state) {
-        return known.computeIfAbsent(state, s -> new Block(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(),
+        return known.computeIfAbsent(state, ModernStructures::seen);
+    }
+
+    /** As structures see it; from any thread. */
+    public static Block seen(BlockState s) {
+        return new Block(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString(),
                 front(s),
                 s.getBlock() instanceof Ours.Stairs ? s.getValue(net.minecraft.world.level.block.StairBlock.HALF)
                         == net.minecraft.world.level.block.state.properties.Half.TOP ? Half.UPPER : Half.LOWER
                         : !s.hasProperty(SlabBlock.TYPE) || s.getValue(SlabBlock.TYPE) == SlabType.DOUBLE ? Half.WHOLE
-                        : s.getValue(SlabBlock.TYPE) == SlabType.TOP ? Half.UPPER : Half.LOWER));
+                        : s.getValue(SlabBlock.TYPE) == SlabType.TOP ? Half.UPPER : Half.LOWER);
     }
 
     @Override

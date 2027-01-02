@@ -1,5 +1,6 @@
 package com.lumina.ae2_gvt.building;
 
+import com.lumina.ae2_gvt.Toggle;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.screen.Brush;
@@ -8,8 +9,8 @@ import com.lumina.bridge.screen.Window;
 
 /** The builder's modes, each with a switch. */
 final class ModesPage implements Page {
-    private static final int EDGE = 0xFF413F54, PLATE = 0xFFC9CAD6, SHINE = 0xFFF2F2F2, BUTTON = 0xFFADB0C4, HOT = 0xFFD5D8EC, DARK = 0xFF14141A;
-    private static final int WIDE = 170, ROW = 22, TOP = 24, SWITCH = 24;
+    private static final int EDGE = 0xFF413F54, PLATE = 0xFFC9CAD6, SHINE = 0xFFF2F2F2, HOT = 0xFFD5D8EC;
+    private static final int WIDE = 170, ROW = 22, TOP = 24;
     private Window window;
     private int modes, left, top;
 
@@ -47,11 +48,8 @@ final class ModesPage implements Page {
             int y = TOP + i * ROW;
             boolean on = (modes & Builder.MODES[i]) != 0;
             box(g, 8, y, WIDE - 16, ROW - 2, row(mouseX, mouseY) == i ? HOT : SHINE);
-            g.text(window.cut(window.words(Text.of(Builder.SAYS + "mode." + Builder.NAMES[i])), WIDE - SWITCH - 32), 14, y + 6, EDGE);
-            // the knob to the right and a filled track: on
-            int x = WIDE - 12 - SWITCH;
-            box(g, x, y + 4, SWITCH, 12, on ? DARK : BUTTON);
-            g.fill(on ? x + SWITCH - 11 : x + 1, y + 5, 10, 10, on ? SHINE : EDGE);
+            g.text(window.cut(window.words(Text.of(Builder.SAYS + "mode." + Builder.NAMES[i])), WIDE - Toggle.WIDE - 32), 14, y + 6, EDGE);
+            Toggle.draw(g, window, WIDE - 12 - Toggle.WIDE, y + 4, on);
         }
         g.back();
     }

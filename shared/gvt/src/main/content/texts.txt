@@ -29,6 +29,7 @@ item.ae2_gvt.recovery_cell
 gui.ae2_gvt.machine_access.recover_energy
 gui.ae2_gvt.armor_
 key.ae2_gvt.armor_
+key.ae2_gvt.slot_numbers
 gui.ae2_gvt.quantum.
 gui.ae2_gvt.world.
 gui.ae2_gvt.fusion.jei.
@@ -39,3 +40,5 @@ gui.ae2_gvt.space_elevator.jei.
 ae2_gvt.tooltip.
 gui.ae2_gvt.video
 pack.ae2_gvt.
+multiblock.ae2_gvt.hexagram_hub
+gui.ae2_gvt.dummy_cpu.

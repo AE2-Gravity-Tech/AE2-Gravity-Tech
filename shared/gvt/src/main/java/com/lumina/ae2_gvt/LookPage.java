@@ -12,7 +12,7 @@ import java.util.List;
 /** What a player chooses of the mod's looks on their own computer, from the game's video settings. No server has a say in it. */
 final class LookPage implements Page {
     private static final int EDGE = 0xFF413F54, PLATE = 0xFFC9CAD6, SHINE = 0xFFF2F2F2, BUTTON = 0xFFADB0C4, HOT = 0xFFD5D8EC, DARK = 0xFF14141A;
-    private static final int WIDE = 230, ROW = 22, TOP = 24, SWITCH = 24, LEVEL = 34;
+    private static final int WIDE = 230, ROW = 22, TOP = 24, LEVEL = 34;
     private static final String SAYS = "gui.ae2_gvt.video";
 
     private record Choice(String name, Setting setting, boolean levels) {
@@ -69,9 +69,7 @@ final class LookPage implements Page {
                 String name = words(".level." + level);
                 g.text(name, right - LEVEL + 14 - window.width(name), y + 6, EDGE);
             } else {
-                boolean on = each.setting.on();
-                box(g, right - SWITCH, y + 4, SWITCH, 12, on ? DARK : BUTTON);
-                g.fill(on ? right - 11 : right - SWITCH + 1, y + 5, 10, 10, on ? SHINE : EDGE);
+                Toggle.draw(g, window, right - Toggle.WIDE, y + 4, each.setting.on());
             }
         }
         g.back();

@@ -147,6 +147,55 @@ public final class PageGui extends GuiScreen implements Window {
             colours[waiting++] = argb;
         }
 
+        @Override
+        public void line(double x1, double y1, double x2, double y2, double width, int argb) {
+            double dx = x2 - x1, dy = y2 - y1, length = Math.sqrt(dx * dx + dy * dy);
+            if (length < 0.01)
+                return;
+            if (dx == 0 || dy == 0) {
+                double half = width / 2;
+                fill(Math.min(x1, x2) - (dx == 0 ? half : 0), Math.min(y1, y2) - (dy == 0 ? half : 0), Math.max(x1, x2) + (dx == 0 ? half : 0), Math.max(y1, y2) + (dy == 0 ? half : 0), argb);
+                return;
+            }
+            flush();
+            GL11.glPushMatrix();
+            GL11.glTranslated(x1, y1, 0);
+            GL11.glRotated(Math.toDegrees(Math.atan2(dy, dx)), 0, 0, 1);
+            fill(0, -width / 2, length, width / 2, argb);
+            flush();
+            GL11.glPopMatrix();
+        }
+
+        @Override
+        public void picture(String picture, double left, double top, double width, double height, int u, int v, int across, int down, int wide, int high) {
+            flush();
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glColor4f(1, 1, 1, 1);
+            mc.getTextureManager().bindTexture(new net.minecraft.util.ResourceLocation(picture));
+            double u0 = u / (double) wide, v0 = v / (double) high, u1 = (u + across) / (double) wide, v1 = (v + down) / (double) high;
+            //? if >=1.8 {
+            BufferBuilder to = Tessellator.getInstance().getBuffer();
+            to.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            to.pos(left, top + height, 0).tex(u0, v1).endVertex();
+            to.pos(left + width, top + height, 0).tex(u1, v1).endVertex();
+            to.pos(left + width, top, 0).tex(u1, v0).endVertex();
+            to.pos(left, top, 0).tex(u0, v0).endVertex();
+            Tessellator.getInstance().draw();
+            //?} else {
+            /*Tessellator to = Tessellator.instance;
+            to.startDrawingQuads();
+            to.addVertexWithUV(left, top + height, 0, u0, v1);
+            to.addVertexWithUV(left + width, top + height, 0, u1, v1);
+            to.addVertexWithUV(left + width, top, 0, u1, v0);
+            to.addVertexWithUV(left, top, 0, u0, v0);
+            to.draw();
+            *///?}
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+        }
+
         private void flush() {
             if (waiting == 0)
                 return;
@@ -196,7 +245,7 @@ public final class PageGui extends GuiScreen implements Window {
             GL11.glEnable(GL11.GL_BLEND);
             //? if >=1.8
             net.minecraft.client.renderer.GlStateManager.resetColor();      // it leaves out a colour it takes for the one that is set, and that is not
-            font().drawString(text, 0, 0, argb);
+            font().drawString(spaced(text), 0, 0, argb);
             GL11.glPopMatrix();
             GL11.glColor4f(1, 1, 1, 1);
         }
@@ -359,9 +408,14 @@ public final class PageGui extends GuiScreen implements Window {
         return !I18n.format(key).equals(key);
     }
 
+    /** The old font draws a box for a space as wide as a Chinese character. */
+    private static String spaced(String text) {
+        return text.replace("\u3000", "  ");
+    }
+
     @Override
     public int width(String text) {
-        return font().getStringWidth(text);
+        return font().getStringWidth(spaced(text));
     }
 
     @Override
@@ -447,6 +501,16 @@ public final class PageGui extends GuiScreen implements Window {
     @Override
     public @Nullable Key named(String id) {
         return LegacyItems.INSTANCE.named(id);
+    }
+
+    @Override
+    public boolean isShifted() {
+        return isShiftKeyDown() || isCtrlKeyDown();
+    }
+
+    @Override
+    public int bookmark(java.util.Collection<Key> keys) {
+        return ViewerSide.bookmark(keys);
     }
 
     @Override

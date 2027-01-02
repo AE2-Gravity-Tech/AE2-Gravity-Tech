@@ -6,6 +6,7 @@
   "mixinPriority": 2000,
   "mixins": [
     "AEKeyMixin",
+    "CraftAmountMenuMixin",
     "CraftingServiceMixin",
     "CraftingCPUMenuMixin",
     "EcoMountMixin",

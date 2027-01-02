@@ -65,6 +65,20 @@ public final class EmiPages implements EmiPlugin {
         registry.addRecipeHandler(ViewerSide.terminal(), new appeng.integration.modules.emi.EmiEncodePatternHandler<>(TerminalMenu.class));
     }
 
+    /** False before EMI is ready. */
+    public static boolean bookmark(java.util.Collection<com.lumina.bridge.key.Key> keys, java.util.Set<com.lumina.bridge.key.Key> added) {
+        if (!dev.emi.emi.runtime.EmiReloadManager.isLoaded())
+            return false;
+        for (com.lumina.bridge.key.Key key : keys) {
+            EmiStack stack = Page.stack(new Stack(key, Math.max(1, key.amountPerUnit())));
+            if (dev.emi.emi.runtime.EmiFavorites.favorites.stream().noneMatch(f -> EmiIngredient.areEqual(f.getStack(), stack))) {
+                dev.emi.emi.runtime.EmiFavorites.addFavorite(stack);
+                added.add(key);
+            }
+        }
+        return true;
+    }
+
     private record Page(EmiRecipeCategory category, RecipePage page, Shown shown) implements EmiRecipe {
         private static EmiStack stack(Stack of) {
             AEFluidKey fluid = of.key().handle(AEFluidKey.class);
@@ -102,7 +116,9 @@ public final class EmiPages implements EmiPlugin {
 
         @Override
         public List<EmiIngredient> getCatalysts() {
-            return of(Role.KEPT);
+            List<EmiIngredient> out = of(Role.KEPT);
+            shown.also().forEach(each -> out.add(stack(each)));
+            return out;
         }
 
         @Override
@@ -126,19 +142,55 @@ public final class EmiPages implements EmiPlugin {
 
         @Override
         public void addWidgets(WidgetHolder widgets) {
-            widgets.addDrawable(0, 0, page.width(), page.height(), (graphics, mouseX, mouseY, delta) -> shown.draw(ViewerSide.canvas(graphics)))
+            widgets.addDrawable(0, 0, page.width(), page.height(), (graphics, mouseX, mouseY, delta) -> {
+                        shown.draw(ViewerSide.canvas(graphics));
+                        if (shown.live() != null)       // EMI keeps the wheel for its pages
+                            shown.live().draw(ViewerSide.canvas(graphics), mouseX, mouseY, ViewerSide.isDown(), false);
+                    })
                     .tooltipText((x, y) -> {
                         List<Component> out = new ArrayList<>();
                         shown.hint(x, y).forEach(line -> out.add(ViewerSide.component(line)));
+                        if (shown.live() != null)
+                            shown.live().hint(x, y, false).forEach(line -> out.add(ViewerSide.component(line)));
                         return out;
                     });
             for (RecipePage.Slot slot : shown.slots()) {
-                SlotWidget widget = widgets.addSlot(any(slot), slot.x(), slot.y()).drawBack(false);
-                for (Text line : slot.hint())
+                SlotWidget widget = widgets.add(new Counted(any(slot), slot)).drawBack(false);
+                for (Text line : shown.live() != null && slot == shown.slots().get(0) ? shown.live().first() : slot.hint())
                     widget.appendTooltip(ViewerSide.component(line));
                 if (slot.role() == Role.OUT)
                     widget.recipeContext(this);
             }
+        }
+    }
+
+    /** With the amount as AE2 writes it: EMI's own is wider than the slot from four figures on. */
+    private static final class Counted extends SlotWidget {
+        private final Stack first;
+
+        Counted(EmiIngredient stack, RecipePage.Slot slot) {
+            super(stack, slot.x(), slot.y());
+            first = slot.options().get(0);
+            if (isLong())
+                appendTooltip(Component.literal("× " + java.text.NumberFormat.getInstance().format(first.amount())));
+        }
+
+        private boolean isLong() {
+            return first.key().handle(AEFluidKey.class) == null && first.amount() >= 100;
+        }
+
+        @Override
+        public void drawStack(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+            if (!isLong()) {
+                super.drawStack(graphics, mouseX, mouseY, delta);
+                return;
+            }
+            int x = getBounds().x() + 1, y = getBounds().y() + 1;
+            getStack().render(graphics, x, y, delta, ~EmiIngredient.RENDER_AMOUNT);
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            ViewerSide.canvas(graphics).amount(Shapes.brief(first.key(), first.amount()), x, y);
+            graphics.pose().popPose();
         }
     }
 }

@@ -36,6 +36,11 @@ public final class ScreenSide {
         ModernScreens.act(menu.containerId, what, value);
     }
 
+    /** For {@link com.lumina.bridge.screen.Beside}; false when it is too long. */
+    public static boolean ask(Data data) {
+        return ModernScreens.ask(data);
+    }
+
     public static void slots(MachineMenu menu, OpenView view) {
         for (Slot slot : menu.slots)
             if (slot instanceof MachineSlot own)

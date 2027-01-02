@@ -99,7 +99,8 @@ public final class TerminalMenu extends PatternEncodingTermMenu implements Talks
                 slot().set(wish.instead().handle(AEItemKey.class).toStack(1));
             if (terminal.written(who, Keys.of(AEItemKey.of(slot().getItem()))))
                 slot().set(ItemStack.EMPTY);
-        }
+        } else
+            terminal.unwritten(who, out.isEmpty() || in.stream().allMatch(java.util.Objects::isNull));
         written = slot().getItem().copy();
         writing = false;
     }

@@ -76,6 +76,84 @@ public final class JeiPages implements IModPlugin {
         return out;
     }
 
+    /** It has no way for other mods: its list is asked itself. */
+    static int bookmark(java.util.Collection<com.lumina.bridge.key.Key> keys) {
+        if (runtime == null)
+            return -1;
+        try {
+            java.lang.reflect.Field of = runtime.getBookmarkOverlay().getClass().getDeclaredField("bookmarkList");
+            of.setAccessible(true);
+            Object list = of.get(runtime.getBookmarkOverlay());
+            java.lang.reflect.Method add = list.getClass().getMethod("add", Object.class);
+            int added = 0;
+            for (com.lumina.bridge.key.Key key : keys)
+                if (key.handle(com.lumina.bridge.key.Keys.ItemHandle.class) != null && Boolean.TRUE.equals(add.invoke(list, Stacks.of(key, 1))))
+                    added++;
+            return added;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** All recipes JEI shows, for who works on the engine. */
+    private static final class Walk implements com.lumina.bridge.recipe.Gather.Walk {
+        /** Those of the crafting table come from the server; the others make nothing, or not always the same. */
+        private static final java.util.Set<String> WITHOUT = java.util.Set.of("minecraft.crafting", "jei.information", "minecraft.fuel", "minecraft.anvil");
+        private final mezz.jei.api.IRecipeRegistry of;
+        @SuppressWarnings("rawtypes")
+        private final java.util.Iterator<IRecipeCategory> categories;
+        private String category = "";
+        private java.util.Iterator<?> recipes = java.util.Collections.emptyIterator();
+
+        Walk(mezz.jei.api.IRecipeRegistry of) {
+            this.of = of;
+            categories = of.getRecipeCategories().iterator();
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public boolean step(java.util.function.Consumer<com.lumina.bridge.recipe.Gather.Shown> to, java.util.Map<String, Integer> skipped) {
+            if (recipes.hasNext()) {
+                IIngredients has = new mezz.jei.ingredients.Ingredients();
+                ((IRecipeWrapper) recipes.next()).getIngredients(has);
+                to.accept(new com.lumina.bridge.recipe.Gather.Shown(null, category, slots(has.getInputs(VanillaTypes.ITEM), has.getInputs(VanillaTypes.FLUID)),
+                        slots(has.getOutputs(VanillaTypes.ITEM), has.getOutputs(VanillaTypes.FLUID))));
+                return true;
+            }
+            if (!categories.hasNext())
+                return false;
+            IRecipeCategory<IRecipeWrapper> next = categories.next();
+            category = next.getUid();
+            List<IRecipeWrapper> all = of.getRecipeWrappers(next);
+            if (!WITHOUT.contains(category))
+                recipes = all.iterator();
+            else if (!all.isEmpty())
+                skipped.merge(category, all.size(), Integer::sum);
+            return true;
+        }
+
+        private static List<List<com.lumina.bridge.network.NetworkPattern.Stack>> slots(List<List<ItemStack>> items, List<List<net.minecraftforge.fluids.FluidStack>> fluids) {
+            List<List<com.lumina.bridge.network.NetworkPattern.Stack>> out = new ArrayList<>();
+            for (List<ItemStack> slot : items) {
+                List<com.lumina.bridge.network.NetworkPattern.Stack> options = new ArrayList<>();
+                for (ItemStack each : slot)
+                    if (!Stacks.isEmpty(each) && options.size() < com.lumina.bridge.recipe.Gather.MOST_OPTIONS)
+                        options.add(new com.lumina.bridge.network.NetworkPattern.Stack(com.lumina.bridge.key.Keys.of(each), each.getCount()));
+                if (!options.isEmpty())
+                    out.add(options);
+            }
+            for (List<net.minecraftforge.fluids.FluidStack> slot : fluids) {
+                List<com.lumina.bridge.network.NetworkPattern.Stack> options = new ArrayList<>();
+                for (net.minecraftforge.fluids.FluidStack each : slot)
+                    if (each != null && options.size() < com.lumina.bridge.recipe.Gather.MOST_OPTIONS)
+                        options.add(new com.lumina.bridge.network.NetworkPattern.Stack(com.lumina.bridge.key.Keys.of(each), each.amount));
+                if (!options.isEmpty())
+                    out.add(options);
+            }
+            return out;
+        }
+    }
+
     /** Opens a page, by its id. */
     public static void show(String page) {
         runtime.getRecipesGui().showCategories(java.util.Collections.singletonList(ModId.ID + "." + page));
@@ -84,6 +162,7 @@ public final class JeiPages implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime now) {
         runtime = now;
+        com.lumina.bridge.recipe.Gather.viewer = () -> runtime == null ? null : new Walk(runtime.getRecipeRegistry());
         LATER.forEach(Runnable::run);
         LATER.clear();
     }
@@ -115,6 +194,7 @@ public final class JeiPages implements IModPlugin {
             List<List<ItemStack>> in = new ArrayList<>(), out = new ArrayList<>();
             for (RecipePage.Slot slot : shown.slots())
                 (slot.role() == Role.OUT ? out : in).add(ViewerSide.stacks(slot));
+            shown.also().forEach(each -> in.add(java.util.Collections.singletonList(Stacks.of(each.key(), 1))));
             ingredients.setInputLists(VanillaTypes.ITEM, in);
             ingredients.setOutputLists(VanillaTypes.ITEM, out);
         }
@@ -122,6 +202,8 @@ public final class JeiPages implements IModPlugin {
         @Override
         public void drawInfo(Minecraft minecraft, int width, int height, int mouseX, int mouseY) {
             shown.draw(ViewerSide.canvas());
+            if (shown.live() != null)       // JEI keeps the wheel for its pages
+                shown.live().draw(ViewerSide.canvas(), mouseX, mouseY, org.lwjgl.input.Mouse.isButtonDown(0), false);
         }
 
         @Override
@@ -129,6 +211,9 @@ public final class JeiPages implements IModPlugin {
             List<String> out = new ArrayList<>();
             for (Text line : shown.hint(x, y))
                 out.add(LegacyPlayer.component(line).getFormattedText());
+            if (shown.live() != null)
+                for (Text line : shown.live().hint(x, y, false))
+                    out.add(LegacyPlayer.component(line).getFormattedText());
             return out;
         }
     }
@@ -176,7 +261,11 @@ public final class JeiPages implements IModPlugin {
                 items.init(i, slots.get(i).role() != Role.OUT, slots.get(i).x(), slots.get(i).y());
                 items.set(i, ViewerSide.stacks(slots.get(i)));
             }
-            items.addTooltipCallback((slot, input, stack, tooltip) -> tooltip.addAll(ViewerSide.hint(slots.get(slot))));
+            items.addTooltipCallback((slot, input, stack, tooltip) -> {
+                tooltip.addAll(ViewerSide.hint(slots.get(slot)));
+                if (slot == 0 && recipe.shown.live() != null)
+                    recipe.shown.live().first().forEach(line -> tooltip.add(LegacyPlayer.component(line).getFormattedText()));
+            });
         }
     }
 }

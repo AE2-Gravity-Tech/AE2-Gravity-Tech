@@ -20,6 +20,15 @@ public interface Player {
         return "";
     }
 
+    /** Where they stand. */
+    default com.lumina.bridge.Pos at() {
+        return com.lumina.bridge.Pos.of(0, 0, 0);
+    }
+
+    /** To what {@link com.lumina.bridge.screen.Beside} and {@link com.lumina.bridge.recipe.Gather} have on their computer. */
+    default void beside(com.lumina.bridge.data.Data data) {
+    }
+
     /** A line in the chat. */
     void tell(Text text);
 

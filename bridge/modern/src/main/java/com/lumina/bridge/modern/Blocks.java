@@ -7,6 +7,7 @@ import com.lumina.bridge.content.Command;
 import com.lumina.bridge.content.ItemSpec;
 import com.lumina.bridge.content.PartSpec;
 import com.lumina.bridge.content.Registrar;
+import com.lumina.bridge.content.TabSpec;
 import com.lumina.bridge.content.TerminalSpec;
 import com.lumina.bridge.screen.ScreenSpec;
 import com.mojang.brigadier.CommandDispatcher;
@@ -24,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 //?}
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 //? if >=26.4 {
@@ -92,6 +94,7 @@ final class Blocks implements Registrar {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ModernLife::explodes);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Cards::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Dismantle::clicked);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(InAir::clicked);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         //?} else {
         /*ModernScreens.packets();
@@ -99,6 +102,7 @@ final class Blocks implements Registrar {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ModernLife::explodes);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Cards::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(Dismantle::clicked);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(InAir::clicked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.RegisterCommandsEvent e) -> commands(e.getDispatcher()));
         *///?}
     }
@@ -193,6 +197,54 @@ final class Blocks implements Registrar {
         commands.put(words, run);
     }
 
+    private final Map<String, com.lumina.bridge.content.Typed> typed = new LinkedHashMap<>();
+
+    @Override
+    public void typed(String words, com.lumina.bridge.content.Typed run) {
+        typed.put(words, run);
+    }
+
+    private record Asker(CommandSourceStack source) implements com.lumina.bridge.content.Typed.Asker {
+        @Override
+        public void say(com.lumina.bridge.content.Text text) {
+            source.sendSuccess(() -> ModernPlayer.component(text), false);
+        }
+
+        @Override
+        public void fail(com.lumina.bridge.content.Text text) {
+            source.sendFailure(ModernPlayer.component(text));
+        }
+
+        @Override
+        public com.lumina.bridge.content.@org.jetbrains.annotations.Nullable Player player() {
+            return source.getPlayer() == null ? null : new ModernPlayer(source.getPlayer());
+        }
+    }
+
+    private static int typed(com.lumina.bridge.content.Typed run, CommandSourceStack source, String rest) {
+        run.run(Worlds.of(source.getLevel()), Positions.of(BlockPos.containing(source.getPosition())), new Asker(source), rest);
+        return 1;
+    }
+
+    /** All the words that are left; 26.4 opens no world with a command that has Brigadier's own. */
+    private static com.mojang.brigadier.arguments.ArgumentType<String> words() {
+        //? if >=26.4 {
+        /*return net.minecraft.commands.arguments.StringArgument.greedyString();
+        *///?} else {
+        return com.mojang.brigadier.arguments.StringArgumentType.greedyString();
+        //?}
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> forOperators(LiteralArgumentBuilder<CommandSourceStack> command) {
+        //? if >=26.4 {
+        /*return command.requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS));
+        *///?} elif >=26.1 {
+        /*return command.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        *///?} else {
+        return command.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        //?}
+    }
+
     @Override
     public void screen(ScreenSpec spec) {
         ModernScreens.add(spec);
@@ -210,13 +262,16 @@ final class Blocks implements Registrar {
             });
             for (int i = each.length - 2; i >= 0; i--)
                 command = Commands.literal(each[i]).then(command);
-            //? if >=26.4 {
-            /*to.register(command.requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS)));
-            *///?} elif >=26.1 {
-            /*to.register(command.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)));
-            *///?} else {
-            to.register(command.requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS)));
-            //?}
+            to.register(forOperators(command));
+        });
+        typed.forEach((words, run) -> {
+            String[] each = words.split(" ");
+            LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(each[each.length - 1]).executes(c -> typed(run, c.getSource(), ""))
+                    .then(Commands.argument("more", words())
+                            .executes(c -> typed(run, c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "more").trim())));
+            for (int i = each.length - 2; i >= 0; i--)
+                command = Commands.literal(each[i]).then(command);
+            to.register(forOperators(command));
         });
     }
 
@@ -332,9 +387,45 @@ final class Blocks implements Registrar {
             to.register(id("machine"), ModernScreens.makeType());
             to.register(id("pattern_terminal"), Terminals.makeMenu());
         });
-        event.register(Registries.CREATIVE_MODE_TAB, to -> tabs.forEach((tab, items) -> to.register(id(tab), CreativeModeTab.builder()
-                .title(Component.translatable("itemGroup." + tab)).icon(() -> new ItemStack(items.get(0)))
-                .displayItems((parameters, out) -> items.forEach(out::accept)).build())));
+        event.register(Registries.CREATIVE_MODE_TAB, to -> {
+            ResourceKey<CreativeModeTab> before = CreativeModeTabs.COMBAT;
+            for (TabSpec tab : tabSpecs) {
+                to.register(id(tab.id()), CreativeModeTab.builder().title(Component.translatable("itemGroup." + tab.id())).withTabsBefore(before)
+                        .icon(() -> new ItemStack(item(tab.icon()))).displayItems((parameters, out) -> itemsOf(tab).forEach(out::accept)).build());
+                before = ResourceKey.create(Registries.CREATIVE_MODE_TAB, id(tab.id()));
+            }
+        });
+    }
+
+    private final List<TabSpec> tabSpecs = new ArrayList<>();
+
+    @Override
+    public void tab(TabSpec spec) {
+        tabSpecs.add(spec);
+    }
+
+    private static Item item(String name) {
+        //? if >=26.1 {
+        /*return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id(name));
+        *///?} else {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id(name));
+        //?}
+    }
+
+    /** Those it lists, then those that only say they belong there. */
+    private List<Item> itemsOf(TabSpec tab) {
+        java.util.Set<Item> out = new java.util.LinkedHashSet<>(), listed = new java.util.HashSet<>();
+        for (TabSpec each : tabSpecs)
+            for (String name : each.items())
+                if (item(name) != net.minecraft.world.item.Items.AIR) {
+                    listed.add(item(name));
+                    if (each == tab)
+                        out.add(item(name));
+                }
+        for (Item each : tabs.getOrDefault(tab.id(), List.of()))
+            if (!listed.contains(each))
+                out.add(each);
+        return List.copyOf(out);
     }
 
     private static BlockBehaviour.Properties properties(BlockSpec spec) {

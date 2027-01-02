@@ -162,6 +162,8 @@ legacyForge {
         create("lumina_check") { sourceSet(bridgeCheckSources) }
     }
     runs {
+        // the jar's manifest says it for players
+        configureEach { programArguments.addAll("--mixin.config", "lumina_bridge.mixins.json") }
         // to play by hand: the mod and AE2 as a player has them, in a folder nothing clears
         create("client") {
             client()
@@ -174,13 +176,11 @@ legacyForge {
             gameDirectory = lookFolder
             systemProperty("lumina.look", "true")
             programArguments.addAll("--quickPlaySingleplayer", "world", "--width", "1280", "--height", "720")
-            programArguments.addAll("--mixin.config", "lumina_bridge.mixins.json")
         }
         create("worldCheck") {
             server()
             gameDirectory = worldCheckFolder
             programArgument("--nogui")
-            programArguments.addAll("--mixin.config", "lumina_bridge.mixins.json")     // the jar's manifest says it for players
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.lumina.ae2_gvt.armor;
 
 import com.lumina.ae2_gvt.GravityTech;
+import com.lumina.ae2_gvt.Toggle;
 import com.lumina.bridge.content.Text;
 import com.lumina.bridge.content.Wear.Piece;
 import com.lumina.bridge.data.Data;
@@ -16,7 +17,7 @@ import java.util.List;
 final class ModulesPage implements Page {
     private static final int EDGE = 0xFF413F54, PLATE = 0xFFC9CAD6, SHINE = 0xFFF2F2F2, BUTTON = 0xFFADB0C4, HOT = 0xFFD5D8EC, DARK = 0xFF14141A, FAINT = 0xFF77788C;
     private static final int WIDE = 212, HIGH = 178, TAB = 22, TAB_X = 8, TAB_Y = 22, LIST_X = 38, LIST_Y = 22, ROW = 22, ROWS = 5, LIST_WIDE = WIDE - LIST_X - 8, READY_Y = 146, SLOT = 18,
-            SWITCH = 24, SMALL = 14, READY_ROW = LIST_WIDE / SLOT;
+            SMALL = 14, READY_ROW = LIST_WIDE / SLOT;
     private static final String[] ITEMS = {"antigravity_helmet", "antigravity_chestplate", "antigravity_leggings", "antigravity_boots"};
     private static final String SAYS = "gui.ae2_gvt.armor_modules";
 
@@ -86,7 +87,7 @@ final class ModulesPage implements Page {
     }
 
     private static int switchX() {
-        return LIST_X + LIST_WIDE - SWITCH - SMALL - 8;
+        return LIST_X + LIST_WIDE - Toggle.WIDE - SMALL - 8;
     }
 
     private static int removeX() {
@@ -125,15 +126,13 @@ final class ModulesPage implements Page {
             g.fill(LIST_X + 1, y, LIST_WIDE - 2, ROW - 1, in(mx, my, LIST_X, y, LIST_WIDE, ROW - 1) ? HOT : SHINE);
             g.key(item(module.item()), LIST_X + 3, y + 2, 16);
             g.text(window.cut(name(module), switchX() - LIST_X - 26), LIST_X + 22, y + 7, on ? EDGE : FAINT);
-            // the knob to the right and a filled track: on
-            box(g, switchX(), y + 5, SWITCH, 12, on ? DARK : PLATE);
-            g.fill(on ? switchX() + SWITCH - 11 : switchX() + 1, y + 6, 10, 10, on ? SHINE : EDGE);
+            Toggle.draw(g, window, switchX(), y + 5, on);
             box(g, removeX(), y + 4, SMALL, SMALL, in(mx, my, removeX(), y + 4, SMALL, SMALL) ? HOT : BUTTON);
             for (int k = 0; k < 6; k++) {
                 g.fill(removeX() + 4 + k, y + 8 + k, 1, 1, EDGE);
                 g.fill(removeX() + 9 - k, y + 8 + k, 1, 1, EDGE);
             }
-            if (in(mx, my, switchX(), y + 5, SWITCH, 12))
+            if (in(mx, my, switchX(), y + 5, Toggle.WIDE, Toggle.HIGH))
                 tip.add(window.words(Text.of(SAYS + (on ? ".on" : ".off"))));
             else if (in(mx, my, removeX(), y + 4, SMALL, SMALL))
                 tip.add(window.words(Text.of(SAYS + ".remove")));
@@ -180,7 +179,7 @@ final class ModulesPage implements Page {
         List<Data> built = built(), ready = of(ModulesDesk.READY);
         for (int i = 0; i < ROWS && first + i < built.size(); i++) {
             int rowY = LIST_Y + 1 + i * ROW;
-            if (in(mx, my, switchX(), rowY + 5, SWITCH, 12))
+            if (in(mx, my, switchX(), rowY + 5, Toggle.WIDE, Toggle.HIGH))
                 ask(ModulesDesk.SWITCH, module(built.get(first + i)));
             else if (in(mx, my, removeX(), rowY + 4, SMALL, SMALL))
                 ask(ModulesDesk.REMOVE, module(built.get(first + i)));

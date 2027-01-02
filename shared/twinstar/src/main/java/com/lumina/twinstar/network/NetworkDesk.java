@@ -18,6 +18,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -29,33 +30,41 @@ public final class NetworkDesk implements Desk {
     public static final String ASKED = "asked", BACK = "back", REQUESTS = "requests", STORED = "stored", FIND = "find", USAGE = "usage", THEORY = "theory", LIGHT = "light", LIT = "lit", HUB = "hub",
             WHAT = "what", AMOUNT = "amount", ENDLESS = "endless", OUTSIDE = "outside", LOOK = "look", ALL = "all", WORLD = "world", POS = "pos", KNOWN = "known", LEVEL = "level", COST = "cost",
             RAW = "raw", MINED = "mined", ROUTES = "routes", MORE = "more", BEST = "best", MACHINE = "machine", IN = "in", OUT = "out", NEEDS = "needs", LOOP = "loop", STATUS = "status", ITEMS = "items",
-            PATTERNS = "patterns", LOOPS = "loops", USERS = "users", PLAN = "plan", START = "start", FORCE = "force", MOST = "most", BUSY = "busy", FAILED = "failed", MISSING = "missing", USED = "used", MADE = "made",
-            STEPS = "steps", RUNS = "runs", NANOS = "nanos", FITS = "fits", COMPLETE = "complete", STARTED = "started", WHY = "why";
-    private static final int MOST_PLACES = 256, MOST_ROUTES = 24, MOST_LISTED = 64, MOST_NEEDS = 16, MOST_STEPS = 2000, LIT_TICKS = 200, SOUGHT = 0xFF9A3C;
+            PATTERNS = "patterns", LOOPS = "loops", USERS = "users", ORDER = "order", SHOW = "show", MAP = "map", STATE = "state", SEEDS = "seeds", MINED_LOOP = "minedLoop";
+    private static final int MOST_PLACES = 256, MOST_ROUTES = 24, MOST_LISTED = 64, MOST_NEEDS = 16, LIT_TICKS = 200, SOUGHT = 0xFF9A3C;
 
     private final Supplier<@Nullable NetworkEngine> network;
     private final Consumer<Player> back, requests;
+    private final BiConsumer<Player, Key> order;
+    private final @Nullable Key shown;
     private Player player;
     private Consumer<Data> tell;
-    /** What is worked out now, or was last. */
-    private java.util.concurrent.@Nullable Future<Planned> planning;
-    private boolean told;
-
     /**
      * @param network  asked each time: networks change while a page is open
      * @param back     opens again what the page was opened from
      * @param requests opens the page of what is to be in stock
+     * @param order    opens the page to have a thing made
+     * @param shown    the page starts with the ways to make it; null for the last leaf
      */
-    public NetworkDesk(Supplier<@Nullable NetworkEngine> network, Consumer<Player> back, Consumer<Player> requests) {
+    public NetworkDesk(Supplier<@Nullable NetworkEngine> network, Consumer<Player> back, Consumer<Player> requests, BiConsumer<Player, Key> order) {
+        this(network, back, requests, order, null);
+    }
+
+    public NetworkDesk(Supplier<@Nullable NetworkEngine> network, Consumer<Player> back, Consumer<Player> requests, BiConsumer<Player, Key> order, @Nullable Key shown) {
         this.network = network;
         this.back = back;
         this.requests = requests;
+        this.order = order;
+        this.shown = shown;
     }
 
     @Override
     public void opened(Player player, Consumer<Data> tell) {
         this.player = player;
         this.tell = tell;
+        NetworkEngine engine = network.get();
+        if (shown != null && engine != null)
+            tell.accept(asked(SHOW).put(WHAT, engine.write(shown)));
     }
 
     private static Data asked(String what) {
@@ -81,8 +90,17 @@ public final class NetworkDesk implements Desk {
                 if (key != null)
                     tell.accept(find(engine, key));
             }
-            case PLAN -> plan(engine, key, said);
-            case START, FORCE -> start(engine, what.equals(FORCE));
+            case ORDER -> {
+                if (key != null)
+                    order.accept(player, key);
+            }
+            case STATE -> tell.accept(asked(STATE).put(STATE, engine.theoryStatus().write()));
+            case MAP -> {
+                Snapshot snap = engine.snapshot();
+                if (snap != null)
+                    for (com.lumina.twinstar.theory.TheoryMap.Part part : com.lumina.twinstar.theory.TheoryMap.parts(snap, engine::key, engine.network()::isEndless))
+                        tell.accept(asked(MAP).put(MAP, part.write(engine::write)));
+            }
             case THEORY -> tell.accept(key == null ? status(engine) : theory(engine, key));
             default -> {
             }
@@ -124,84 +142,6 @@ public final class NetworkDesk implements Desk {
             return "other_dimension";
         player.mark("sought", List.of(Mark.block(at, SOUGHT)), LIT_TICKS);
         return "done";
-    }
-
-    // ── orders ──
-
-    /** Without a thing it only asks how far it is. */
-    private void plan(NetworkEngine engine, @Nullable Key what, Data said) {
-        if (what != null) {
-            if (planning != null)
-                planning.cancel(false);
-            java.math.BigInteger amount = new java.math.BigInteger(said.getString(AMOUNT));
-            if (amount.signum() <= 0 || !engine.hasHub())
-                return;
-            planning = engine.plan(what, com.lumina.twinstar.algorithm.model.Amount.of(amount), said.getBoolean(MOST));
-            told = false;
-        }
-        if (planning == null || told)
-            return;
-        if (!planning.isDone()) {
-            tell.accept(asked(PLAN).putBoolean(BUSY, true));
-            return;
-        }
-        told = true;
-        try {
-            tell.accept(view(engine, planning.get()));
-        } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.CancellationException e) {
-            planning = null;
-            tell.accept(asked(PLAN).putBoolean(FAILED, true));
-        }
-    }
-
-    private static DataList amounts(NetworkEngine engine, com.lumina.twinstar.algorithm.model.AmountMap of) {
-        DataList out = new DataList();
-        of.forEach((id, amount) -> {
-            Key key = engine.key(id);
-            if (key != null && amount.signum() > 0 && out.size() < MOST_STEPS)
-                out.add(new Data().put(WHAT, engine.write(key)).putString(AMOUNT, amount.bigValue().toString()));
-        });
-        return out;
-    }
-
-    private static Data view(NetworkEngine engine, Planned planned) {
-        var plan = planned.plan();
-        Data out = asked(PLAN).put(WHAT, engine.write(planned.what())).putString(AMOUNT, plan.amount.bigValue().toString()).putBoolean(COMPLETE, planned.isComplete()).putBoolean(FITS, planned.fits())
-                .putLong(NANOS, planned.nanos()).put(MISSING, amounts(engine, plan.missing)).put(USED, amounts(engine, plan.pulled));
-        DataList steps = new DataList();
-        plan.patternTimes.forEach((id, runs) -> {
-            Pattern pattern = planned.snapshot().pattern(id);
-            if (pattern == null || steps.size() >= MOST_STEPS)
-                return;
-            Map<Key, String> in = new LinkedHashMap<>(), made = new LinkedHashMap<>();
-            for (int i = 0; i < pattern.inputCount(); i++)
-                add(in, engine.key(pattern.inputItem(i)), pattern.inputAmount(i).mul(runs).bigValue());
-            for (int i = 0; i < pattern.outputCount(); i++)
-                add(made, engine.key(pattern.outputItem(i)), pattern.outputAmount(i).mul(runs).bigValue());
-            Data step = new Data().putString(RUNS, runs.bigValue().toString()).put(IN, stacks(engine, in)).put(OUT, stacks(engine, made)).putBoolean(MISSING, plan.missingMachines.containsKey(id));
-            Key machine = pattern.machine >= 0 ? engine.key(pattern.machine) : null;
-            if (machine != null)
-                step.put(MACHINE, engine.write(machine));
-            steps.add(step);
-        });
-        return out.put(STEPS, steps);
-    }
-
-    private void start(NetworkEngine engine, boolean anyway) {
-        if (planning == null || !planning.isDone() || planning.isCancelled())
-            return;
-        Planned planned;
-        try {
-            planned = planning.get();
-        } catch (InterruptedException | java.util.concurrent.ExecutionException e) {
-            return;
-        }
-        planning = null;
-        Started started = anyway && !planned.isComplete() ? engine.startForced(planned, player.id()) : engine.start(planned, player.id());
-        Data out = asked(START).putBoolean(STARTED, started.refusal() == null);
-        if (started.refusal() != null)
-            out.putString(WHY, started.refusal().name().toLowerCase(java.util.Locale.ROOT));
-        tell.accept(out);
     }
 
     // ── the theory layer ──
@@ -277,9 +217,14 @@ public final class NetworkDesk implements Desk {
             var members = snap.sccAt(snap.scc(x));
             for (int i = 0; i < members.memberCount(); i++)
                 loop.put(engine.key(members.member(i)), "");
+            Map<Key, String> seeds = new LinkedHashMap<>();
+            for (int i = 0; i < members.seedCount(); i++)
+                add(seeds, engine.key(members.seedItem(i)), members.seedAmount(i).bigValue());
+            out.put(SEEDS, stacks(engine, seeds));
         } else
             for (int member : snap.minedCycle(x))
                 loop.put(engine.key(member), "");
+        out.putBoolean(MINED_LOOP, snap.isMined(x));
         loop.remove(null);
         Map<Key, String> users = new LinkedHashMap<>();
         for (int p : snap.consumers(x)) {

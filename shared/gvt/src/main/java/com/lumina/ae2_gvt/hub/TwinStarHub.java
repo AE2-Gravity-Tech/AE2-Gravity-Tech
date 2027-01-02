@@ -24,34 +24,15 @@ import java.util.function.BiConsumer;
  * engine to its network while the hub is formed and both slots hold units; otherwise AE2's own CPUs do the crafting. Cables do not reach
  * it: they join the hub at its {@link HubPort}s, which it links itself to.
  */
-public final class TwinStarHub implements Machine, NetworkHost {
+public final class TwinStarHub extends HubHost {
     static final String RUNNING = "running";
     private static final NetworkNode.Spec NODE = new NetworkNode.Spec(false, false, false);
 
-    private final Site site;
     private final UnitSlots units;
-    private final HubPatterns patterns;
-    private @Nullable HostNode node;
     private final List<NetworkNode> ports = new ArrayList<>();
-    /** The jobs while it is in no network. */
-    private @Nullable Data parked;
-    /** What the player attached to the network's patterns. */
-    private @Nullable Data book;
-    /** What the network is to have in stock. */
-    private @Nullable Data requests;
-
     TwinStarHub(Site site) {
-        this.site = site;
+        super(site, NODE);
         units = new UnitSlots(site::changed);
-        patterns = new HubPatterns(() -> {
-            site.changed();
-            if (node != null)
-                node.patternsChanged();
-        });
-    }
-
-    public Site site() {
-        return site;
     }
 
     /** Black hole, then white hole. */
@@ -59,27 +40,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
         return units;
     }
 
-    /** Its place in the network; null until it is started. */
-    public @Nullable HostNode node() {
-        return node;
-    }
-
-    /** Null while it is in no network. */
-    @Nullable NetworkEngine engine() {
-        return node != null && node.service() instanceof NetworkEngine engine ? engine : null;
-    }
-
     // ── what it brings to the network ──
-
-    @Override
-    public List<Key> patterns() {
-        return patterns.all();
-    }
-
-    @Override
-    public boolean store(Key pattern) {
-        return patterns.hopper.insert(pattern, 1, false) == 1;
-    }
 
     @Override
     public @Nullable BigInteger capacity() {
@@ -111,52 +72,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
         return isFormed() && hasChannel() && hasUnits();
     }
 
-    @Override
-    public void park(@Nullable Data jobs) {
-        parked = jobs;
-        site.changed();
-    }
-
-    @Override
-    public @Nullable Data takeParked() {
-        Data jobs = parked;
-        parked = null;
-        return jobs;
-    }
-
-    @Override
-    public @Nullable Data patternBook() {
-        return book;
-    }
-
-    @Override
-    public void patternBook(@Nullable Data book) {
-        this.book = book;
-        site.changed();
-    }
-
-    @Override
-    public @Nullable Data requests() {
-        return requests;
-    }
-
-    @Override
-    public void requests(@Nullable Data requests) {
-        this.requests = requests;
-        site.changed();
-    }
-
-    @Override
-    public void changed() {
-        site.changed();
-    }
-
     // ── its ports ──
-
-    @Override
-    public void started() {
-        node = site.host(NODE, this);
-    }
 
     @Override
     public void stopped() {
@@ -171,6 +87,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
     /** A link to each port of the formed hub, and to no other. */
     @Override
     public void tick() {
+        HostNode node = node();
         if (node == null)
             return;
         List<NetworkNode> now = new ArrayList<>();
@@ -191,38 +108,24 @@ public final class TwinStarHub implements Machine, NetworkHost {
 
     @Override
     public void load(Data saved) {
+        super.load(saved);
         units.load(saved.getData("units"));
-        patterns.load(saved.getList("patterns"));
-        book = saved.contains("book") ? saved.getData("book") : null;
-        requests = saved.contains("requests") ? saved.getData("requests") : null;
-        parked = saved.contains("jobs") ? saved.getData("jobs") : null;
     }
 
     @Override
     public void save(Data out) {
         Data in = new Data();
         units.save(in);
-        out.put("units", in).put("patterns", patterns.save());
-        if (book != null)
-            out.put("book", book);
-        if (requests != null)
-            out.put("requests", requests);
-        Data jobs = node == null ? null : node.jobs();
-        if (jobs == null)
-            jobs = parked;
-        if (jobs != null)
-            out.put("jobs", jobs);
+        super.save(out);
+        out.put("units", in);
     }
 
     @Override
     public void broken(BiConsumer<Key, Long> drops) {
-        if (node != null)
-            node.giveBack(drops);
+        super.broken(drops);
         for (int i = 0; i < units.size(); i++)
             if (units.key(i) != null)
                 drops.accept(units.key(i), (long) units.count(i));
-        for (Key pattern : patterns.all())
-            drops.accept(pattern, 1L);
     }
 
     // ── the player ──
@@ -231,22 +134,23 @@ public final class TwinStarHub implements Machine, NetworkHost {
     public boolean used(Player player, Face face) {
         if (com.lumina.ae2_gvt.building.Projection.asked(player, site.world(), site.pos()))
             return true;
-        player.open(HubPanel.SCREEN, site);
+        open(player);
         return true;
+    }
+
+    @Override
+    void open(Player player) {
+        player.open(HubPanel.SCREEN, site);
     }
 
     /** What it lacks to work, or {@link #RUNNING}: the end of a lang key. */
     String state() {
         return !isFormed() ? "not_formed" : ports.isEmpty() ? "no_port" : !hasChannel() ? "no_channel" : !hasUnits() ? "no_units"
-                : node == null || !node.isActive() ? "no_power" : RUNNING;
+                : node() == null || !node().isActive() ? "no_power" : RUNNING;
     }
 
     UnitSlots unitSlots() {
         return units;
-    }
-
-    HubPatterns patternSlots() {
-        return patterns;
     }
 
     /**
@@ -257,7 +161,7 @@ public final class TwinStarHub implements Machine, NetworkHost {
      */
     public int takeAssemblerPatterns() {
         int taken = 0;
-        for (ItemSlots shelf : node == null ? List.<ItemSlots>of() : node.shelves())
+        for (ItemSlots shelf : node() == null ? List.<ItemSlots>of() : node().shelves())
             for (int slot = 0; slot < shelf.size(); slot++) {
                 Key pattern = shelf.key(slot);
                 if (pattern == null || !Hub.items.isForAssembler(pattern, site.world()))
@@ -270,10 +174,5 @@ public final class TwinStarHub implements Machine, NetworkHost {
                 }
             }
         return taken;
-    }
-
-    @Override
-    public ItemSlots slots(@Nullable Face side) {
-        return patterns.hopper;
     }
 }

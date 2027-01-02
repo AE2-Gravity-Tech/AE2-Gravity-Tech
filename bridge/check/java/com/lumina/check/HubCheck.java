@@ -65,7 +65,8 @@ public final class HubCheck {
         return (TwinStarHub) world.machine(HUB);
     }
 
-    private com.lumina.twinstar.network.NetworkDesk desk;
+    private com.lumina.bridge.screen.Desk desk;
+    private int ordered;
     private final java.util.List<Data> answers = new java.util.ArrayList<>();
     private long sticks;
 
@@ -79,6 +80,12 @@ public final class HubCheck {
             said.putString("amount", amount);
         desk.told(said);
         return answers.isEmpty() ? null : answers.get(answers.size() - 1);
+    }
+
+    private Data typed(String what, String text) {
+        answers.clear();
+        desk.told(new Data().putString("asked", what).putString("text", text));
+        return answers.isEmpty() ? null : answers.get(0);
     }
 
     private NetworkEngine engine() {
@@ -315,7 +322,7 @@ public final class HubCheck {
                 break;
             // the page of what there is to know of a network
             case 67:
-                desk = new com.lumina.twinstar.network.NetworkDesk(this::engine, player -> { }, player -> { });
+                desk = new com.lumina.twinstar.network.NetworkDesk(this::engine, player -> { }, player -> { }, (player, what) -> { });
                 desk.opened(stage.wearer(HUB).player(), answers::add);
                 Data stored = ask("stored", null, null);
                 long there = 0;
@@ -337,19 +344,52 @@ public final class HubCheck {
                 Data theory = ask("theory", stick, null);
                 same(theory.getBoolean("known") && theory.getList("routes").size() > 0, true, "there is a way to make sticks");
                 sticks = stage.stored(DRIVE, stick);
-                ask("plan", stick, "4");
+                answers.clear();
+                desk = new com.lumina.twinstar.network.OrderDesk(this::engine, stick, 3, true, new com.lumina.twinstar.network.OrderDesk.Ways() {
+                    @Override
+                    public void back(com.lumina.bridge.content.Player player) {
+                        ordered = 1;
+                    }
+
+                    @Override
+                    public void original(com.lumina.bridge.content.Player player) {
+                    }
+
+                    @Override
+                    public void theory(com.lumina.bridge.content.Player player) {
+                    }
+                });
+                desk.opened(stage.wearer(HUB).player(), answers::add);
+                same(answers.get(0).getString("text"), "3", "an order starts with what it was picked with");
+                same(answers.get(0).getInt("routes") > 0 && stick.equals(engine().read(answers.get(0).getData("what"))), true, "and knows a way to make it");
+                same(typed("check", "2k").getInt("verdict"), com.lumina.twinstar.network.OrderDesk.FINE, "2k is an amount");
+                same(typed("check", "two").getInt("verdict"), com.lumina.twinstar.network.OrderDesk.NO_AMOUNT, "two is none");
+                answers.clear();
+                desk.told(new Data().putString("asked", "step").putString("text", "1").putLong("by", 10));
+                same(answers.get(0).getString("text"), "10", "+10 from one");
+                typed("plan", "4");
                 next();
                 break;
             case 68:
-                Data plan = ask("plan", null, null);
-                if (plan == null || plan.getBoolean("busy"))
+                Data told = ask("poll", null, null);
+                if (told == null)
                     break;
-                same(plan.getBoolean("complete"), true, "four sticks can be made");
-                same(plan.getList("steps").size() > 0 && plan.getList("missing").size() == 0, true, "in steps, with nothing missing");
-                same(ask("start", null, null).getBoolean("started"), true, "it starts");
+                com.lumina.twinstar.order.PlanView plan = com.lumina.twinstar.order.PlanView.read(told.getData("view"), engine()::read);
+                same(plan.complete() && plan.fits() && plan.missing().isEmpty(), true, "four sticks can be made");
+                same(plan.rows().get(0).key().equals(stick) && plan.rows().get(0).amount().equals("4") && plan.rows().size() > 1, true, "from what is listed under them");
+                same(plan.graph().items().get(0).key().equals(stick) && !plan.graph().recipes().isEmpty(), true, "and the graph has it too");
+                answers.clear();
+                desk.told(new Data().putString("asked", "mark").putInt("row", 1).putInt("mark", com.lumina.twinstar.order.ItemMark.AVOID.ordinal()).putString("keep", ""));
+                same(answers.get(0).getString("asked"), "plan", "a mark has it planned again");
                 next();
                 break;
             case 69:
+                if (ordered == 0) {
+                    if (ask("poll", null, null) == null)
+                        break;
+                    ask("start", null, null);
+                    same(ordered, 1, "it starts, and leads back");
+                }
                 if (!engine().jobs().isEmpty())
                     break;
                 same(stage.stored(DRIVE, stick), sticks + 4, "four more sticks");

@@ -121,6 +121,13 @@ public final class ModernLooks {
         return out;
     }
 
+    /** All our machines. */
+    public static List<Pos> seen(net.minecraft.world.level.Level level) {
+        List<Pos> out = new ArrayList<>();
+        SEEN.keySet().forEach(id -> out.addAll(seen(level, id)));
+        return out;
+    }
+
     /** From the server: how a structure looks from now on, or, without a place, that there is none yet in this world. */
     record Told(@Nullable Pos at, @Nullable Data shown)
             //? if >=1.21

@@ -104,6 +104,7 @@ if (minecraftVersion == "1.7.10") {      // those that name the game's classes: 
         compileClasspath += patched.output + patched.compileClasspath
     }
     dependencies { compileOnly(more.output) }
+    dependencies { compileOnly("org.joml:joml:1.10.8") { isTransitive = false } }       // GTNHLib speaks in its numbers, and brings it along
 }
 
 // the entry point's annotation needs the mod's name as a constant; the bridge itself does not know whose it is

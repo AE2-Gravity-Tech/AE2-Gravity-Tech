@@ -101,6 +101,14 @@ public final class Ae2Grid implements Ae2Engine, IGridServiceProvider {
                 new ModernPlayer(recipient).tell(message);
         }
 
+        @Override
+        public void show(UUID player, Data data) {
+            ServerLevel level = level();
+            var recipient = level == null ? null : level.getServer().getPlayerList().getPlayer(player);
+            if (recipient != null)
+                ModernScreens.beside(recipient, data);
+        }
+
         private IActionSource source() {
             return hosts.isEmpty() ? IActionSource.empty() : IActionSource.ofMachine(hosts.get(0));
         }

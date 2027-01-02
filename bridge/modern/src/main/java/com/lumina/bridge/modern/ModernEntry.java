@@ -169,6 +169,11 @@ public final class ModernEntry implements Platform {
     }
 
     @Override
+    public com.lumina.bridge.recipe.Workshop workshop() {
+        return new ModernWorkshop(ModernItems.server());
+    }
+
+    @Override
     public java.util.List<com.google.gson.JsonObject> others(String type) {
         var server = ModernItems.server();
         java.util.List<com.google.gson.JsonObject> out = new java.util.ArrayList<>();

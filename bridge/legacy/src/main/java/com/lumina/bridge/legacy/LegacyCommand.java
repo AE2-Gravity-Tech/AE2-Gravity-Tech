@@ -31,8 +31,15 @@ final class LegacyCommand extends CommandBase {
         this.first = first;
     }
 
-    static List<LegacyCommand> of(Map<String, Command> commands) {
+    /** Those that more words may follow, as {@link #rest}. */
+    private final Map<String, com.lumina.bridge.content.Typed> typed = new LinkedHashMap<>();
+
+    static List<LegacyCommand> of(Map<String, Command> commands, Map<String, com.lumina.bridge.content.Typed> typed) {
         Map<String, LegacyCommand> out = new LinkedHashMap<>();
+        typed.forEach((words, run) -> {
+            String[] parts = words.split(" ", 2);
+            out.computeIfAbsent(parts[0], LegacyCommand::new).typed.put(parts[1], run);
+        });
         commands.forEach((words, run) -> {
             String[] parts = words.split(" ", 2);
             out.computeIfAbsent(parts[0], LegacyCommand::new).rest.put(parts.length > 1 ? parts[1] : "", run);
@@ -41,7 +48,7 @@ final class LegacyCommand extends CommandBase {
     }
 
     private String usage() {
-        return rest.keySet().stream().map(words -> "/" + first + " " + words).collect(Collectors.joining(", "));
+        return java.util.stream.Stream.concat(rest.keySet().stream(), typed.keySet().stream()).map(words -> "/" + first + " " + words).collect(Collectors.joining(", "));
     }
 
     private Command find(String[] words) throws CommandException {
@@ -51,10 +58,42 @@ final class LegacyCommand extends CommandBase {
         return run;
     }
 
+    private record Asker(ICommandSender sender) implements com.lumina.bridge.content.Typed.Asker {
+        @Override
+        public void say(com.lumina.bridge.content.Text text) {
+            //? if >=1.8 {
+            sender.sendMessage(LegacyPlayer.component(text));
+            //?} else {
+            /*sender.addChatMessage(LegacyPlayer.component(text));
+            *///?}
+        }
+
+        @Override
+        public void fail(com.lumina.bridge.content.Text text) {
+            say(com.lumina.bridge.content.Text.of("\u00a7c%s", text));
+        }
+
+        @Override
+        public com.lumina.bridge.content.@org.jetbrains.annotations.Nullable Player player() {
+            return sender instanceof net.minecraft.entity.player.EntityPlayerMP who ? new LegacyPlayer(who) : null;
+        }
+    }
+
+    /** True when it was one that more words may follow. */
+    private boolean typed(ICommandSender sender, String[] words, com.lumina.bridge.Pos at) {
+        String all = String.join(" ", words).trim();
+        for (Map.Entry<String, com.lumina.bridge.content.Typed> each : typed.entrySet())
+            if (all.equals(each.getKey()) || all.startsWith(each.getKey() + " ")) {
+                each.getValue().run(Worlds.of((WorldServer) sender.getEntityWorld()), at, new Asker(sender), all.substring(each.getKey().length()).trim());
+                return true;
+            }
+        return false;
+    }
+
     /** The words that may come next. */
     private List<String> next(String[] words) {
         String before = String.join(" ", Arrays.copyOf(words, words.length - 1));
-        return rest.keySet().stream().filter(r -> before.isEmpty() || r.startsWith(before + " ")).map(r -> r.split(" "))
+        return java.util.stream.Stream.concat(rest.keySet().stream(), typed.keySet().stream()).filter(r -> before.isEmpty() || r.startsWith(before + " ")).map(r -> r.split(" "))
                 .filter(r -> r.length >= words.length && r[words.length - 1].startsWith(words[words.length - 1])).map(r -> r[words.length - 1]).distinct()
                 .collect(Collectors.toList());
     }
@@ -77,7 +116,8 @@ final class LegacyCommand extends CommandBase {
 
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] words) throws CommandException {
-        sender.sendMessage(LegacyPlayer.component(find(words).run(Worlds.of((WorldServer) sender.getEntityWorld()), Positions.of(sender.getPosition()))));
+        if (!typed(sender, words, Positions.of(sender.getPosition())))
+            sender.sendMessage(LegacyPlayer.component(find(words).run(Worlds.of((WorldServer) sender.getEntityWorld()), Positions.of(sender.getPosition()))));
     }
 
     @Override
@@ -98,7 +138,8 @@ final class LegacyCommand extends CommandBase {
     @Override
     public void processCommand(ICommandSender sender, String[] words) {
         Pos at = Pos.of(sender.getPlayerCoordinates().posX, sender.getPlayerCoordinates().posY, sender.getPlayerCoordinates().posZ);
-        sender.addChatMessage(LegacyPlayer.component(find(words).run(Worlds.of((WorldServer) sender.getEntityWorld()), at)));
+        if (!typed(sender, words, at))
+            sender.addChatMessage(LegacyPlayer.component(find(words).run(Worlds.of((WorldServer) sender.getEntityWorld()), at)));
     }
 
     @Override

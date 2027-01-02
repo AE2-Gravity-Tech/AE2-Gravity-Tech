@@ -55,6 +55,20 @@ public final class ViewerSide {
         return item == null ? null : item.toStack(1);
     }
 
+    /** How many were new; -1 without a viewer that can. */
+    static int bookmark(java.util.Collection<Key> keys) {
+        try {
+            //? if >=1.8 {
+            return net.minecraftforge.fml.common.Loader.isModLoaded("jei") ? JeiPages.bookmark(keys) : -1;
+            //?} else {
+            /*return cpw.mods.fml.common.Loader.isModLoaded("NotEnoughItems") ? NEILuminaConfig.bookmark(keys) : -1;
+            *///?}
+        } catch (LinkageError | RuntimeException e) {
+            org.apache.logging.log4j.LogManager.getLogger(com.lumina.bridge.ModId.ID).warn("The recipe viewer takes no bookmarks", e);
+            return -1;
+        }
+    }
+
     static Canvas canvas() {
         return new Drawing(net.minecraft.client.Minecraft.getMinecraft().currentScreen, 0, 0);
     }

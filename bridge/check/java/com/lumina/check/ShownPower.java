@@ -28,6 +28,8 @@ final class ShownPower {
         Assembly any = (Assembly) world.machine(FusionCheck.STOCK);
         for (String dust : new String[]{"gravity_dust", "antigravity_dust", "paradox_dust"})
             any.network().storage().insert(Hub.items.named(ID + dust), 30_000, false);
+        // not the way an unturned one looks: what is drawn must not depend on it
+        Multiblocks.game().place(world, FusionCheck.CONTROLLER, new Block(ID + "fusion_controller", Face.EAST, Half.WHOLE));
     }
 
     /** How hot it is set. */

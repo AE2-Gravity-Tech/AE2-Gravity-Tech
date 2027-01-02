@@ -8,6 +8,18 @@ import com.lumina.bridge.screen.ScreenSpec;
 
 /** Where a mod says what it adds to the game; only while it starts. */
 public interface Registrar {
+    /** Before what belongs in it. The tabs stand in this order. */
+    default void tab(TabSpec spec) {
+    }
+
+    default void beside(com.lumina.bridge.screen.Beside beside) {
+        com.lumina.bridge.screen.Beside.Line.all = beside;
+    }
+
+    default void held(HeldBlock held) {
+        HeldBlock.Line.all = held;
+    }
+
     void block(BlockSpec spec);
 
     void item(ItemSpec spec);
@@ -66,4 +78,8 @@ public interface Registrar {
 
     /** {@code words} as typed after the slash, "gvt hub build"; for operators. */
     void command(String words, Command run);
+
+    /** One that more words may follow. */
+    default void typed(String words, Typed run) {
+    }
 }

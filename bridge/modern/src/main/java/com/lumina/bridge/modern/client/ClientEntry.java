@@ -80,7 +80,11 @@ public final class ClientEntry {
     /** What they look like in a drive. */
     private static void cells() {
         for (com.lumina.bridge.modern.CellItem cell : com.lumina.bridge.modern.CellItem.all())
+            //? if >=26.1 {
+            /*appeng.api.client.StorageCellModels.registerModel(cell, appeng.core.AppEng.makeId("block/drive_" + cell.look() + "_item_cell"));
+            *///?} else {
             appeng.api.client.StorageCellModels.registerModel(cell, appeng.core.AppEng.makeId("block/drive/cells/" + cell.look() + "_item_cell"));
+            //?}
     }
 
     //? if <26.1 {
@@ -130,6 +134,7 @@ public final class ClientEntry {
         //?}
         SceneRenderer.start(bus);
         VideoButton.start();
+        BesideScreen.start(bus);
         ClassicPack.start(bus);
         //? if >=1.21 {
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) -> event.enqueueWork(() -> {

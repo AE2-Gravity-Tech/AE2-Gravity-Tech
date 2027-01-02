@@ -4,6 +4,7 @@ import com.lumina.bridge.ModId;
 import com.lumina.bridge.data.Data;
 import com.lumina.bridge.data.Nbt;
 import com.lumina.bridge.effect.Mark;
+import com.lumina.bridge.screen.Beside;
 import com.lumina.bridge.screen.PageLine;
 import com.lumina.bridge.screen.ScreenSpec;
 import net.minecraft.nbt.NbtIo;
@@ -124,7 +125,8 @@ final class ModernScreens {
         /** On the player's computer. */
         void arrived(Player player) {
             if (menu == MARKS) {
-                Mark.read(data);
+                if (!Beside.Line.told(data))
+                    Mark.read(data);
                 return;
             }
             if (player.containerMenu instanceof Talks open && player.containerMenu.containerId == menu)
@@ -227,7 +229,21 @@ final class ModernScreens {
     /** Memory a tree may take as it is read; a list of all of a large network's products fits. */
     private static final long MOST_UNPACKED = 1L << 28;
 
+    /** From the player's computer, for {@link Beside}. */
+    static boolean ask(Data data) {
+        return PageLine.ask(new PageEnds(ModernScreens::fromPlayer), data);
+    }
+
+    static void beside(ServerPlayer player, Data data) {
+        show(player, MARKS, Beside.Line.wrap(data));
+    }
+
     private static void fromPlayer(ServerPlayer player, byte[] packet) {
+        if (PageLine.isAsk(packet, toPlayer(player), said -> {
+            if (!com.lumina.bridge.recipe.Gather.arrived(player.getUUID(), said, ScreenSide.items()::read))
+                OpenScreen.asked(player, said);
+        }))
+            return;
         if (!PageLine.isKey(packet, (key, at) -> Wearers.pressed(player, key.isEmpty() ? Wearers.PICKED : key, at)))
             PageLine.fromPlayer(player.getUUID(), packet);
     }

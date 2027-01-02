@@ -18,6 +18,12 @@ public final class Brush {
         /** Without a shadow. */
         void text(String text, double left, double top, double scale, int argb);
 
+        /** A straight line of any slope. */
+        void line(double x1, double y1, double x2, double y2, double width, int argb);
+
+        /** A piece of a picture ("twinstar:textures/gui/inset.png"), stretched; in pixels of it, whose size is {@code wide} and {@code high}. */
+        void picture(String picture, double left, double top, double width, double height, int u, int v, int across, int down, int wide, int high);
+
         /** An item, a fluid…, {@code size} units wide. */
         void key(Key key, double left, double top, double size);
 
@@ -64,6 +70,15 @@ public final class Brush {
 
     public void text(String text, double left, double top, int argb) {
         surface.text(text, x + left * scale, y + top * scale, scale, argb);
+    }
+
+    public void line(double x1, double y1, double x2, double y2, double width, int argb) {
+        surface.line(x + x1 * scale, y + y1 * scale, x + x2 * scale, y + y2 * scale, width * scale, argb);
+    }
+
+    public void picture(String picture, double left, double top, double width, double height, int u, int v, int across, int down, int wide, int high) {
+        if (width > 0 && height > 0)
+            surface.picture(picture, x + left * scale, y + top * scale, width * scale, height * scale, u, v, across, down, wide, high);
     }
 
     public void key(Key key, double left, double top, double size) {

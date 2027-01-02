@@ -61,8 +61,40 @@ public final class ViewerSide {
         return out;
     }
 
+    private static boolean isThere(String mod) {
+        //? if >=1.21 {
+        return net.neoforged.fml.ModList.get().isLoaded(mod);
+        //?} else {
+        /*return net.minecraftforge.fml.ModList.get().isLoaded(mod);
+        *///?}
+    }
+
+    /** How many were new in one of the lists; -1 without a viewer that can. Neither says that it will stay as it is: what no longer fits is left out. */
+    static int bookmark(java.util.Collection<Key> keys) {
+        java.util.Set<Key> added = new java.util.HashSet<>();
+        boolean any = false;
+        try {
+            if (isThere("jei"))
+                any = com.lumina.bridge.modern.viewer.JeiPages.bookmark(keys, added);
+        } catch (LinkageError | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(ModId.ID).warn("JEI takes no bookmarks", e);
+        }
+        try {
+            if (isThere("emi"))
+                any |= com.lumina.bridge.modern.viewer.EmiPages.bookmark(keys, added);
+        } catch (LinkageError | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(ModId.ID).warn("EMI takes no bookmarks", e);
+        }
+        return any ? added.size() : -1;
+    }
+
     public static Component component(Text text) {
         return ScreenSide.component(text);
+    }
+
+    /** The left button is held. */
+    public static boolean isDown() {
+        return org.lwjgl.glfw.GLFW.glfwGetMouseButton(net.minecraft.client.Minecraft.getInstance().getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
     }
 
     public static Canvas canvas(GuiGraphics graphics) {

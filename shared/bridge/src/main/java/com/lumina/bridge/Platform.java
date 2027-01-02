@@ -66,6 +66,11 @@ public interface Platform {
         return java.util.List.of();
     }
 
+    /** Only while a server runs. */
+    default com.lumina.bridge.recipe.Workshop workshop() {
+        throw new UnsupportedOperationException();
+    }
+
     Structures structures();
 
     /** Where the world that is played is kept. Only while a server runs. */

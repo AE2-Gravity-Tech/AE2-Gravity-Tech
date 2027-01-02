@@ -4,6 +4,8 @@
   "gui.ae2_gvt.machine_access.also_hint": "拿著方塊點一下：這台機器也算那一種。空手點：清除",
   "message.ae2_gvt.pattern_terminal.no_machine": "樣板留在欄位裡：沒有指定機器，要放進樣板供應器用",
   "message.ae2_gvt.pattern_terminal.no_hub": "樣板留在欄位裡：網路上沒有運作中的中樞，指定的機器沒有記下來",
+  "message.ae2_gvt.pattern_terminal.empty": "沒有東西可以寫：要放材料，也要放產物",
+  "message.ae2_gvt.pattern_terminal.no_blank": "沒有空白樣板：放進欄位，或存進 ME 網路",
   "message.ae2_gvt.pattern_terminal.not_recipe": "%s做不出這個配方。要照工作台的格子擺，產物也要一樣",
   "message.ae2_gvt.pattern_terminal.stored": "已放進中樞",
   "message.ae2_gvt.pattern_terminal.changed": "中樞裡已有這張樣板，改成送到%s",
@@ -114,5 +116,11 @@
   "gui.ae2_gvt.builder.refused": "%s 個方塊被拒絕（保護區）",
   "gui.ae2_gvt.builder.missing": "缺少：",
   "gui.ae2_gvt.video.collider": "對撞機特效",
-  "gui.ae2_gvt.video.collider.hint": "運作中的引力子對撞機裡的粒子"
+  "gui.ae2_gvt.video.collider.hint": "運作中的引力子對撞機裡的粒子",
+  "itemGroup.lumina_multiblock": "Lumina 多方塊",
+  "gui.ae2_gvt.structures.title": "多方塊結構",
+  "gui.ae2_gvt.structures.hint": "拖曳旋轉，滾輪縮放，Shift＋滾輪逐層切片",
+  "gui.ae2_gvt.structures.controller": "控制器位置：第 %1$s／%2$s 層，X %3$s、Z %4$s",
+  "gui.ae2_gvt.structures.buttons": "拖曳旋轉；右下角的按鈕：放大、縮小、少看一層、多看一層",
+  "block.ae2_gvt.big_storage": "雙星測試存儲（無上限）"
 }
